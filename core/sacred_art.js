@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.2)
+ * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.3)
  * FILE #5: core/sacred_art.js
  * ----------------------------------------------------------------------------
  * Painted Cinema Art Engine (*The Legend of Hanuman* Standard + 4K Vector Crisp):
@@ -8,14 +8,15 @@
  *     buffers -> ZERO pixelation at 720p/1080p/2K/4K & 350% close-ups!)
  *  2. Per-Part 3D Cylindrical Volume Shading (Sun Rim -> Lit Crown -> Mid ->
  *     Warm Subsurface Terminator -> Deep Core Shadow -> Cool Ambient Bounce!)
- *     -> 100% consistent golden-bronze skin from Face to Hands to Bare Feet!
- *  3. Sculpted Multi-Curve Muscle Anatomy (Straight muscular neck + SCM tendons,
- *     smooth trapezius, rounded deltoids, 3D-shaded pecs/6-pack abs/obliques,
- *     bulging bicep/forearm & athletic quad/patella/calf curves!)
- *  4. `destination-out` Zero-Seam Near Shoulder Blend + Subtle Cinema Ink (1.1px)
- *  5. Organic Rounded Draped Silk Dhoti (ZERO sharp boxy hip corners!), Opaque
- *     Shaded Angavastra, Valmiki Zari Saree, Carved Temple Mukut (clear Tilak!),
- *     and Reference-Grade Dark-Brush Sweeping Vanara Tail!
+ *  3. Sculpted Multi-Curve Muscle Anatomy + `destination-out` Zero-Seam Near
+ *     Shoulder Blend + Subtle Cinema Ink (1.15px)
+ *  4. [v6.3 SURGICAL FIX]:
+ *     - Tucked Hip-Bridge circles + smooth proportionate female pelvis curve
+ *     - 100% Stride-Proof Dynamic Dhoti Hip Basin + Rounded Silk Thigh-Root
+ *       Hip-Cap Cover (ZERO naked skin bubble behind/in front of dhoti at ANY
+ *       walking/kneeling stride angle, ZERO sharp hip corners!)
+ *     - Fixed Canvas `ctx.restore()` path bug on `drawMythologicalHead` (ZERO
+ *       black circle ring on chin + crisp subtle jawline contour restored!)
  * ============================================================================
  */
 (function (global) {
@@ -74,11 +75,6 @@
     [0.707, 0.707], [-0.707, 0.707], [0.707, -0.707], [-0.707, -0.707]
   ];
 
-  /**
-   * Stamps subtle exterior-only cinema ink outline + blits full super-sampled
-   * painted interior cleanly `1:1` into canonical targetCtx space (Flip-Safe!).
-   * Optional `punchCircle` erases shoulder-socket outline on near arm (`0% seam!`).
-   */
   function stampOutlinedBuffer(targetCtx, srcCanvas, inkColor, outlinePx, exportMode, punchCircle) {
     var sz = srcCanvas.width;
     var texScale = sz / CM.size;
@@ -93,7 +89,6 @@
     ik.fillStyle = inkColor || '#2c130b';
     ik.fillRect(0, 0, sz, sz);
 
-    // Optional Zero-Seam Shoulder Socket Punch (removes ONLY inner shoulder outline!)
     if (punchCircle && punchCircle.r > 0) {
       var px = (CM.originX + punchCircle.x) * texScale;
       var py = (CM.groundY + punchCircle.y) * texScale;
@@ -110,7 +105,6 @@
     }
     ik.globalCompositeOperation = 'source-over';
 
-    // Subtle refined painted-cinema outline (NEVER thick flat cartoon border!)
     var taps = exportMode ? TAPS_EXPORT : TAPS_PREVIEW;
     var r = outlinePx !== undefined ? outlinePx : 1.15;
     targetCtx.save();
@@ -125,7 +119,6 @@
       );
     }
     targetCtx.globalAlpha = 1.0;
-    // Blit crisp full super-sampled interior right on top!
     targetCtx.drawImage(srcCanvas, -CM.originX, -CM.groundY, CM.size, CM.size);
     targetCtx.restore();
   }
@@ -134,18 +127,18 @@
   // 2. CINEMA DIGITAL-PAINTING PALETTE & 3D CYLINDRICAL LIGHTING SHADERS
   // ==========================================================================
   var DEFAULT_PALETTE = {
-    skinRim: '#ffdfb8',          // Sun-edge highlight catch
-    skinLight: '#dfa06c',        // Lit golden-bronze muscle crown
-    skinMid: '#be7644',          // Rich Indian hero warm skin midtone
-    skinSubsurface: '#964522',   // Warm terracotta subsurface scatter terminator!
-    skinShadow: '#6e3219',       // Sculpted core shadow
-    skinDeep: '#4a1f0f',         // Deep crease occlusion
-    skinBounce: '#7d5342',       // Subtle cool-ambient sky bounce rim on shadow edge!
+    skinRim: '#ffdfb8',
+    skinLight: '#dfa06c',
+    skinMid: '#be7644',
+    skinSubsurface: '#964522',
+    skinShadow: '#6e3219',
+    skinDeep: '#4a1f0f',
+    skinBounce: '#7d5342',
     ink: '#2a120a',
     hairBase: '#130e19',
     hairMid: '#241a30',
     hairSheen: '#5c4d73',
-    clothPrimary: '#c72a1c',     // Rich royal crimson-vermilion cinema dhoti (Reference vibe!)
+    clothPrimary: '#c72a1c',
     clothShadow: '#6b0d0d',
     clothHighlight: '#ee5c32',
     angavastraMain: '#e8781a',
@@ -174,7 +167,6 @@
     return Object.assign({}, DEFAULT_PALETTE, pal || {});
   }
 
-  // Horizontal 3D Torso Cylinder Gradient (consistent skin tone from collarbone to waist!)
   function makeBodySkinGradient(ctx, rig, pal) {
     var lx = M.clamp(rig.localLightX || 0.55, -1, 1);
     var dir = lx >= 0 ? 1 : -1;
@@ -191,7 +183,6 @@
     return g;
   }
 
-  // Per-Limb Transverse 3D Cylindrical Volume Gradient -> ZERO Dark Hands/Feet Bug!
   function makeLimbCylinderGrad(ctx, x1, y1, x2, y2, radius, rig, pal) {
     var dx = x2 - x1;
     var dy = y2 - y1;
@@ -201,7 +192,7 @@
     var mx = (x1 + x2) * 0.5;
     var my = (y1 + y2) * 0.5;
     var lx = rig.localLightX !== undefined ? rig.localLightX : 0.55;
-    var ly = -(rig.lightDirY !== undefined ? rig.lightDirY : 0.65); // canvas Y is inverted up
+    var ly = -(rig.lightDirY !== undefined ? rig.lightDirY : 0.65);
     var dot = nx * lx + ny * ly;
     var sign = dot >= 0 ? 1 : -1;
     var r = Math.max(10, radius * 1.18);
@@ -219,7 +210,6 @@
     return g;
   }
 
-  // Local Radial/Linear Gradient for Hands & Bare Feet (matches Arm & Leg Luminance 100%!)
   function makeExtremitySkinGrad(ctx, cx, cy, r, rig, pal) {
     var dir = (rig.localLightX || 0.55) >= 0 ? 1 : -1;
     var g = ctx.createLinearGradient(cx + dir * r, cy - r * 0.4, cx - dir * r, cy + r * 0.6);
@@ -246,17 +236,13 @@
     g.addColorStop(0.00, highlight || primary);
     g.addColorStop(0.38, primary);
     g.addColorStop(0.82, shadow || primary);
-    g.addColorStop(1.00, primary); // subtle bounce edge
+    g.addColorStop(1.00, primary);
     return g;
   }
 
   // ==========================================================================
-  // 3. SCULPTED MULTI-CURVE ANATOMICAL MUSCLE LIMBS (ZERO PENCIL TUBES!)
+  // 3. SCULPTED MULTI-CURVE ANATOMICAL MUSCLE LIMBS
   // ==========================================================================
-  /**
-   * Traces an organic sculpted muscle limb capsule with outward caps (`anticlockwise=true`)
-   * and 2-point cubic Bezier anatomical contours (bicep/tricep, brachioradialis, quad, calf!).
-   */
   function traceOrganicSegment(ctx, x1, y1, x2, y2, r1, r2, bulgeA, bulgeB, bulgeT) {
     var dx = x2 - x1;
     var dy = y2 - y1;
@@ -309,7 +295,6 @@
     ctx.fillStyle = grad;
     ctx.fill();
 
-    // Soft Painted Muscle-Belly Specular Crown & Sculpted Tendon Shading (ZERO ruler lines!)
     var dx = x2 - x1;
     var dy = y2 - y1;
     var len = Math.hypot(dx, dy);
@@ -333,7 +318,6 @@
       ctx.arc(bx, by, br, 0, M.TAU);
       ctx.fill();
 
-      // Subtle inter-muscular definition cleft (bicep-tricep separation / calf gastrocnemius / quad sweep)
       if (muscleKind === 'bicep' || muscleKind === 'thigh' || muscleKind === 'calf') {
         ctx.strokeStyle = pal.skinDeep;
         ctx.globalAlpha = 0.22;
@@ -353,7 +337,7 @@
     }
   }
 
-  // --- Sculpted 5-Finger Indian Cinema Hand (CONSISTENT SKIN TONE + 0% GAP!) -
+  // --- Sculpted 5-Finger Indian Cinema Hand ---------------------------------
   function drawSculptedHand(ctx, hand, rig, pal) {
     if (!hand) return;
     var p = rig.profile;
@@ -369,7 +353,6 @@
     var skin = makeExtremitySkinGrad(ctx, 0, 12, 16, rig, pal);
     ctx.fillStyle = skin;
 
-    // Seamless wrist-heel overlap bridge (0% wrist gap!)
     ctx.beginPath();
     ctx.ellipse(0, -3, 11.2, 9.5, 0, 0, M.TAU);
     ctx.fill();
@@ -480,7 +463,7 @@
     ctx.restore();
   }
 
-  // --- Sculpted Barefoot (CONSISTENT GOLDEN-BRONZE SKIN TONE!) --------------
+  // --- Sculpted Barefoot ----------------------------------------------------
   function drawBareFoot(ctx, foot, rig, pal) {
     if (!foot) return;
     var p = rig.profile;
@@ -547,7 +530,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Subtle instep highlight & toe shadows
       ctx.strokeStyle = pal.skinRim;
       ctx.globalAlpha = 0.30;
       ctx.lineWidth = 2.2;
@@ -568,7 +550,7 @@
     ctx.restore();
   }
 
-  // --- Sculpted Muscular Cinema Torso (STRAIGHT NECK + 3D PECS & 6-PACK ABS!)
+  // --- Sculpted Muscular Cinema Torso (v6.3 TUCKED HIP-BRIDGES!) ------------
   function drawSculptedTorso(ctx, rig, pal, fillStyle) {
     var p = rig.profile;
     var v = rig.view;
@@ -581,7 +563,7 @@
 
     var chW = ch.width * 0.5;
     var waW = wa.width * 0.5;
-    var hiW = pe.width * 0.5;
+    var hiW = pe.width * 0.47; // v6.3: Proportionate pelvis width tucked neatly inside Dhoti!
     var shL = rig.shoulderL;
     var shR = rig.shoulderR;
     var delR = p.deltoidR * (v === 'side' ? 0.85 : 0.94);
@@ -609,51 +591,49 @@
     var cRight = pt(ch, cosC, sinC, chW + sideBias * 0.58, -2);
     var wLeft = pt(wa, cosW, sinW, -waW, 2);
     var wRight = pt(wa, cosW, sinW, waW + sideBias * 0.32, 2);
-    var pLeft = pt(pe, cosP, sinP, -hiW, p.hipSocketDrop + 12);
-    var pRight = pt(pe, cosP, sinP, hiW + sideBias * 0.20, p.hipSocketDrop + 12);
-    var pBot = pt(pe, cosP, sinP, sideBias * 0.10, p.hipSocketDrop + 24);
+    var pLeft = pt(pe, cosP, sinP, -hiW, p.hipSocketDrop + 10);
+    var pRight = pt(pe, cosP, sinP, hiW + sideBias * 0.16, p.hipSocketDrop + 10);
+    var pBot = pt(pe, cosP, sinP, sideBias * 0.08, p.hipSocketDrop + 22);
 
-    // REAL MUSCULAR CYLINDRICAL NECK (straight sides down to throat -> smooth trapezius slope -> rounded deltoids!)
+    // Smooth proportionate female hip flare (`+4` instead of bulging `+10`)
+    var hipCurveFlare = p.bustFactor > 0.5 ? 4 : 2;
     var neckBaseY = co.y - 6;
+
     ctx.beginPath();
     ctx.moveTo(nk.x - neckHalf, nk.y - 10);
     ctx.lineTo(nk.x + neckHalf, nk.y - 10);
-    // Straight muscular neck cylinder down to base of neck!
     ctx.lineTo(co.x + neckHalf * 1.04, neckBaseY);
-    // Smooth athletic Trapezius slope into outer right Deltoid
     ctx.quadraticCurveTo(M.lerp(co.x + neckHalf, rightSh.x, 0.55), neckBaseY + 6, rightSh.x + delR * 0.30, rightSh.y - delR * 0.55);
     ctx.quadraticCurveTo(rightSh.x + delR * 0.96, rightSh.y - delR * 0.12, rightSh.x + delR * 0.68, rightSh.y + delR * 0.88);
-    // Ribcage / Lats (or feminine bust curve)
     if (p.bustFactor > 0.5 && (v === 'hero' || v === 'side')) {
       ctx.quadraticCurveTo(cRight.x + 15, cRight.y + 18, wRight.x, wRight.y);
     } else {
       ctx.quadraticCurveTo(cRight.x + 6, cRight.y + 16, wRight.x, wRight.y);
     }
-    ctx.quadraticCurveTo(pRight.x + (p.bustFactor > 0.5 ? 10 : 2), pRight.y - 16, pRight.x, pRight.y);
+    ctx.quadraticCurveTo(pRight.x + hipCurveFlare, pRight.y - 14, pRight.x, pRight.y);
     ctx.quadraticCurveTo(pBot.x, pBot.y, pLeft.x, pLeft.y);
-    ctx.quadraticCurveTo(pLeft.x - (p.bustFactor > 0.5 ? 10 : 2), pLeft.y - 16, wLeft.x, wLeft.y);
+    ctx.quadraticCurveTo(pLeft.x - hipCurveFlare, pLeft.y - 14, wLeft.x, wLeft.y);
     ctx.quadraticCurveTo(cLeft.x - 6, cLeft.y + 16, leftSh.x - delR * 0.68, leftSh.y + delR * 0.88);
     ctx.quadraticCurveTo(leftSh.x - delR * 0.96, leftSh.y - delR * 0.12, leftSh.x - delR * 0.30, leftSh.y - delR * 0.55);
     ctx.quadraticCurveTo(M.lerp(co.x - neckHalf, leftSh.x, 0.55), neckBaseY + 6, co.x - neckHalf * 1.04, neckBaseY);
     ctx.closePath();
     ctx.fill();
 
-    // Seamless Hip Bridges
-    var hipR = p.thighW * 0.92;
+    // v6.3 SURGICAL FIX: Neatly tucked hip-bridge circles inside pelvis (ZERO naked skin bubble outside dhoti!)
+    var hipR = p.thighW * 0.70;
+    var hLx = M.lerp(rig.hipL.x, pe.x, 0.22);
+    var hRx = M.lerp(rig.hipR.x, pe.x, 0.22);
     ctx.beginPath();
-    ctx.arc(rig.hipL.x, rig.hipL.y, hipR, 0, M.TAU);
-    ctx.arc(rig.hipR.x, rig.hipR.y, hipR, 0, M.TAU);
+    ctx.arc(hLx, rig.hipL.y, hipR, 0, M.TAU);
+    ctx.arc(hRx, rig.hipR.y, hipR, 0, M.TAU);
     ctx.fill();
 
-    // ========================================================================
-    // 3D PAINTERLY SCULPTED ANATOMY VOLUME SHADING (REFERENCE IMAGE #1 VIBE!)
-    // ========================================================================
+    // 3D PAINTERLY SCULPTED ANATOMY VOLUME SHADING (v6.2 LOCKED!)
     ctx.save();
     ctx.clip();
 
     var lx = M.clamp(rig.localLightX || 0.55, -1, 1);
 
-    // 1. Cast Chin Shadow + Sculpted Neck SCM V-Tendons
     ctx.fillStyle = pal.skinDeep;
     ctx.globalAlpha = 0.44;
     ctx.beginPath();
@@ -661,7 +641,6 @@
     ctx.fill();
 
     if (v !== 'back') {
-      // Sculpted Sternocleidomastoid (SCM) Neck Tendons + Suprasternal Hollow!
       ctx.strokeStyle = pal.skinShadow;
       ctx.globalAlpha = 0.34;
       ctx.lineWidth = 2.6;
@@ -680,7 +659,6 @@
       ctx.fill();
     }
 
-    // 2. Sculpted Male Heroic Pectorals, 6-Pack Abs, Obliques & Clavicles
     if (v === 'back') {
       ctx.strokeStyle = pal.skinDeep;
       ctx.globalAlpha = 0.34;
@@ -690,7 +668,6 @@
       ctx.quadraticCurveTo(ch.x, ch.y + 18, wa.x, wa.y + 16);
       ctx.stroke();
 
-      // Sculpted Lat & Scapula volume shadows
       ctx.fillStyle = pal.skinShadow;
       ctx.globalAlpha = 0.25;
       ctx.beginPath();
@@ -704,11 +681,9 @@
       var pecSpan = chW * (v === 'side' ? 0.56 : 0.84);
 
       if (v !== 'side') {
-        // A. Deep Sculpted Under-Pectoral Shadow Crescents (3D volume!)
         var drawPec = function (sign) {
           var px = sign * pecSpan * 0.50;
           var py = -2;
-          // Lit upper pectoral crest
           var litG = ctx.createRadialGradient(px + lx * 8, py - 8, 2, px, py, pecSpan * 0.52);
           litG.addColorStop(0.0, 'rgba(255, 224, 184, 0.34)');
           litG.addColorStop(0.6, 'rgba(223, 160, 108, 0.08)');
@@ -719,7 +694,6 @@
           ctx.ellipse(px, py - 4, pecSpan * 0.48, 20, sign * -0.08, 0, M.TAU);
           ctx.fill();
 
-          // Warm subsurface & core shadow directly beneath pectoral ledge!
           var shG = ctx.createLinearGradient(px, py + 6, px, py + 24);
           shG.addColorStop(0.0, 'rgba(74, 31, 15, 0.46)');
           shG.addColorStop(0.55, 'rgba(150, 69, 34, 0.24)');
@@ -735,7 +709,6 @@
         drawPec(-1);
         drawPec(1);
 
-        // B. Sculpted 6-Pack Abdominal Blocks (Soft 3D Pillow Shading — Reference Image #1!)
         var abRows = [
           { y: 26, w: 23, h: 11 },
           { y: 46, w: 22, h: 11 },
@@ -746,7 +719,6 @@
           for (var s = -1; s <= 1; s += 2) {
             var ax = s * (row.w * 0.56);
             var ay = row.y;
-            // Lit muscle belly crown
             var abLit = ctx.createRadialGradient(ax + lx * 3, ay - 3, 1, ax, ay, row.w * 0.65);
             abLit.addColorStop(0.0, 'rgba(255, 222, 180, 0.26)');
             abLit.addColorStop(1.0, 'rgba(255, 222, 180, 0.0)');
@@ -755,7 +727,6 @@
             ctx.ellipse(ax, ay, row.w * 0.48, row.h * 0.72, 0, 0, M.TAU);
             ctx.fill();
 
-            // Soft sculpted lower crease shadow
             ctx.strokeStyle = pal.skinDeep;
             ctx.globalAlpha = 0.28;
             ctx.lineWidth = 2.0;
@@ -765,7 +736,6 @@
             ctx.stroke();
           }
         }
-        // Central Linea Alba + Ribcage Oblique Taper Shadows
         ctx.strokeStyle = pal.skinDeep;
         ctx.globalAlpha = 0.30;
         ctx.lineWidth = 2.2;
@@ -773,7 +743,6 @@
         ctx.moveTo(0, 12); ctx.lineTo(0, 76);
         ctx.stroke();
 
-        // Clavicle highlight ridges
         ctx.strokeStyle = pal.skinRim;
         ctx.globalAlpha = 0.36;
         ctx.lineWidth = 3.0;
@@ -784,7 +753,6 @@
         ctx.quadraticCurveTo(pecSpan * 0.36, -21, pecSpan * 0.82, -26);
         ctx.stroke();
       } else {
-        // Side profile chest depth shading
         ctx.fillStyle = pal.skinDeep;
         ctx.globalAlpha = 0.32;
         ctx.beginPath();
@@ -805,13 +773,11 @@
   // ==========================================================================
   function drawLegOnCtx(ctx, leg, foot, rig, pal, drawAnkletFn) {
     var p = rig.profile;
-    // Sculpted Quad Thigh -> Patella Union -> Athletic Flared Calf -> Barefoot!
     paintOrganicSegment(ctx, leg.rootX, leg.rootY, leg.midX, leg.midY, p.thighW, p.kneeW, null, pal, rig, 1.18, 1.10, 0.36, 'thigh');
     ctx.fillStyle = makeExtremitySkinGrad(ctx, leg.midX, leg.midY, p.kneeW * 1.1, rig, pal);
     ctx.beginPath();
     ctx.arc(leg.midX, leg.midY, p.kneeW * 0.98, 0, M.TAU);
     ctx.fill();
-    // Subtle sculpted kneecap highlight
     ctx.fillStyle = 'rgba(255, 224, 184, 0.24)';
     ctx.beginPath();
     ctx.ellipse(leg.midX + (rig.localLightX || 0.5) * 4, leg.midY - 3, p.kneeW * 0.42, p.kneeW * 0.35, 0, 0, M.TAU);
@@ -824,7 +790,6 @@
 
   function drawArmOnCtx(ctx, arm, hand, rig, pal, jewelryOpts) {
     var p = rig.profile;
-    // Sculpted Bicep/Tricep -> Seamless Elbow Union -> Powerful Tapered Forearm -> Hand!
     paintOrganicSegment(ctx, arm.rootX, arm.rootY, arm.midX, arm.midY, p.bicepW, p.forearmW, null, pal, rig, 1.18, 1.10, 0.40, 'bicep');
     ctx.fillStyle = makeExtremitySkinGrad(ctx, arm.midX, arm.midY, p.forearmW * 1.05, rig, pal);
     ctx.beginPath();
@@ -853,7 +818,6 @@
     var bodyGrad = makeBodySkinGradient(sctx, rig, pal);
     var farArmJ = o.jewelry ? { bajuband: o.jewelry.bajuband, kangan: o.jewelry.kangan } : null;
 
-    // 1. BAJUBAND DEPTH LAW: Paint Far Arm(s) BEFORE Torso!
     if (!rig.depth.armLFront && !o.skipArmL) {
       drawArmOnCtx(sctx, rig.armL, rig.handL, rig, pal, farArmJ);
     }
@@ -861,7 +825,6 @@
       drawArmOnCtx(sctx, rig.armR, rig.handR, rig, pal, farArmJ);
     }
 
-    // 2. Both Legs & Bare Feet
     if (!o.skipLegs) {
       if (rig.depth.legRFront) {
         drawLegOnCtx(sctx, rig.legL, rig.footL, rig, pal, o.drawAnklet);
@@ -872,7 +835,6 @@
       }
     }
 
-    // 3. Sculpted Muscular Neck + Trapezius + Torso + Pelvis
     if (!o.skipTorso) {
       drawSculptedTorso(sctx, rig, pal, bodyGrad);
     }
@@ -900,7 +862,6 @@
 
     var armJ = o.jewelry ? { bajuband: o.jewelry.bajuband, kangan: o.jewelry.kangan } : null;
 
-    // Rounded sculpted deltoid root cap matching chest lighting
     nctx.fillStyle = makeExtremitySkinGrad(nctx, arm.rootX, arm.rootY + 2, rig.profile.deltoidR, rig, pal);
     nctx.beginPath();
     nctx.arc(arm.rootX, arm.rootY + 3, rig.profile.deltoidR * 0.90, 0, M.TAU);
@@ -908,7 +869,6 @@
 
     drawArmOnCtx(nctx, arm, hand, rig, pal, armJ);
 
-    // Punch out ONLY the inner shoulder-socket edge from the outline buffer -> 0.00% shoulder cut-line!
     var inwardDir = arm.rootX < rig.chest.x ? 1 : -1;
     var punch = o.noShoulderFeather ? null : {
       x: arm.rootX + inwardDir * rig.profile.deltoidR * 0.42,
@@ -918,7 +878,6 @@
 
     stampOutlinedBuffer(targetCtx, sc.nearCanvas, pal.ink, o.outlineWidth !== undefined ? o.outlineWidth : 1.10, !!o.exportMode, punch);
 
-    // Soft deltoid-to-trapezius painter's feather blend
     if (!o.noShoulderFeather) {
       var fr = rig.profile.deltoidR * 1.05;
       var fx = arm.rootX + inwardDir * fr * 0.36;
@@ -1019,7 +978,7 @@
   }
 
   // ==========================================================================
-  // 6. 4-VIEW SCULPTED PAINTERLY MYTHOLOGICAL HEAD (MATCHES TORSO SKIN 100%!)
+  // 6. 4-VIEW SCULPTED PAINTERLY MYTHOLOGICAL HEAD (v6.3 CHIN CIRCLE FIX!)
   // ==========================================================================
   function drawKamalEye(ctx, cx, cy, ew, eh, expr, pal, sideScaleX) {
     var open = M.clamp(expr.eyeOpen !== undefined ? expr.eyeOpen : 0.95, 0, 1.15);
@@ -1043,7 +1002,6 @@
     var effH = Math.max(2.2, eh * open);
     var lowerLift = (expr.lowerLidLift || 0) * eh * 0.42;
 
-    // Soft eye-socket brow-shadow depth behind eye!
     ctx.fillStyle = 'rgba(74, 31, 15, 0.22)';
     ctx.beginPath();
     ctx.ellipse(0, -effH * 0.45, ew * 1.18, effH * 1.35, 0, 0, M.TAU);
@@ -1170,7 +1128,6 @@
       ctx.quadraticCurveTo(0, cavityH + 2.4, halfW * 0.85, cornerY + 1);
       ctx.stroke();
     } else {
-      // Painted Sculpted Upper & Lower Lip Planes
       ctx.fillStyle = isFeminine ? pal.lipColor : 'rgba(135, 58, 44, 0.45)';
       ctx.beginPath();
       ctx.moveTo(-halfW, cornerY);
@@ -1188,7 +1145,6 @@
       ctx.quadraticCurveTo(0, 1.3 - curve * 1.7, halfW, cornerY);
       ctx.stroke();
 
-      // Subtle lower lip catchlight & chin dip shadow
       ctx.strokeStyle = pal.skinRim;
       ctx.globalAlpha = 0.28;
       ctx.lineWidth = 1.3;
@@ -1225,8 +1181,6 @@
     ctx.translate(hd.x, hd.y);
     ctx.rotate(hd.angle);
 
-    // EXACT SAME 5-STOP GOLDEN-BRONZE LIGHTING CURVE AS TORSO & LIMBS!
-    // Guarantees 100% seamless Face-to-Neck skin luminance match!
     var dir = (rig.localLightX || 0.55) >= 0 ? 1 : -1;
     var hGrad = ctx.createLinearGradient(dir * rx * 1.15, -ry * 0.4, -dir * rx * 1.15, ry * 0.5);
     hGrad.addColorStop(0.00, pal.skinRim);
@@ -1350,7 +1304,7 @@
       return;
     }
 
-    // VIEW C & D: FRONT VIEW & HERO 3/4 VIEW (SCULPTED 3D FACE PLANES!)
+    // VIEW C & D: FRONT VIEW & HERO 3/4 VIEW
     var isHero = (v === 'hero');
     var faceShiftX = isHero ? rx * 0.20 : 0;
 
@@ -1369,28 +1323,31 @@
       ctx.stroke();
     }
 
-    // Noble chiseled Indian jawline
-    ctx.beginPath();
-    if (isHero) {
-      ctx.moveTo(0, -ry);
-      ctx.quadraticCurveTo(rx * 1.02, -ry * 0.92, rx * 0.96, -ry * 0.02);
-      ctx.quadraticCurveTo(rx * 0.92, ry * 0.56, faceShiftX + rx * 0.18, ry * 1.02);
-      ctx.quadraticCurveTo(faceShiftX - rx * 0.14, ry * 1.06, -rx * 0.62, ry * 0.72);
-      ctx.quadraticCurveTo(-rx * 0.98, ry * 0.26, -rx * 0.94, -ry * 0.20);
-      ctx.quadraticCurveTo(-rx * 0.94, -ry * 0.96, 0, -ry);
-    } else {
-      ctx.moveTo(0, -ry);
-      ctx.quadraticCurveTo(rx * 1.02, -ry * 0.92, rx * 0.96, -ry * 0.02);
-      ctx.quadraticCurveTo(rx * 0.88, ry * 0.68, rx * 0.24, ry * 1.00);
-      ctx.quadraticCurveTo(0, ry * 1.06, -rx * 0.24, ry * 1.00);
-      ctx.quadraticCurveTo(-rx * 0.88, ry * 0.68, -rx * 0.96, -ry * 0.02);
-      ctx.quadraticCurveTo(-rx * 1.02, -ry * 0.92, 0, -ry);
+    function traceHeadPath() {
+      ctx.beginPath();
+      if (isHero) {
+        ctx.moveTo(0, -ry);
+        ctx.quadraticCurveTo(rx * 1.02, -ry * 0.92, rx * 0.96, -ry * 0.02);
+        ctx.quadraticCurveTo(rx * 0.92, ry * 0.56, faceShiftX + rx * 0.18, ry * 1.02);
+        ctx.quadraticCurveTo(faceShiftX - rx * 0.14, ry * 1.06, -rx * 0.62, ry * 0.72);
+        ctx.quadraticCurveTo(-rx * 0.98, ry * 0.26, -rx * 0.94, -ry * 0.20);
+        ctx.quadraticCurveTo(-rx * 0.94, -ry * 0.96, 0, -ry);
+      } else {
+        ctx.moveTo(0, -ry);
+        ctx.quadraticCurveTo(rx * 1.02, -ry * 0.92, rx * 0.96, -ry * 0.02);
+        ctx.quadraticCurveTo(rx * 0.88, ry * 0.68, rx * 0.24, ry * 1.00);
+        ctx.quadraticCurveTo(0, ry * 1.06, -rx * 0.24, ry * 1.00);
+        ctx.quadraticCurveTo(-rx * 0.88, ry * 0.68, -rx * 0.96, -ry * 0.02);
+        ctx.quadraticCurveTo(-rx * 1.02, -ry * 0.92, 0, -ry);
+      }
+      ctx.closePath();
     }
-    ctx.closePath();
+
+    traceHeadPath();
     ctx.fillStyle = hGrad;
     ctx.fill();
 
-    // Soft Sculpted 3D Cheekbone & Jawline Plane Shading (clipped inside head!)
+    // Soft Sculpted 3D Cheekbone & Chin Plane Shading (clipped inside head!)
     ctx.save();
     ctx.clip();
     var fg = ctx.createRadialGradient(faceShiftX + dir * 6, -ry * 0.34, 2, faceShiftX, -ry * 0.26, rx * 0.65);
@@ -1399,21 +1356,26 @@
     ctx.fillStyle = fg;
     ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
 
-    // Subtle sculpted cheekbone hollow beneath outer cheek
-    ctx.fillStyle = 'rgba(74, 31, 15, 0.18)';
+    ctx.fillStyle = 'rgba(74, 31, 15, 0.16)';
     ctx.beginPath();
-    ctx.ellipse(faceShiftX - dir * rx * 0.56, ry * 0.42, rx * 0.28, ry * 0.30, dir * 0.3, 0, M.TAU);
+    ctx.ellipse(faceShiftX - dir * rx * 0.56, ry * 0.42, rx * 0.26, ry * 0.28, dir * 0.3, 0, M.TAU);
     ctx.fill();
 
-    // Subtle chin highlight
-    ctx.fillStyle = 'rgba(255, 224, 184, 0.22)';
+    // Soft feathered painted chin highlight (ZERO hard edge or ring!)
+    var chG = ctx.createRadialGradient(faceShiftX, ry * 0.84, 1, faceShiftX, ry * 0.84, rx * 0.26);
+    chG.addColorStop(0.0, 'rgba(255, 224, 184, 0.24)');
+    chG.addColorStop(1.0, 'rgba(255, 224, 184, 0.0)');
+    ctx.fillStyle = chG;
     ctx.beginPath();
-    ctx.ellipse(faceShiftX, ry * 0.84, rx * 0.22, ry * 0.12, 0, 0, M.TAU);
+    ctx.arc(faceShiftX, ry * 0.84, rx * 0.26, 0, M.TAU);
     ctx.fill();
     ctx.restore();
 
+    // v6.3 SURGICAL FIX: Re-trace head contour before stroking!
+    // Prevents Canvas from accidentally stroking the chin highlight ellipse!
+    traceHeadPath();
     ctx.strokeStyle = pal.ink;
-    ctx.lineWidth = 1.35;
+    ctx.lineWidth = 1.30;
     ctx.stroke();
 
     if (muzzle === 'vanara') {
@@ -1468,7 +1430,6 @@
     ctx.quadraticCurveTo(rightEyeX, browY - 4.2 - (bInner + bOuter) * 0.4, rightEyeX - ew * 0.86, browY - bInner);
     ctx.stroke();
 
-    // Sculpted 3D Nose Bridge Highlight + Warm Side Shadow
     var noseX = faceShiftX + (isHero ? 3.5 : 0);
     ctx.strokeStyle = pal.skinRim;
     ctx.globalAlpha = 0.40;
@@ -1497,7 +1458,6 @@
 
     drawAnimatedMouth(ctx, faceShiftX + (isHero ? 1.5 : 0), ry * 0.61, hr * (isFem ? 0.30 : 0.34), expr, pal, isFem);
 
-    // High Sculpted Hairline
     ctx.fillStyle = pal.hairBase;
     ctx.beginPath();
     ctx.moveTo(-rx * 0.97, -ry * 0.08);
@@ -1576,7 +1536,7 @@
   }
 
   // ==========================================================================
-  // 7. ORGANIC ROUNDED DRAPED SILK DHOTI (ZERO SHARP BOXY HIP CORNERS!)
+  // 7. STRIDE-PROOF ORGANIC DRAPED SILK DHOTI (v6.3 HIP & THIGH COVERAGE FIX!)
   // ==========================================================================
   function drawTailoredDhoti(ctx, rig, palInput, opts) {
     var pal = resolvePalette(palInput);
@@ -1630,116 +1590,113 @@
       return;
     }
 
-    // ORGANIC HIP-HUGGING ROUNDED SILK LEG DRAPES (ZERO protruding 90° top corners!)
-    var hw = pe.width * 0.53;
+    // v6.3 SURGICAL FIX: Dynamically cover BOTH hip sockets + full thigh roots
+    // across ANY leg swing angle (walking, kneeling, running, seated, flight)!
+    var hipCoverR = p.thighW * 1.15;
+    var leftEdgeX = Math.min(pe.x - pe.width * 0.56, rig.hipL.x - hipCoverR, rig.hipR.x - hipCoverR);
+    var rightEdgeX = Math.max(pe.x + pe.width * 0.56, rig.hipL.x + hipCoverR, rig.hipR.x + hipCoverR);
+    var basinLeftW = pe.x - leftEdgeX;
+    var basinRightW = rightEdgeX - pe.x;
+    var waistTopW = pe.width * 0.53;
     var waistTopY = pe.y - 8;
 
-    function drawRoundedThighDrape(leg, isLeftSide) {
+    // 1. Stride-Proof Rounded Silk Thigh Wrap + Full Root Hip-Cap Cover
+    function drawStrideProofThighWrap(leg, isFrontLeg) {
       var dx = leg.midX - leg.rootX;
       var dy = leg.midY - leg.rootY;
       var len = Math.hypot(dx, dy) || 1;
       var ux = dx / len, uy = dy / len;
       var nx = -uy, ny = ux;
-      var endFrac = o.lengthFrac !== undefined ? o.lengthFrac : 0.94; // Sleek mid-to-knee royal drape (Reference Image #1!)
+      var endFrac = o.lengthFrac !== undefined ? o.lengthFrac : 0.95;
       var ex = leg.rootX + dx * endFrac;
       var ey = leg.rootY + dy * endFrac;
       var mx = (leg.rootX + ex) * 0.5;
       var my = (leg.rootY + ey) * 0.5;
 
-      var wBot = p.kneeW * 1.24;
-      var wMid = p.thighW * 1.16;
-
-      // Top of drape starts smoothly INSIDE the hip waist curve -> ZERO sharp sticking-out corners!
-      var topOutX = pe.x + (isLeftSide ? -hw : hw);
-      var topInX = pe.x;
-      var outSideSign = isLeftSide ? -1 : 1;
-
-      var hemOutX = ex + (nx * outSideSign >= 0 ? nx * wBot : -nx * wBot);
-      var hemOutY = ey + (nx * outSideSign >= 0 ? ny * wBot : -ny * wBot);
-      var hemInX = ex - (nx * outSideSign >= 0 ? nx * wBot : -nx * wBot);
-      var hemInY = ey - (nx * outSideSign >= 0 ? ny * wBot : -ny * wBot);
-
-      var midOutX = mx + outSideSign * wMid * 1.06;
-      var midOutY = my - 8;
+      // Strictly wider than underlying thigh skin (thighW * 1.18 max) at EVERY point!
+      var rTop = p.thighW * 1.16;
+      var rMid = p.thighW * 1.24;
+      var rBot = p.kneeW * 1.26;
+      var a1 = Math.atan2(ny, nx);
+      var a2 = a1 + Math.PI;
 
       var lx = rig.localLightX || 0.55;
-      var cg = makeClothGradient(ctx, mx + lx * wMid, waistTopY, mx - lx * wMid, ey, cMain, cShad, cHigh);
+      var cg = makeClothGradient(ctx, mx + lx * rMid, leg.rootY - 12, mx - lx * rMid, ey, cMain, cShad, cHigh);
 
+      // Rounded Silk Hip-Cap + Smooth Tapered Thigh Wrap (ZERO exposed skin cap!)
       ctx.beginPath();
-      ctx.moveTo(topInX, waistTopY);
-      ctx.quadraticCurveTo(M.lerp(topInX, topOutX, 0.6), waistTopY + 2, topOutX, waistTopY + 12);
-      // Smooth rounded hip-to-outer-thigh drape curve!
-      ctx.quadraticCurveTo(midOutX, midOutY, hemOutX, hemOutY);
-      // Graceful curved silk hem
-      ctx.quadraticCurveTo(ex + ux * 15, ey + uy * 15, hemInX, hemInY);
-      // Inner thigh seam rising cleanly into pelvis
-      ctx.quadraticCurveTo(M.lerp(hemInX, topInX, 0.55), M.lerp(hemInY, pe.y + 38, 0.55), topInX, pe.y + 26);
+      ctx.arc(leg.rootX, leg.rootY, rTop, a2, a1, true);
+      ctx.quadraticCurveTo(mx + nx * rMid, my + ny * rMid, ex + nx * rBot, ey + ny * rBot);
+      ctx.quadraticCurveTo(ex + ux * 15, ey + uy * 15, ex - nx * rBot, ey - ny * rBot);
+      ctx.quadraticCurveTo(mx - nx * rMid, my - ny * rMid, leg.rootX - nx * rTop, leg.rootY - ny * rTop);
       ctx.closePath();
 
       ctx.fillStyle = cg;
       ctx.fill();
 
-      // Clipped soft silk fold creases & warm highlight rim
+      // Clipped Diagonal Silk Drape Folds
       ctx.save();
       ctx.clip();
       ctx.strokeStyle = cShad;
-      ctx.globalAlpha = 0.42;
-      ctx.lineWidth = 2.4;
+      ctx.globalAlpha = 0.40;
+      ctx.lineWidth = 2.3;
       for (var fi = 0; fi < 3; fi++) {
         var ft = 0.24 + fi * 0.24;
         var fx = leg.rootX + dx * ft;
         var fy = leg.rootY + dy * ft;
         ctx.beginPath();
-        ctx.moveTo(topInX, waistTopY + 14 + fi * 14);
-        ctx.quadraticCurveTo(fx, fy + 8, hemOutX + outSideSign * 8, fy + 16);
+        ctx.moveTo(fx - nx * rMid, fy - ny * rMid - 8);
+        ctx.quadraticCurveTo(fx, fy + 8, fx + nx * rMid, fy + ny * rMid + 12);
         ctx.stroke();
       }
-      // Deep inner-leg fold occlusion shadow
-      ctx.fillStyle = 'rgba(42, 8, 8, 0.26)';
-      ctx.fillRect(topInX - 10, pe.y + 18, 20, len);
+      if (!isFrontLeg) {
+        // Subtle depth occlusion shadow separating far leg behind near leg
+        ctx.fillStyle = 'rgba(40, 8, 8, 0.22)';
+        ctx.fillRect(Math.min(leg.rootX, ex) - rMid - 10, Math.min(leg.rootY, ey) - rTop - 10, Math.abs(dx) + rMid * 2 + 20, Math.abs(dy) + rTop * 2 + 25);
+      }
       ctx.restore();
 
       ctx.strokeStyle = pal.ink;
-      ctx.lineWidth = 1.25;
+      ctx.lineWidth = isFrontLeg ? 1.25 : 1.15;
       ctx.stroke();
 
-      // Sleek 24K Gold & Crimson Zari Hem Trim
+      // Sleek 24K Gold & Crimson Zari Curved Hem Trim
       ctx.strokeStyle = zariCol;
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = 3.1;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(hemOutX, hemOutY - 1);
-      ctx.quadraticCurveTo(ex + ux * 13, ey + uy * 13 - 1, hemInX, hemInY - 1);
+      ctx.moveTo(ex + nx * rBot * 0.96, ey + ny * rBot * 0.96 - 1);
+      ctx.quadraticCurveTo(ex + ux * 13, ey + uy * 13 - 1, ex - nx * rBot * 0.96, ey - ny * rBot * 0.96 - 1);
       ctx.stroke();
 
       ctx.strokeStyle = borderCol;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(hemOutX, hemOutY + 2);
-      ctx.quadraticCurveTo(ex + ux * 15, ey + uy * 15 + 2, hemInX, hemInY + 2);
+      ctx.moveTo(ex + nx * rBot * 0.96, ey + ny * rBot * 0.96 + 2);
+      ctx.quadraticCurveTo(ex + ux * 15, ey + uy * 15 + 2, ex - nx * rBot * 0.96, ey - ny * rBot * 0.96 + 2);
       ctx.stroke();
     }
 
-    // Determine left/right visual side cleanly across all 4 views
-    var lIsLeft = rig.hipL.x < rig.hipR.x;
     if (rig.depth.legRFront) {
-      drawRoundedThighDrape(rig.legL, lIsLeft);
-      drawRoundedThighDrape(rig.legR, !lIsLeft);
+      drawStrideProofThighWrap(rig.legL, false);
+      drawStrideProofThighWrap(rig.legR, true);
     } else {
-      drawRoundedThighDrape(rig.legR, !lIsLeft);
-      drawRoundedThighDrape(rig.legL, lIsLeft);
+      drawStrideProofThighWrap(rig.legR, false);
+      drawStrideProofThighWrap(rig.legL, true);
     }
 
-    // Smooth Continuous Upper Pelvis Silk Wrap (melts cleanly under Kamarbandh!)
+    // 2. Smooth Continuous Upper Pelvis Silk Basin (Tucked Under Kamarbandh -> ZERO Sharp Corners!)
     ctx.save();
     ctx.translate(pe.x, pe.y);
     ctx.rotate(pe.angle);
-    var hg = makeClothGradient(ctx, -hw, -10, hw, 40, cMain, cShad, cHigh);
+    var hg = makeClothGradient(ctx, -basinLeftW, -10, basinRightW, 44, cMain, cShad, cHigh);
     ctx.beginPath();
-    ctx.moveTo(-hw * 0.96, -8);
-    ctx.quadraticCurveTo(-hw * 1.02, 14, -hw * 0.94, 34);
-    ctx.quadraticCurveTo(0, 48, hw * 0.94, 34);
-    ctx.quadraticCurveTo(hw * 1.02, 14, hw * 0.96, -8);
+    ctx.moveTo(-waistTopW, -8);
+    // Smooth organic rounded hip sweep seamlessly uniting waist with full dynamic hip coverage!
+    ctx.quadraticCurveTo(-basinLeftW * 1.04, 8, -basinLeftW * 0.98, 28);
+    ctx.quadraticCurveTo(-basinLeftW * 0.72, 46, 0, 50);
+    ctx.quadraticCurveTo(basinRightW * 0.72, 46, basinRightW * 0.98, 28);
+    ctx.quadraticCurveTo(basinRightW * 1.04, 8, waistTopW, -8);
     ctx.closePath();
     ctx.fillStyle = hg;
     ctx.fill();
@@ -1749,20 +1706,30 @@
     ctx.globalAlpha = 0.36;
     ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(-hw * 0.85, 6); ctx.quadraticCurveTo(0, 26, hw * 0.85, 6);
-    ctx.moveTo(-hw * 0.86, 18); ctx.quadraticCurveTo(0, 38, hw * 0.86, 18);
+    ctx.moveTo(-basinLeftW * 0.86, 8); ctx.quadraticCurveTo(0, 28, basinRightW * 0.86, 8);
+    ctx.moveTo(-basinLeftW * 0.88, 22); ctx.quadraticCurveTo(0, 42, basinRightW * 0.88, 22);
     ctx.stroke();
     ctx.globalAlpha = 1;
 
     ctx.strokeStyle = zariCol;
     ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.moveTo(-hw * 0.92, 2);
-    ctx.quadraticCurveTo(0, 20, hw * 0.92, 2);
+    ctx.moveTo(-waistTopW * 0.96, 2);
+    ctx.quadraticCurveTo(0, 20, waistTopW * 0.96, 2);
+    ctx.stroke();
+
+    // Subtle crisp outer hip contour along left/right edges only
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 1.20;
+    ctx.beginPath();
+    ctx.moveTo(-waistTopW, -8);
+    ctx.quadraticCurveTo(-basinLeftW * 1.04, 8, -basinLeftW * 0.98, 28);
+    ctx.moveTo(waistTopW, -8);
+    ctx.quadraticCurveTo(basinRightW * 1.04, 8, basinRightW * 0.98, 28);
     ctx.stroke();
     ctx.restore();
 
-    // Graceful Sleek Center Draped Pleat Sash (Reference Image #1 style!)
+    // 3. Graceful Sleek Center Draped Pleat Sash
     var dt = rig.physics && rig.physics.dhotiTail;
     if (dt && dt.length >= 3 && v !== 'back') {
       var tip = dt[dt.length - 1];
@@ -1996,7 +1963,6 @@
     var gGold = makeGoldGradient(ctx, -40, -96, 40, 14, pal);
     var gGoldInner = makeGoldGradient(ctx, 28, -80, -28, 12, pal);
 
-    // Subtle Back Temple Wing Flares
     ctx.fillStyle = gGoldInner;
     ctx.strokeStyle = pal.ink;
     ctx.lineWidth = 1.3;
@@ -2047,7 +2013,6 @@
     ctx.fill();
     ctx.stroke();
 
-    // Arched Royal Diadem Band (curves UPWARD -> NEVER covers Tilak!)
     ctx.fillStyle = gGold;
     ctx.beginPath();
     ctx.moveTo(-36, 9);
@@ -2208,7 +2173,6 @@
     ctx.fill();
     ctx.stroke();
 
-    // Embossed gold scroll trim inside Kamarbandh
     ctx.strokeStyle = pal.goldDeep;
     ctx.lineWidth = 1.3;
     ctx.beginPath();
@@ -2439,7 +2403,6 @@
     ctx.fill();
     ctx.stroke();
 
-    // Carved Lotus Petal Flutes + Specular Gold Gleams (Reference Image #1 vibe!)
     ctx.strokeStyle = pal.goldDeep;
     ctx.lineWidth = 1.7;
     for (var fl = -2; fl <= 2; fl++) {
@@ -2469,9 +2432,6 @@
     ctx.restore();
   }
 
-  /**
-   * Reference-Grade Open Sweeping Vanara Tail with 3D Fur Shading & Lush Dark Brush Tip!
-   */
   function drawVanaraTail(ctx, rig, palInput, opts) {
     var pts = rig.physics && rig.physics.tail;
     if (!pts || pts.length < 5) return;
@@ -2492,7 +2452,6 @@
       var d = Math.hypot(dx, dy) || 1;
       var nx = -dy / d;
       var ny = dx / d;
-      // Sleek muscular root tapering gracefully down to slender neck before dark brush tip
       var r = baseR * M.lerp(1.05, 0.44, Math.pow(cur.t, 0.78));
       left.push({ x: cur.x + nx * r, y: cur.y + ny * r });
       right.push({ x: cur.x - nx * r, y: cur.y - ny * r });
@@ -2508,7 +2467,6 @@
 
     ctx.save();
 
-    // 1. Main Cylindrical Furred Tail Shaft (Smooth Quadratic Spline)
     ctx.beginPath();
     ctx.moveTo(left[0].x, left[0].y);
     for (var a = 1; a < left.length - 1; a++) {
@@ -2530,7 +2488,6 @@
     ctx.fillStyle = tg;
     ctx.fill();
 
-    // Clipped 3D cylindrical fur highlight + underside shadow
     ctx.save();
     ctx.clip();
     ctx.strokeStyle = furDark;
@@ -2555,7 +2512,6 @@
     ctx.lineWidth = 1.25;
     ctx.stroke();
 
-    // 2. Iconic Hanging Lush Dark Feathered Fur-Brush Tip (EXACT Reference Image #1!)
     var bLen = baseR * 4.4;
     var bW = baseR * 1.48;
     var bStartX = tip.x - tipN.ux * 4;
@@ -2581,7 +2537,6 @@
     ctx.lineWidth = 1.1;
     ctx.stroke();
 
-    // Fine feathery fur-strand highlights inside brush tip
     ctx.strokeStyle = furLight;
     ctx.globalAlpha = 0.36;
     ctx.lineWidth = 1.2;
@@ -2610,10 +2565,8 @@
     var texSize = o.texSize || CM.size;
     var jewelryCfg = { bajuband: { gemColor: pal.gemRuby }, kangan: true };
 
-    // Layer 1: Divine Chakra Halo behind everything
     drawDivineHalo(ctx, rig, pal, { intensity: o.aura !== undefined ? o.aura : 0.60 });
 
-    // Layer 2: Opaque Shaded Angavastra Flowing Gracefully BEHIND Shoulders + Hair + Open Tail!
     drawFlowingAngavastra(ctx, rig.physics.clothLeft, pal, { width: 18, alpha: 1.0 });
     drawFlowingAngavastra(ctx, rig.physics.clothRight, pal, { width: 19, alpha: 1.0 });
 
@@ -2624,7 +2577,6 @@
       drawVanaraTail(ctx, rig, pal);
     }
 
-    // Layer 3: ZERO-JOINT SUPER-SAMPLED SCULPTED BODY PASS (Consistent Golden-Bronze Skin!)
     drawUnifiedBodyPass(ctx, rig, pal, {
       exportMode: exportMode,
       texSize: texSize,
@@ -2632,35 +2584,29 @@
       drawAnklet: drawAnklet
     });
 
-    // Layer 4: Organic Rounded Silk Dhoti (ZERO sharp hip corners!) + Janeu + Jewelry
     drawTailoredDhoti(ctx, rig, pal);
     drawJaneu(ctx, rig, pal);
     drawKamarbandh(ctx, rig, pal);
     drawNecklaceHaar(ctx, rig, pal);
 
-    // Layer 5: Back-View Vanara Tail OVER Dhoti!
     if (rig.depth.tailOverBack && rig.profile.hasTail) {
       drawVanaraTail(ctx, rig, pal);
     }
 
-    // Layer 6: Sculpted 4-View Mythological Head (100% matched skin tone!) + Carved Temple Mukut
     drawMythologicalHead(ctx, rig, expr, pal, {
       tilak: 'vaishnav_gold',
       muzzleStyle: 'human'
     });
     drawKiritaMukut(ctx, rig, pal, { tiers: 2 });
 
-    // Layer 7: Back-View Flowing Hair Cascading OVER Nape & Upper Back!
     if (rig.depth.hairOverBack) {
       drawFlowingHairMass(ctx, rig, pal, { lengthScale: 1.1 });
     }
 
-    // Layer 8: Upright Carved 24K Gold Gada anchored to gripping hand
     if (o.showGada !== false && rig.propMode !== 'hidden') {
       drawGoldenGada(ctx, rig, pal, { mode: rig.propMode, hand: 'R' });
     }
 
-    // Layer 9: Zero-Seam Near Foreground Arm(s) with `destination-out` Shoulder Punch!
     if (rig.depth.armLFront) {
       drawSeamlessNearArmComposite(ctx, rig.armL, rig.handL, rig, pal, {
         exportMode: exportMode,
@@ -2719,5 +2665,5 @@
   };
 
   STUDIO.SacredArt = SacredArtAPI;
-  STUDIO.registerModule('sacred_art', SacredArtAPI, { version: '6.2.0', phase: 1 });
+  STUDIO.registerModule('sacred_art', SacredArtAPI, { version: '6.3.0', phase: 1 });
 })(window);

@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.2)
+ * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.3)
  * FILE #3: core/rig_skeleton.js
  * ----------------------------------------------------------------------------
  * Clean Hybrid Anatomical Rigging & Deterministic Secondary Physics Engine:
@@ -10,6 +10,8 @@
  *     exact `hipSocketDrop` & natural human `shoulderDrop`!
  *  2. Hybrid Limb Solver: Direct FK + Analytical 2-Bone IK + Foreshortening
  *  3. Explicit 4-View Anatomical Geometry (`hero`, `front`, `side`, `back`)
+ *     [v6.3 SURGICAL FIX: Anatomically tucked Femur Hip Sockets -> ZERO wide
+ *     saddlebag hip bulge poking outside pelvis/dhoti during stride!]
  *  4. Real 3D `airLiftY` Pass-Through (ZERO top-edge canvas clipping!)
  *  5. 16-Segment Reference-Grade Open Sweeping Vanara Tail (graceful low U-dip
  *     -> wide open outer arch clear of shoulders -> downward-hanging fur brush!)
@@ -34,10 +36,9 @@
   };
 
   // ==========================================================================
-  // 1. 7 SPECIALIZED MYTHOLOGICAL PROPORTION PROFILES
+  // 1. 7 SPECIALIZED MYTHOLOGICAL PROPORTION PROFILES (v6.2 LOCKED!)
   // ==========================================================================
   var PROPORTION_PROFILES = {
-    // 7.8-Head Heroic Sculpted Muscular Vanara Warrior (Mahabali Hanuman, Kesari, Kunjar)
     hero_male_muscular: {
       id: 'hero_male_muscular',
       label: 'Hero Male Muscular Vanara (7.8H)',
@@ -45,16 +46,16 @@
       headAspectX: 0.84,
       headAspectY: 1.13,
       neckLen: 34,
-      neckW: 38,              // Strong athletic cylindrical neck (ZERO thin cone!)
+      neckW: 38,
       collarDrop: 38,
-      shoulderDrop: 22,       // Smooth human trapezius downward slope!
+      shoulderDrop: 22,
       chestLen: 82,
       waistLen: 58,
       pelvisH: 48,
       hipSocketDrop: 24,
-      shoulderW: 152,         // Broad heroic Adonis V-taper shoulders
-      chestW: 138,            // Powerful sculpted pectoral span
-      waistW: 90,             // Balanced strong athletic waist (ZERO pinched thin waist!)
+      shoulderW: 152,
+      chestW: 138,
+      waistW: 90,
       hipW: 102,
       upperArmLen: 124,
       forearmLen: 116,
@@ -78,7 +79,6 @@
       scale: 1.0
     },
 
-    // 7.9-Head Heroic Human / Deity Warrior (Shri Ram, Lakshman, Indra — NO TAIL!)
     hero_male_human: {
       id: 'hero_male_human',
       label: 'Hero Male Deity / Human (No Tail)',
@@ -119,7 +119,6 @@
       scale: 1.0
     },
 
-    // 7.6-Head Classical Indian Sculptural Female (Mata Anjana / Apsara Punjikasthala — NO TAIL by default!)
     graceful_female: {
       id: 'graceful_female',
       label: 'Graceful Female (7.6H)',
@@ -160,7 +159,6 @@
       scale: 0.95
     },
 
-    // Massive Broad-Shouldered Elder Bear King (Riksharaj Jambavan — NO TAIL!)
     bear_king: {
       id: 'bear_king',
       label: 'Massive Bear King',
@@ -201,7 +199,6 @@
       scale: 1.04
     },
 
-    // 8.2-Head Tall Radiant Celestial Wind Deity (Pavandev / Vayudev — NO TAIL!)
     divine_tall: {
       id: 'divine_tall',
       label: 'Divine Tall Celestial (8.2H)',
@@ -242,7 +239,6 @@
       scale: 1.03
     },
 
-    // 5.2-Head Agile Heroic Child (Bal Hanuman — Episode 1 Climax & Episode 2!)
     bal_child: {
       id: 'bal_child',
       label: 'Bal Child (5.2H)',
@@ -283,7 +279,6 @@
       scale: 0.92
     },
 
-    // 3.8-Head Radiant Newborn Infant (Golden-Paddy Cave Birth)
     newborn_infant: {
       id: 'newborn_infant',
       label: 'Newborn Divine Infant (3.8H)',
@@ -326,7 +321,7 @@
   };
 
   // ==========================================================================
-  // 2. EXPLICIT 4-VIEW ANATOMICAL PROJECTION GEOMETRY (NO AUTO-CONVERSION!)
+  // 2. EXPLICIT 4-VIEW ANATOMICAL PROJECTION GEOMETRY (v6.3 HIP SOCKET FIX!)
   // ==========================================================================
   var VIEW_GEOMETRY = {
     hero: {
@@ -340,8 +335,8 @@
       shoulderRRelX: -0.50,
       shoulderLRelY: -1,
       shoulderRRelY: 2,
-      hipLRelX: 0.42,
-      hipRRelX: -0.46,
+      hipLRelX: 0.24,          // v6.3 Surgical Fix (was 0.42)
+      hipRRelX: -0.26,         // v6.3 Surgical Fix (was -0.46)
       headOffsetX: 5,
       chestForwardBias: 7,
       defaultArmLFront: false,
@@ -362,8 +357,8 @@
       shoulderRRelX: -0.50,
       shoulderLRelY: 0,
       shoulderRRelY: 0,
-      hipLRelX: 0.46,
-      hipRRelX: -0.46,
+      hipLRelX: 0.28,          // v6.3 Surgical Fix (was 0.46)
+      hipRRelX: -0.28,         // v6.3 Surgical Fix (was -0.46)
       headOffsetX: 0,
       chestForwardBias: 0,
       defaultArmLFront: false,
@@ -384,8 +379,8 @@
       shoulderRRelX: -0.06,
       shoulderLRelY: -2,
       shoulderRRelY: 2,
-      hipLRelX: 0.16,
-      hipRRelX: -0.08,
+      hipLRelX: 0.12,          // v6.3 Surgical Fix (was 0.16)
+      hipRRelX: -0.06,         // v6.3 Surgical Fix (was -0.08)
       headOffsetX: 9,
       chestForwardBias: 10,
       defaultArmLFront: false,
@@ -406,8 +401,8 @@
       shoulderRRelX: 0.50,
       shoulderLRelY: 0,
       shoulderRRelY: 0,
-      hipLRelX: -0.46,
-      hipRRelX: 0.46,
+      hipLRelX: -0.28,         // v6.3 Surgical Fix (was -0.46)
+      hipRRelX: 0.28,          // v6.3 Surgical Fix (was 0.46)
       headOffsetX: 0,
       chestForwardBias: 0,
       defaultArmLFront: false,
@@ -596,13 +591,6 @@
     return pts;
   }
 
-  /**
-   * 16-Segment Reference-Grade Open Sweeping Vanara Tail!
-   * Exact Reference Hanuman silhouette:
-   *  Exits hip -> graceful low U-dip -> rises OUTSIDE body clear of shoulders ->
-   *  wide open outer arch -> droops gracefully downward into hanging feathered fur brush!
-   * Strictly returns `null` when `profile.hasTail === false` (Humans / Devtas!).
-   */
   function solveVanaraTail(pelvis, view, tailMode, env, profile) {
     if (!profile.hasTail || tailMode === 'hidden' || profile.tailLen <= 0) return null;
     var segCount = 16;
@@ -611,7 +599,6 @@
     var windX = env.localWindX || 0;
     var seed = (env.seed || 108) + 409;
 
-    // Anchor cleanly behind lower waist/pelvis
     var startX = pelvis.x + (view === 'hero' || view === 'side' ? -profile.hipW * 0.32 : (view === 'front' ? profile.hipW * 0.28 : 0));
     var startY = pelvis.y + 14;
 
@@ -628,22 +615,16 @@
       var ang;
 
       if (mode === 'flight_stream') {
-        // Long heroic streaming S-wave trailing cleanly behind Hanuman in flight
         ang = dir * (1.52 + Math.sin(u * Math.PI * 1.75 - t * 5.6) * 0.32 - u * 0.25) + windX * 0.10 * u;
       } else if (mode === 'seated_curl') {
-        // Grounded relaxing outer curve sweeping along floor/rock
         ang = dir * (0.75 + M.smoothstep(0, 0.72, u) * 1.35 - M.smoothstep(0.72, 1.0, u) * 1.45) + sway * 0.5;
       } else if (mode === 'calm_curve') {
-        // Gentle low outward S-curve drooping peacefully behind hip
         var cm;
         if (u < 0.30) cm = M.lerp(0.68, 1.55, u / 0.30);
         else if (u < 0.66) cm = M.lerp(1.55, 2.38, (u - 0.30) / 0.36);
         else cm = M.lerp(2.38, 0.22, M.smoothstep(0.66, 1.0, u));
         ang = dir * cm + sway;
       } else {
-        // 'heroic_up': EXACT Reference Hanuman Silhouette!
-        // Low graceful U-dip (0..0.24) -> Rise clear outside back (0.24..0.56) ->
-        // Wide open outward arch (0.56..0.76) -> Graceful hanging fur-brush droop (0.76..1.0)!
         var mag;
         if (u < 0.24) {
           mag = M.lerp(0.78, 1.95, M.smoothstep(0, 0.24, u));
@@ -1156,5 +1137,5 @@
   };
 
   STUDIO.RigSkeleton = RigSkeletonAPI;
-  STUDIO.registerModule('rig_skeleton', RigSkeletonAPI, { version: '6.2.0', phase: 1 });
+  STUDIO.registerModule('rig_skeleton', RigSkeletonAPI, { version: '6.3.0', phase: 1 });
 })(window);
