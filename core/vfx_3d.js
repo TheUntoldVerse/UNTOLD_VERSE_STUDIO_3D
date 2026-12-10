@@ -1,817 +1,1019 @@
 /**
  * ============================================================================
- * THE UNTOLD VERSE — 3D CINEMA STUDIO v5.0
- * FILE 7: core/vfx_3d.js
+ * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.0)
+ * FILE #7: core/vfx_3d.js
  * ----------------------------------------------------------------------------
- * True 3D Z-Space VFX Engine (100% Deterministic for Lossless MP4 Export!):
- *  1. wind_ribbons   — Swirling 3D Celestial Wind Ribbons (wraps BEHIND & IN FRONT!)
- *  2. pushpa_varsha  — GPU Instanced 3D Falling Lotus Petals
- *  3. divine_embers  — 3D Rising Golden Sparks / Luminous Dust Motes (HDR Bloom!)
- *  4. ocean_spray    — 3D Volumetric Drifting Mountain Mist / Sea Spray
- *  5. god_rays       — 3D Additive Volumetric Sun / Cave Light Shafts
- *  6. aura_rings     — Expanding 3D Ground & Hero Energy Shockwave Rings
- *
- * Includes 8 Reusable Director Presets (Episode 1 -> Episode 100 Ready!)
+ * True 3D Z-Space Deterministic Special Effects Engine (ZERO Math.random()!):
+ *  6 Real 3D Layers Wrapping Physically BEHIND & IN FRONT of 2.5D Actors:
+ *   1. `wind_ribbons`    - 3D Helical Swirling Wind Ribbons around Actor/Focus
+ *   2. `pushpa_varsha`   - GPU-Instanced 3D Falling & Fluttering Lotus Petals
+ *   3. `divine_embers`   - HDR-Blooming 3D Golden Embers & Cosmic Dust
+ *   4. `volumetric_mist` - Layered 3D Drifting Mountain Mist / Ocean Sea-Spray
+ *   5. `god_rays`        - Diagonal Additive 3D Volumetric Light Shafts
+ *   6. `aura_rings`      - Expanding 3D Ground Sacred Rings & Rising Energy Halos
+ *  + 8 Instant Mythological Director Presets + Actor Focus Tracking!
  * ============================================================================
  */
 (function (global) {
   'use strict';
 
-  const STUDIO = (global.UNTOLD_STUDIO = global.UNTOLD_STUDIO || {});
-  STUDIO.modules = STUDIO.modules || {};
-
-  // Deterministic Seeded PRNG (Mulberry32 — Zero Math.random() flicker!)
-  function createRNG(seed = 108) {
-    let a = seed >>> 0;
-    return function () {
-      a |= 0;
-      a = (a + 0x6d2b79f5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+  var STUDIO = global.UNTOLD_STUDIO;
+  if (!STUDIO || !STUDIO.MathKit) {
+    throw new Error('UNTOLD_STUDIO: core/engine_3d.js must be loaded before core/vfx_3d.js');
   }
+  var M = STUDIO.MathKit;
 
-  function clamp(v, min, max) {
-    return v < min ? min : v > max ? max : v;
-  }
-
-  // --------------------------------------------------------------------------
-  // 1. PROCEDURAL SOFT VFX CANVAS TEXTURES (Baked Once — Zero External PNGs!)
-  // --------------------------------------------------------------------------
-  function makeGlowDotTexture(THREE) {
-    const c = document.createElement('canvas');
-    c.width = 128;
-    c.height = 128;
-    const ctx = c.getContext('2d');
-    const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
-    g.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
-    g.addColorStop(0.25, 'rgba(255, 245, 210, 0.85)');
-    g.addColorStop(0.6, 'rgba(255, 210, 120, 0.25)');
-    g.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 128, 128);
-    const tex = new THREE.CanvasTexture(c);
-    tex.needsUpdate = true;
-    return tex;
-  }
-
-  function makeMistPuffTexture(THREE) {
-    const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 256;
-    const ctx = c.getContext('2d');
-    const rng = createRNG(404);
-    for (let i = 0; i < 9; i++) {
-      const x = 128 + (rng() - 0.5) * 84;
-      const y = 128 + (rng() - 0.5) * 68;
-      const r = 48 + rng() * 54;
-      const g = ctx.createRadialGradient(x, y, 4, x, y, r);
-      g.addColorStop(0.0, 'rgba(255, 255, 255, 0.22)');
-      g.addColorStop(0.55, 'rgba(255, 255, 255, 0.09)');
-      g.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.needsUpdate = true;
-    return tex;
-  }
-
-  function makeWindRibbonTexture(THREE) {
-    const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 64;
-    const ctx = c.getContext('2d');
-    // Horizontal fade at tail & head + bright luminous center streak!
-    const hGrad = ctx.createLinearGradient(0, 0, 256, 0);
-    hGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0.0)');
-    hGrad.addColorStop(0.18, 'rgba(255, 255, 255, 0.72)');
-    hGrad.addColorStop(0.55, 'rgba(255, 255, 255, 1.0)');
-    hGrad.addColorStop(0.88, 'rgba(255, 255, 255, 0.65)');
-    hGrad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
-    ctx.fillStyle = hGrad;
-    ctx.fillRect(0, 0, 256, 64);
-
-    // Multiply vertical softness
-    ctx.globalCompositeOperation = 'destination-in';
-    const vGrad = ctx.createLinearGradient(0, 0, 0, 64);
-    vGrad.addColorStop(0.0, 'rgba(0,0,0,0)');
-    vGrad.addColorStop(0.35, 'rgba(0,0,0,0.85)');
-    vGrad.addColorStop(0.5, 'rgba(0,0,0,1)');
-    vGrad.addColorStop(0.65, 'rgba(0,0,0,0.85)');
-    vGrad.addColorStop(1.0, 'rgba(0,0,0,0)');
-    ctx.fillStyle = vGrad;
-    ctx.fillRect(0, 0, 256, 64);
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.needsUpdate = true;
-    return tex;
-  }
-
-  function makeGodRayTexture(THREE) {
-    const c = document.createElement('canvas');
-    c.width = 128;
-    c.height = 512;
-    const ctx = c.getContext('2d');
-
-    const vGrad = ctx.createLinearGradient(0, 0, 0, 512);
-    vGrad.addColorStop(0.0, 'rgba(255, 250, 220, 0.0)');
-    vGrad.addColorStop(0.15, 'rgba(255, 245, 200, 0.75)');
-    vGrad.addColorStop(0.65, 'rgba(255, 225, 160, 0.28)');
-    vGrad.addColorStop(1.0, 'rgba(255, 200, 120, 0.0)');
-    ctx.fillStyle = vGrad;
-    ctx.fillRect(0, 0, 128, 512);
-
-    ctx.globalCompositeOperation = 'destination-in';
-    const hGrad = ctx.createLinearGradient(0, 0, 128, 0);
-    hGrad.addColorStop(0.0, 'rgba(0,0,0,0)');
-    hGrad.addColorStop(0.5, 'rgba(0,0,0,1)');
-    hGrad.addColorStop(1.0, 'rgba(0,0,0,0)');
-    ctx.fillStyle = hGrad;
-    ctx.fillRect(0, 0, 128, 512);
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.needsUpdate = true;
-    return tex;
-  }
-
-  function makeAuraRingTexture(THREE) {
-    const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 256;
-    const ctx = c.getContext('2d');
-    const g = ctx.createRadialGradient(128, 128, 62, 128, 128, 124);
-    g.addColorStop(0.0, 'rgba(255, 230, 140, 0.0)');
-    g.addColorStop(0.55, 'rgba(255, 210, 95, 0.12)');
-    g.addColorStop(0.78, 'rgba(255, 245, 190, 0.92)');
-    g.addColorStop(0.88, 'rgba(255, 165, 45, 0.55)');
-    g.addColorStop(1.0, 'rgba(255, 120, 20, 0.0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 256, 256);
-    const tex = new THREE.CanvasTexture(c);
-    tex.needsUpdate = true;
-    return tex;
-  }
-
-  // --------------------------------------------------------------------------
-  // 2. 8 REUSABLE DIRECTOR VFX PRESETS (EP 01 -> EP 100!)
-  // --------------------------------------------------------------------------
-  const VFX_PRESETS = {
+  // ==========================================================================
+  // 1. 8 DIRECTOR VFX PRESETS
+  // ==========================================================================
+  var VFX_PRESETS = {
     none: {
-      wind_ribbons: { enabled: false },
-      pushpa_varsha: { enabled: false },
-      divine_embers: { enabled: false },
-      ocean_spray: { enabled: false },
-      god_rays: { enabled: false },
-      aura_rings: { enabled: false }
+      label: 'None (Clean QC)',
+      wind_ribbons: 0,
+      pushpa_varsha: 0,
+      divine_embers: 0,
+      volumetric_mist: 0,
+      god_rays: 0,
+      aura_rings: 0,
+      colors: {
+        ribbon: 0x98ffe8,
+        ember: 0xffd978,
+        mist: 0xc9dced,
+        ray: 0xffe4a0,
+        aura: 0xffd266
+      }
     },
-    studio_subtle: {
-      wind_ribbons: { enabled: false },
-      pushpa_varsha: { enabled: false },
-      divine_embers: { enabled: true, intensity: 0.45, color: 0xffdf8e, speed: 0.35 },
-      ocean_spray: { enabled: false },
-      god_rays: { enabled: true, intensity: 0.22, color: 0xffe4a8, tiltDeg: -16 },
-      aura_rings: { enabled: false }
+    swarglok_blessing: {
+      label: 'Swarglok Pushpa Varsha',
+      wind_ribbons: 0.25,
+      pushpa_varsha: 0.95,
+      divine_embers: 0.80,
+      volumetric_mist: 0.35,
+      god_rays: 0.72,
+      aura_rings: 0.35,
+      colors: {
+        ribbon: 0xffe6b3,
+        ember: 0xffe08a,
+        mist: 0xe6d4ff,
+        ray: 0xffe8b0,
+        aura: 0xffd878
+      }
     },
-    swarglok_divine: {
-      wind_ribbons: { enabled: true, intensity: 0.35, color: 0xffe9a6, speed: 0.55, radius: 3.4 },
-      pushpa_varsha: { enabled: true, intensity: 0.95, speed: 0.85 },
-      divine_embers: { enabled: true, intensity: 0.9, color: 0xffe699, speed: 0.45 },
-      ocean_spray: { enabled: true, intensity: 0.35, color: 0xffecd2, speed: 0.35 },
-      god_rays: { enabled: true, intensity: 0.55, color: 0xffe299, tiltDeg: -18 },
-      aura_rings: { enabled: false }
+    vayu_arrival: {
+      label: 'Vayudev Divine Wind',
+      wind_ribbons: 1.0,
+      pushpa_varsha: 0.20,
+      divine_embers: 0.75,
+      volumetric_mist: 0.78,
+      god_rays: 0.52,
+      aura_rings: 0.88,
+      colors: {
+        ribbon: 0x8efce2,
+        ember: 0xb8fff0,
+        mist: 0xb4d9e8,
+        ray: 0xb0ffec,
+        aura: 0x7cf5d6
+      }
     },
-    samudra_mist: {
-      wind_ribbons: { enabled: false },
-      pushpa_varsha: { enabled: false },
-      divine_embers: { enabled: true, intensity: 0.4, color: 0xffa65c, speed: 0.5 },
-      ocean_spray: { enabled: true, intensity: 0.88, color: 0xd6b4a8, speed: 1.35 },
-      god_rays: { enabled: true, intensity: 0.32, color: 0xff9d5c, tiltDeg: 28 },
-      aura_rings: { enabled: false }
+    samudra_spray: {
+      label: 'Samudra Ocean Spray',
+      wind_ribbons: 0.32,
+      pushpa_varsha: 0,
+      divine_embers: 0.42,
+      volumetric_mist: 0.85,
+      god_rays: 0.38,
+      aura_rings: 0,
+      colors: {
+        ribbon: 0xffc68a,
+        ember: 0xffa852,
+        mist: 0x99bfd6,
+        ray: 0xffb366,
+        aura: 0xffb454
+      }
     },
-    megh_monsoon: {
-      wind_ribbons: { enabled: true, intensity: 0.42, color: 0xb8eeff, speed: 0.9, radius: 3.2 },
-      pushpa_varsha: { enabled: false },
-      divine_embers: { enabled: true, intensity: 0.32, color: 0xc9f2ff, speed: 0.4 },
-      ocean_spray: { enabled: true, intensity: 0.95, color: 0x9cb9cf, speed: 1.1 },
-      god_rays: { enabled: true, intensity: 0.28, color: 0xc2e6ff, tiltDeg: -12 },
-      aura_rings: { enabled: false }
+    sumeru_radiance: {
+      label: 'Sumeru Solar Splendor',
+      wind_ribbons: 0.20,
+      pushpa_varsha: 0.38,
+      divine_embers: 0.85,
+      volumetric_mist: 0.25,
+      god_rays: 0.88,
+      aura_rings: 0.30,
+      colors: {
+        ribbon: 0xffe082,
+        ember: 0xffd666,
+        mist: 0xffe4b8,
+        ray: 0xffdf80,
+        aura: 0xffcc4d
+      }
     },
-    vayu_swirl: {
-      wind_ribbons: { enabled: true, intensity: 1.0, color: 0x7affea, speed: 1.65, radius: 2.35 },
-      pushpa_varsha: { enabled: true, intensity: 0.45, speed: 1.2 },
-      divine_embers: { enabled: true, intensity: 1.0, color: 0x9effef, speed: 1.25 },
-      ocean_spray: { enabled: true, intensity: 0.65, color: 0x9de6e0, speed: 1.6 },
-      god_rays: { enabled: true, intensity: 0.45, color: 0xa6fff2, tiltDeg: -10 },
-      aura_rings: { enabled: true, intensity: 0.72, color: 0x66ffe8, speed: 0.95 }
+    gufa_sanctum: {
+      label: 'Gufa Sacred Birth',
+      wind_ribbons: 0,
+      pushpa_varsha: 0.32,
+      divine_embers: 0.78,
+      volumetric_mist: 0.34,
+      god_rays: 0.94,
+      aura_rings: 0.70,
+      colors: {
+        ribbon: 0xffdf8c,
+        ember: 0xffcf60,
+        mist: 0xd9b38c,
+        ray: 0xffd98a,
+        aura: 0xffd15c
+      }
     },
-    gufa_rays: {
-      wind_ribbons: { enabled: false },
-      pushpa_varsha: { enabled: true, intensity: 0.35, speed: 0.55 },
-      divine_embers: { enabled: true, intensity: 0.85, color: 0xffd36b, speed: 0.32 },
-      ocean_spray: { enabled: true, intensity: 0.3, color: 0xd9b082, speed: 0.2 },
-      god_rays: { enabled: true, intensity: 0.78, color: 0xffcf73, tiltDeg: 26 },
-      aura_rings: { enabled: true, intensity: 0.55, color: 0xffd566, speed: 0.55 }
+    hanuman_awakening: {
+      label: 'Mahabali Awakening Surge',
+      wind_ribbons: 0.92,
+      pushpa_varsha: 0,
+      divine_embers: 1.0,
+      volumetric_mist: 0.42,
+      god_rays: 0.68,
+      aura_rings: 1.0,
+      colors: {
+        ribbon: 0xffb347,
+        ember: 0xffca54,
+        mist: 0xd6a67c,
+        ray: 0xffcb66,
+        aura: 0xff9b26
+      }
     },
-    awakening_surge: {
-      wind_ribbons: { enabled: true, intensity: 0.85, color: 0xffb347, speed: 1.85, radius: 2.2 },
-      pushpa_varsha: { enabled: false },
-      divine_embers: { enabled: true, intensity: 1.15, color: 0xffaa33, speed: 1.75 },
-      ocean_spray: { enabled: true, intensity: 0.4, color: 0xffb87a, speed: 1.2 },
-      god_rays: { enabled: true, intensity: 0.65, color: 0xffbd4a, tiltDeg: 0 },
-      aura_rings: { enabled: true, intensity: 1.0, color: 0xffb833, speed: 1.35 }
+    surya_chhalang: {
+      label: 'Surya Chhalang Ascent',
+      wind_ribbons: 1.0,
+      pushpa_varsha: 0,
+      divine_embers: 1.0,
+      volumetric_mist: 0.56,
+      god_rays: 0.95,
+      aura_rings: 0.65,
+      colors: {
+        ribbon: 0xff9248,
+        ember: 0xffb84d,
+        mist: 0xffc699,
+        ray: 0xff8c42,
+        aura: 0xff702b
+      }
     }
   };
 
-  // --------------------------------------------------------------------------
-  // 3. VFX3D ENGINE CLASS
-  // --------------------------------------------------------------------------
-  class VFX3D {
-    constructor(engine) {
-      if (!engine || !engine.THREE || !engine.vfxRoot) {
-        throw new Error('VFX3D requires an initialized Engine3D instance!');
-      }
-
-      this.engine = engine;
-      this.THREE = engine.THREE;
-      this.root = engine.vfxRoot;
-
-      this.focus = new this.THREE.Vector3(0, 1.8, 0);
-      this._dummy = new this.THREE.Object3D(); // Zero GC allocation in update loop!
-
-      // Shared baked textures
-      this.texGlow = makeGlowDotTexture(this.THREE);
-      this.texMist = makeMistPuffTexture(this.THREE);
-      this.texRibbon = makeWindRibbonTexture(this.THREE);
-      this.texRay = makeGodRayTexture(this.THREE);
-      this.texRing = makeAuraRingTexture(this.THREE);
-
-      // Active layer configurations
-      this.config = {};
-      this.activePreset = 'studio_subtle';
-
-      // Build all 6 3D Z-Space VFX Systems once (toggled cleanly by `.visible`)
-      this._buildWindRibbons();
-      this._buildPushpaVarsha();
-      this._buildDivineEmbers();
-      this._buildOceanSpray();
-      this._buildGodRays();
-      this._buildAuraRings();
-
-      this.setPreset('studio_subtle');
-
-      STUDIO.modules.vfx = this;
-      STUDIO.log('✨ Module Ready: core/vfx_3d.js (6 Real 3D Z-Space VFX Systems)');
-    }
-
-    // ------------------------------------------------------------------------
-    // LAYER 1: SWIRLING 3D WIND RIBBONS (Wraps BEHIND & IN FRONT of Characters!)
-    // ------------------------------------------------------------------------
-    _buildWindRibbons() {
-      const THREE = this.THREE;
-      const group = new THREE.Group();
-      group.name = 'VFX_WIND_RIBBONS';
-
-      const ribbonCount = 6;
-      const segs = 36;
-      const rng = createRNG(1001);
-      const ribbons = [];
-
-      const mat = new THREE.MeshBasicMaterial({
-        map: this.texRibbon,
-        color: new THREE.Color(0x7affea),
-        transparent: true,
-        opacity: 0.72,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
-
-      for (let r = 0; r < ribbonCount; r++) {
-        const vertCount = (segs + 1) * 2;
-        const positions = new Float32Array(vertCount * 3);
-        const uvs = new Float32Array(vertCount * 2);
-        const indices = [];
-
-        for (let i = 0; i <= segs; i++) {
-          const u = i / segs;
-          uvs[i * 4 + 0] = u;
-          uvs[i * 4 + 1] = 0;
-          uvs[i * 4 + 2] = u;
-          uvs[i * 4 + 3] = 1;
-          if (i < segs) {
-            const a = i * 2;
-            const b = a + 1;
-            const c = a + 2;
-            const d = a + 3;
-            indices.push(a, b, c, b, d, c);
-          }
-        }
-
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-        geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-        geo.setIndex(indices);
-
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.frustumCulled = false;
-        mesh.renderOrder = 14;
-        group.add(mesh);
-
-        ribbons.push({
-          mesh,
-          geo,
-          segs,
-          phase: rng() * Math.PI * 2,
-          radiusMul: 0.72 + rng() * 0.65,
-          baseY: -1.1 + rng() * 2.6,
-          climb: 0.6 + rng() * 1.1,
-          speedMul: 0.75 + rng() * 0.55,
-          width: 0.14 + rng() * 0.16,
-          arcLen: 2.3 + rng() * 1.4
-        });
-      }
-
-      this.windGroup = group;
-      this.windMat = mat;
-      this.ribbons = ribbons;
-      this.root.add(group);
-    }
-
-    // ------------------------------------------------------------------------
-    // LAYER 2: 3D PUSHPA-VARSHA (GPU Instanced Falling Lotus Petals)
-    // ------------------------------------------------------------------------
-    _buildPushpaVarsha() {
-      const THREE = this.THREE;
-      const count = 130;
-
-      // Delicate curved lotus petal geometry
-      const shape = new THREE.Shape();
-      shape.moveTo(0, -0.09);
-      shape.quadraticCurveTo(0.065, -0.02, 0.04, 0.06);
-      shape.quadraticCurveTo(0, 0.11, -0.04, 0.06);
-      shape.quadraticCurveTo(-0.065, -0.02, 0, -0.09);
-
-      const geo = new THREE.ShapeGeometry(shape, 5);
-      const mat = new THREE.MeshBasicMaterial({
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0.88,
-        side: THREE.DoubleSide,
-        depthWrite: false
-      });
-
-      const inst = new THREE.InstancedMesh(geo, mat, count);
-      inst.name = 'VFX_PUSHPA_VARSHA';
-      inst.frustumCulled = false;
-      inst.renderOrder = 15;
-
-      const rng = createRNG(2002);
-      const palette = [
-        new THREE.Color(0xff9ec4), // Lotus pink
-        new THREE.Color(0xffcfe0), // Soft pearl pink
-        new THREE.Color(0xffb84d), // Marigold saffron
-        new THREE.Color(0xffe680), // Golden jasmine
-        new THREE.Color(0xfff5f8)  // White lotus
-      ];
-
-      const seeds = [];
-      for (let i = 0; i < count; i++) {
-        inst.setColorAt(i, palette[Math.floor(rng() * palette.length)]);
-        seeds.push({
-          x0: (rng() - 0.5) * 16,
-          y0: rng() * 11,
-          z0: (rng() - 0.5) * 10, // Spans behind (-5) AND in front (+5) of actors!
-          fallSpeed: 0.55 + rng() * 0.75,
-          swayAmp: 0.4 + rng() * 0.85,
-          swayFreq: 0.8 + rng() * 1.4,
-          rotSpeedX: (rng() - 0.5) * 3.2,
-          rotSpeedY: (rng() - 0.5) * 3.2,
-          rotSpeedZ: (rng() - 0.5) * 2.4,
-          scale: 0.75 + rng() * 0.95,
-          phase: rng() * Math.PI * 2
-        });
-      }
-      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-
-      this.petalMesh = inst;
-      this.petalMat = mat;
-      this.petalSeeds = seeds;
-      this.root.add(inst);
-    }
-
-    // ------------------------------------------------------------------------
-    // LAYER 3: 3D DIVINE EMBERS / LUMINOUS GOLDEN DUST MOTES (HDR Bloom!)
-    // ------------------------------------------------------------------------
-    _buildDivineEmbers() {
-      const THREE = this.THREE;
-      const count = 240;
-      const positions = new Float32Array(count * 3);
-      const rng = createRNG(3003);
-      const seeds = [];
-
-      for (let i = 0; i < count; i++) {
-        seeds.push({
-          x0: (rng() - 0.5) * 15,
-          y0: rng() * 8.5,
-          z0: (rng() - 0.5) * 11,
-          riseSpeed: 0.25 + rng() * 0.85,
-          curlAmp: 0.2 + rng() * 0.7,
-          curlFreq: 0.7 + rng() * 1.6,
-          phase: rng() * Math.PI * 2
-        });
-      }
-
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-
-      const mat = new THREE.PointsMaterial({
-        map: this.texGlow,
-        color: 0xffdf8e,
-        size: 0.22,
-        transparent: true,
-        opacity: 0.85,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        sizeAttenuation: true
-      });
-
-      const pts = new THREE.Points(geo, mat);
-      pts.name = 'VFX_DIVINE_EMBERS';
-      pts.frustumCulled = false;
-      pts.renderOrder = 16;
-
-      this.emberPoints = pts;
-      this.emberGeo = geo;
-      this.emberMat = mat;
-      this.emberSeeds = seeds;
-      this.root.add(pts);
-    }
-
-    // ------------------------------------------------------------------------
-    // LAYER 4: 3D VOLUMETRIC DRIFTING MIST / OCEAN SPRAY
-    // ------------------------------------------------------------------------
-    _buildOceanSpray() {
-      const THREE = this.THREE;
-      const group = new THREE.Group();
-      group.name = 'VFX_OCEAN_SPRAY';
-
-      const count = 24;
-      const rng = createRNG(4004);
-      const geo = new THREE.PlaneGeometry(5.5, 3.2);
-      const mat = new THREE.MeshBasicMaterial({
-        map: this.texMist,
-        color: 0xb8d4e8,
-        transparent: true,
-        opacity: 0.24,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
-
-      const puffs = [];
-      for (let i = 0; i < count; i++) {
-        const m = new THREE.Mesh(geo, mat);
-        const s = 0.75 + rng() * 1.45;
-        m.scale.set(s * 1.35, s * 0.85, 1);
-        m.renderOrder = i % 3 === 0 ? 12 : 4; // Mix behind AND in front of actors!
-        group.add(m);
-        puffs.push({
-          mesh: m,
-          x0: (rng() - 0.5) * 24,
-          y0: 0.4 + rng() * 3.8,
-          z0: i % 3 === 0 ? 1.4 + rng() * 2.8 : -1.8 - rng() * 6.5,
-          speedMul: 0.55 + rng() * 0.85,
-          bobAmp: 0.12 + rng() * 0.28,
-          phase: rng() * Math.PI * 2
-        });
-      }
-
-      this.mistGroup = group;
-      this.mistGeo = geo;
-      this.mistMat = mat;
-      this.mistPuffs = puffs;
-      this.root.add(group);
-    }
-
-    // ------------------------------------------------------------------------
-    // LAYER 5: 3D ADDITIVE VOLUMETRIC GOD-RAYS (Swarglok / Gufa / Sumeru)
-    // ------------------------------------------------------------------------
-    _buildGodRays() {
-      const THREE = this.THREE;
-      const group = new THREE.Group();
-      group.name = 'VFX_GOD_RAYS';
-
-      const geo = new THREE.PlaneGeometry(2.6, 13.0);
-      const mat = new THREE.MeshBasicMaterial({
-        map: this.texRay,
-        color: 0xffe49e,
-        transparent: true,
-        opacity: 0.26,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
-
-      const rays = [];
-      const offsets = [-4.2, -1.9, 0.2, 2.3, 4.6];
-      const depths = [-3.5, -1.8, -2.6, -1.4, -4.0];
-
-      for (let i = 0; i < offsets.length; i++) {
-        const m = new THREE.Mesh(geo, mat);
-        m.position.set(offsets[i], 5.2, depths[i]);
-        m.scale.set(0.85 + (i % 3) * 0.35, 1.0, 1.0);
-        m.renderOrder = 6;
-        group.add(m);
-        rays.push({ mesh: m, baseX: offsets[i], phase: i * 1.37 });
-      }
-
-      this.rayGroup = group;
-      this.rayGeo = geo;
-      this.rayMat = mat;
-      this.rays = rays;
-      this.root.add(group);
-    }
-
-    // ------------------------------------------------------------------------
-    // LAYER 6: EXPANDING 3D DIVINE AURA RINGS (Awakening / Vardaan!)
-    // ------------------------------------------------------------------------
-    _buildAuraRings() {
-      const THREE = this.THREE;
-      const group = new THREE.Group();
-      group.name = 'VFX_AURA_RINGS';
-
-      const geo = new THREE.PlaneGeometry(1, 1);
-      const rings = [];
-
-      for (let i = 0; i < 3; i++) {
-        const mat = new THREE.MeshBasicMaterial({
-          map: this.texRing,
-          color: 0xffc84d,
-          transparent: true,
-          opacity: 0.7,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          side: THREE.DoubleSide
-        });
-        const m = new THREE.Mesh(geo, mat);
-        m.rotation.x = -Math.PI * 0.5;
-        m.position.y = 0.06 + i * 0.03;
-        m.renderOrder = 8;
-        group.add(m);
-        rings.push({ mesh: m, mat, phase: i / 3 });
-      }
-
-      this.ringGroup = group;
-      this.ringGeo = geo;
-      this.rings = rings;
-      this.root.add(group);
-    }
-
-    // ------------------------------------------------------------------------
-    // DIRECTOR CONTROL API
-    // ------------------------------------------------------------------------
-    setFocus(x = 0, y = 1.8, z = 0) {
-      this.focus.set(x, y, z);
-      return this;
-    }
-
-    setPreset(presetName, overrides = {}) {
-      const base = VFX_PRESETS[presetName] || VFX_PRESETS.none;
-      this.activePreset = presetName;
-
-      // Deep-clone preset cleanly
-      this.config = {
-        wind_ribbons: Object.assign({ enabled: false, intensity: 0.7, color: 0x7affea, speed: 1.2, radius: 2.5 }, base.wind_ribbons, overrides.wind_ribbons),
-        pushpa_varsha: Object.assign({ enabled: false, intensity: 0.8, speed: 0.8 }, base.pushpa_varsha, overrides.pushpa_varsha),
-        divine_embers: Object.assign({ enabled: false, intensity: 0.7, color: 0xffdf8e, speed: 0.6 }, base.divine_embers, overrides.divine_embers),
-        ocean_spray: Object.assign({ enabled: false, intensity: 0.6, color: 0xb8d4e8, speed: 0.9 }, base.ocean_spray, overrides.ocean_spray),
-        god_rays: Object.assign({ enabled: false, intensity: 0.4, color: 0xffe49e, tiltDeg: -16 }, base.god_rays, overrides.god_rays),
-        aura_rings: Object.assign({ enabled: false, intensity: 0.8, color: 0xffc84d, speed: 1.0 }, base.aura_rings, overrides.aura_rings)
-      };
-
-      STUDIO.emit('vfx:preset', { presetName, config: this.config });
-      return this;
-    }
-
-    setLayer(layerName, layerOverrides = {}) {
-      if (!this.config[layerName]) return this;
-      Object.assign(this.config[layerName], layerOverrides);
-      return this;
-    }
-
-    // ------------------------------------------------------------------------
-    // DETERMINISTIC PER-FRAME UPDATE (Called Automatically by Engine3D!)
-    // ------------------------------------------------------------------------
-    update(t, dt, lightState) {
-      const windX = (lightState?.wind?.directionX ?? 1) * (lightState?.wind?.strength ?? 0.3);
-
-      this._updateWindRibbons(t);
-      this._updatePushpaVarsha(t, windX);
-      this._updateDivineEmbers(t, windX);
-      this._updateOceanSpray(t, windX);
-      this._updateGodRays(t);
-      this._updateAuraRings(t);
-    }
-
-    _updateWindRibbons(t) {
-      const cfg = this.config.wind_ribbons;
-      this.windGroup.visible = Boolean(cfg && cfg.enabled);
-      if (!this.windGroup.visible) return;
-
-      this.windMat.color.setHex(cfg.color);
-      this.windMat.opacity = clamp(cfg.intensity * 0.78, 0.05, 0.95);
-
-      const fx = this.focus.x;
-      const fy = this.focus.y;
-      const fz = this.focus.z;
-      const baseR = cfg.radius || 2.5;
-      const spd = cfg.speed || 1.2;
-
-      for (let r = 0; r < this.ribbons.length; r++) {
-        const rb = this.ribbons[r];
-        const posArr = rb.geo.attributes.position.array;
-        const headAng = t * spd * rb.speedMul + rb.phase;
-        const rad = baseR * rb.radiusMul;
-
-        for (let i = 0; i <= rb.segs; i++) {
-          const u = i / rb.segs; // 0 = tail, 1 = head
-          const ang = headAng - (1 - u) * rb.arcLen;
-          const rMod = rad * (0.85 + 0.25 * Math.sin(u * Math.PI + t * 1.4 + rb.phase));
-          const cx = fx + Math.cos(ang) * rMod;
-          const cz = fz + Math.sin(ang) * rMod;
-          const cy =
-            fy +
-            rb.baseY +
-            (u - 0.5) * rb.climb +
-            Math.sin(ang * 2.0 + t * 2.2) * 0.26;
-
-          // Taper ribbon smoothly at head & tail
-          const halfW = rb.width * Math.sin(u * Math.PI) * (0.65 + cfg.intensity * 0.45);
-
-          const vIdx = i * 6;
-          posArr[vIdx + 0] = cx;
-          posArr[vIdx + 1] = cy + halfW;
-          posArr[vIdx + 2] = cz;
-
-          posArr[vIdx + 3] = cx;
-          posArr[vIdx + 4] = cy - halfW;
-          posArr[vIdx + 5] = cz;
-        }
-        rb.geo.attributes.position.needsUpdate = true;
-      }
-    }
-
-    _updatePushpaVarsha(t, windX) {
-      const cfg = this.config.pushpa_varsha;
-      this.petalMesh.visible = Boolean(cfg && cfg.enabled);
-      if (!this.petalMesh.visible) return;
-
-      this.petalMat.opacity = clamp(cfg.intensity * 0.9, 0.1, 0.95);
-      const spd = cfg.speed || 0.8;
-      const spanY = 11.0;
-      const spanX = 16.0;
-      const D = this._dummy;
-
-      for (let i = 0; i < this.petalSeeds.length; i++) {
-        const s = this.petalSeeds[i];
-        // Deterministic downward wrap
-        let y = (s.y0 - t * s.fallSpeed * spd) % spanY;
-        if (y < 0) y += spanY;
-        y -= 0.8;
-
-        let x = (s.x0 + t * windX * 1.4 + Math.sin(t * s.swayFreq + s.phase) * s.swayAmp + spanX * 0.5) % spanX;
-        if (x < 0) x += spanX;
-        x -= spanX * 0.5;
-
-        const z = s.z0 + Math.cos(t * s.swayFreq * 0.7 + s.phase) * 0.45;
-
-        D.position.set(x, y, z);
-        D.rotation.set(
-          t * s.rotSpeedX + s.phase,
-          t * s.rotSpeedY + s.phase * 0.7,
-          t * s.rotSpeedZ
-        );
-        D.scale.setScalar(s.scale);
-        D.updateMatrix();
-        this.petalMesh.setMatrixAt(i, D.matrix);
-      }
-      this.petalMesh.instanceMatrix.needsUpdate = true;
-    }
-
-    _updateDivineEmbers(t, windX) {
-      const cfg = this.config.divine_embers;
-      this.emberPoints.visible = Boolean(cfg && cfg.enabled);
-      if (!this.emberPoints.visible) return;
-
-      this.emberMat.color.setHex(cfg.color);
-      this.emberMat.opacity = clamp(cfg.intensity * 0.88, 0.08, 1.0);
-      this.emberMat.size = 0.16 + cfg.intensity * 0.1;
-
-      const arr = this.emberGeo.attributes.position.array;
-      const spd = cfg.speed || 0.6;
-      const spanY = 8.5;
-      const spanX = 15.0;
-
-      for (let i = 0; i < this.emberSeeds.length; i++) {
-        const s = this.emberSeeds[i];
-        let y = (s.y0 + t * s.riseSpeed * spd) % spanY;
-        if (y < 0) y += spanY;
-
-        let x = (s.x0 + t * windX * 0.8 + Math.sin(t * s.curlFreq + s.phase) * s.curlAmp + spanX * 0.5) % spanX;
-        if (x < 0) x += spanX;
-        x -= spanX * 0.5;
-
-        const z = s.z0 + Math.cos(t * s.curlFreq * 0.8 + s.phase) * s.curlAmp;
-
-        arr[i * 3 + 0] = x;
-        arr[i * 3 + 1] = y;
-        arr[i * 3 + 2] = z;
-      }
-      this.emberGeo.attributes.position.needsUpdate = true;
-    }
-
-    _updateOceanSpray(t, windX) {
-      const cfg = this.config.ocean_spray;
-      this.mistGroup.visible = Boolean(cfg && cfg.enabled);
-      if (!this.mistGroup.visible) return;
-
-      this.mistMat.color.setHex(cfg.color);
-      this.mistMat.opacity = clamp(cfg.intensity * 0.28, 0.04, 0.42);
-
-      const spd = cfg.speed || 0.9;
-      const driftDir = windX >= 0 ? Math.max(0.35, windX) : Math.min(-0.35, windX);
-      const spanX = 24.0;
-
-      for (let i = 0; i < this.mistPuffs.length; i++) {
-        const p = this.mistPuffs[i];
-        let x = (p.x0 + t * driftDir * spd * p.speedMul + spanX * 0.5) % spanX;
-        if (x < 0) x += spanX;
-        x -= spanX * 0.5;
-
-        const y = p.y0 + Math.sin(t * 0.6 + p.phase) * p.bobAmp;
-        p.mesh.position.set(x, y, p.z0);
-      }
-    }
-
-    _updateGodRays(t) {
-      const cfg = this.config.god_rays;
-      this.rayGroup.visible = Boolean(cfg && cfg.enabled);
-      if (!this.rayGroup.visible) return;
-
-      this.rayMat.color.setHex(cfg.color);
-      const pulse = 0.88 + 0.12 * Math.sin(t * 0.9);
-      this.rayMat.opacity = clamp(cfg.intensity * 0.34 * pulse, 0.04, 0.55);
-
-      const tiltRad = ((cfg.tiltDeg ?? -16) * Math.PI) / 180;
-      for (let i = 0; i < this.rays.length; i++) {
-        const r = this.rays[i];
-        r.mesh.rotation.z = tiltRad + Math.sin(t * 0.35 + r.phase) * 0.03;
-        r.mesh.position.x = r.baseX + Math.sin(t * 0.28 + r.phase) * 0.35;
-      }
-    }
-
-    _updateAuraRings(t) {
-      const cfg = this.config.aura_rings;
-      this.ringGroup.visible = Boolean(cfg && cfg.enabled);
-      if (!this.ringGroup.visible) return;
-
-      const spd = cfg.speed || 1.0;
-      for (let i = 0; i < this.rings.length; i++) {
-        const r = this.rings[i];
-        const cycle = (t * 0.45 * spd + r.phase) % 1.0;
-        const scale = 1.2 + cycle * 6.4;
-        const fade = Math.sin(cycle * Math.PI); // Smooth fade-in & fade-out
-
-        r.mesh.position.x = this.focus.x;
-        r.mesh.position.z = this.focus.z;
-        r.mesh.scale.set(scale, scale, 1);
-        r.mat.color.setHex(cfg.color);
-        r.mat.opacity = clamp(fade * cfg.intensity * 0.78, 0, 0.95);
-      }
-    }
-
-    dispose() {
-      [this.texGlow, this.texMist, this.texRibbon, this.texRay, this.texRing].forEach((tx) => tx && tx.dispose());
-      this.ribbons.forEach((rb) => rb.geo.dispose());
-      this.windMat.dispose();
-      this.petalMesh.geometry.dispose();
-      this.petalMat.dispose();
-      this.emberGeo.dispose();
-      this.emberMat.dispose();
-      this.mistGeo.dispose();
-      this.mistMat.dispose();
-      this.rayGeo.dispose();
-      this.rayMat.dispose();
-      this.ringGeo.dispose();
-      this.rings.forEach((r) => r.mat.dispose());
-    }
+  // ==========================================================================
+  // 2. SHARED PROCEDURAL VFX TEXTURES (GENERATED ONCE, DETERMINISTIC!)
+  // ==========================================================================
+  var _texCache = Object.create(null);
+
+  function markShared(tex, THREE) {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    tex.__studioShared = true;
+    return tex;
   }
 
-  STUDIO.VFX_PRESETS = VFX_PRESETS;
-  STUDIO.VFX3D = VFX3D;
+  function getEmberTexture(THREE) {
+    if (_texCache.ember) return _texCache.ember;
+    var c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    var ctx = c.getContext('2d');
+    var g = ctx.createRadialGradient(32, 32, 1, 32, 32, 30);
+    g.addColorStop(0.00, 'rgba(255, 255, 255, 1.0)');
+    g.addColorStop(0.25, 'rgba(255, 244, 200, 0.92)');
+    g.addColorStop(0.58, 'rgba(255, 200, 110, 0.36)');
+    g.addColorStop(1.00, 'rgba(255, 160, 60, 0.0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    _texCache.ember = markShared(new THREE.CanvasTexture(c), THREE);
+    return _texCache.ember;
+  }
 
-  STUDIO.log('📦 Module Loaded: core/vfx_3d.js (8 Presets + True 3D Z-Space VFX)');
+  function getMistTexture(THREE) {
+    if (_texCache.mist) return _texCache.mist;
+    var c = document.createElement('canvas');
+    c.width = 256; c.height = 128;
+    var ctx = c.getContext('2d');
+    var rng = M.mulberry32(7731);
+    for (var i = 0; i < 14; i++) {
+      var px = 54 + rng() * 148;
+      var py = 36 + rng() * 56;
+      var rad = 26 + rng() * 34;
+      var g = ctx.createRadialGradient(px, py, 2, px, py, rad);
+      g.addColorStop(0.0, 'rgba(255, 255, 255, 0.24)');
+      g.addColorStop(0.55, 'rgba(255, 255, 255, 0.10)');
+      g.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(px, py, rad, 0, M.TAU);
+      ctx.fill();
+    }
+    _texCache.mist = markShared(new THREE.CanvasTexture(c), THREE);
+    return _texCache.mist;
+  }
+
+  function getGodRayTexture(THREE) {
+    if (_texCache.godRay) return _texCache.godRay;
+    var c = document.createElement('canvas');
+    c.width = 128; c.height = 256;
+    var ctx = c.getContext('2d');
+    // Soft vertical fade
+    var vg = ctx.createLinearGradient(0, 0, 0, 256);
+    vg.addColorStop(0.00, 'rgba(255, 255, 255, 0.0)');
+    vg.addColorStop(0.18, 'rgba(255, 255, 255, 0.85)');
+    vg.addColorStop(0.68, 'rgba(255, 255, 255, 0.38)');
+    vg.addColorStop(1.00, 'rgba(255, 255, 255, 0.0)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, 128, 256);
+
+    // Mask horizontally so side edges feather seamlessly to zero!
+    ctx.globalCompositeOperation = 'destination-in';
+    var hg = ctx.createLinearGradient(0, 0, 128, 0);
+    hg.addColorStop(0.00, 'rgba(255, 255, 255, 0.0)');
+    hg.addColorStop(0.32, 'rgba(255, 255, 255, 0.85)');
+    hg.addColorStop(0.50, 'rgba(255, 255, 255, 1.0)');
+    hg.addColorStop(0.68, 'rgba(255, 255, 255, 0.85)');
+    hg.addColorStop(1.00, 'rgba(255, 255, 255, 0.0)');
+    ctx.fillStyle = hg;
+    ctx.fillRect(0, 0, 128, 256);
+    ctx.globalCompositeOperation = 'source-over';
+
+    _texCache.godRay = markShared(new THREE.CanvasTexture(c), THREE);
+    return _texCache.godRay;
+  }
+
+  function getAuraRingTexture(THREE) {
+    if (_texCache.auraRing) return _texCache.auraRing;
+    var c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    var ctx = c.getContext('2d');
+    var cx = 128, cy = 128;
+
+    // Soft radiant ring glow
+    var rg = ctx.createRadialGradient(cx, cy, 74, cx, cy, 124);
+    rg.addColorStop(0.00, 'rgba(255, 255, 255, 0.0)');
+    rg.addColorStop(0.38, 'rgba(255, 255, 255, 0.16)');
+    rg.addColorStop(0.62, 'rgba(255, 255, 255, 0.95)');
+    rg.addColorStop(0.76, 'rgba(255, 255, 255, 0.34)');
+    rg.addColorStop(1.00, 'rgba(255, 255, 255, 0.0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Subtle sacred geometric inner ring & 16 lotus ticks
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 94, 0, M.TAU);
+    ctx.stroke();
+
+    ctx.lineWidth = 1.6;
+    for (var i = 0; i < 16; i++) {
+      var a = (i / 16) * M.TAU;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * 86, cy + Math.sin(a) * 86);
+      ctx.lineTo(cx + Math.cos(a) * 108, cy + Math.sin(a) * 108);
+      ctx.stroke();
+    }
+
+    _texCache.auraRing = markShared(new THREE.CanvasTexture(c), THREE);
+    return _texCache.auraRing;
+  }
+
+  function getWindRibbonTexture(THREE) {
+    if (_texCache.windRibbon) return _texCache.windRibbon;
+    var c = document.createElement('canvas');
+    c.width = 256; c.height = 64;
+    var ctx = c.getContext('2d');
+    // Longitudinal fade (head & tail taper softly)
+    var lg = ctx.createLinearGradient(0, 0, 256, 0);
+    lg.addColorStop(0.00, 'rgba(255, 255, 255, 0.0)');
+    lg.addColorStop(0.16, 'rgba(255, 255, 255, 0.88)');
+    lg.addColorStop(0.55, 'rgba(255, 255, 255, 1.0)');
+    lg.addColorStop(0.86, 'rgba(255, 255, 255, 0.72)');
+    lg.addColorStop(1.00, 'rgba(255, 255, 255, 0.0)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(0, 0, 256, 64);
+
+    // Transverse silky filament mask
+    ctx.globalCompositeOperation = 'destination-in';
+    var tg = ctx.createLinearGradient(0, 0, 0, 64);
+    tg.addColorStop(0.00, 'rgba(255, 255, 255, 0.0)');
+    tg.addColorStop(0.28, 'rgba(255, 255, 255, 0.45)');
+    tg.addColorStop(0.50, 'rgba(255, 255, 255, 1.0)');
+    tg.addColorStop(0.72, 'rgba(255, 255, 255, 0.45)');
+    tg.addColorStop(1.00, 'rgba(255, 255, 255, 0.0)');
+    ctx.fillStyle = tg;
+    ctx.fillRect(0, 0, 256, 64);
+    ctx.globalCompositeOperation = 'source-over';
+
+    _texCache.windRibbon = markShared(new THREE.CanvasTexture(c), THREE);
+    return _texCache.windRibbon;
+  }
+
+  // Sculpted Cupped 3D Lotus Petal Geometry for GPU InstancedMesh
+  function createPetalGeometry(THREE) {
+    var geo = new THREE.BufferGeometry();
+    // 5-vertex cupped teardrop lotus petal (2 triangles left + 2 right)
+    var verts = new Float32Array([
+       0.00, -0.09,  0.00,   // 0: base stem
+      -0.065, 0.00,  0.022,  // 1: left cupped lobe
+       0.065, 0.00,  0.022,  // 2: right cupped lobe
+       0.00,  0.11, -0.012,  // 3: pointed tip curling slightly
+       0.00,  0.00, -0.010   // 4: recessed center cup
+    ]);
+    var indices = [
+      0, 4, 1,
+      0, 2, 4,
+      1, 4, 3,
+      4, 2, 3
+    ];
+    geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  // ==========================================================================
+  // 3. VFX 3D MASTER CLASS
+  // ==========================================================================
+  function VFX3D(engine, options) {
+    var THREE = (engine && engine.THREE) || (global.THREE_KIT && global.THREE_KIT.THREE);
+    if (!THREE) {
+      throw new Error('UNTOLD_STUDIO: THREE is required to instantiate VFX3D.');
+    }
+
+    this.THREE = THREE;
+    this.engine = engine || null;
+    this.seed = (options && options.seed) || 1080;
+
+    this.group = new THREE.Group();
+    this.group.name = 'VFX_3D_ROOT';
+
+    this.focusPos = { x: 0, y: 0, z: 0 };
+    this.trackActorId = null;
+    this.windX = -0.6;
+    this.windSpeed = 1.0;
+
+    this.presetName = 'none';
+    this.layers = {
+      wind_ribbons: 0,
+      pushpa_varsha: 0,
+      divine_embers: 0,
+      volumetric_mist: 0,
+      god_rays: 0,
+      aura_rings: 0
+    };
+    this.colors = Object.assign({}, VFX_PRESETS.none.colors);
+
+    // Reusable scratch transform objects (zero GC per frame!)
+    this._dummy = new THREE.Object3D();
+    this._tmpColor = new THREE.Color();
+    this._disposed = false;
+
+    // Build all 6 true 3D Z-space layers cleanly
+    this._buildWindRibbons();
+    this._buildPushpaVarsha();
+    this._buildDivineEmbers();
+    this._buildVolumetricMist();
+    this._buildGodRays();
+    this._buildAuraRings();
+
+    this.setPreset((options && options.preset) || 'none');
+  }
+
+  // --- Layer 1: 3D Helical Swirling Wind Ribbons ----------------------------
+  VFX3D.prototype._buildWindRibbons = function () {
+    var THREE = this.THREE;
+    var rng = M.mulberry32(this.seed + 101);
+    var grp = new THREE.Group();
+    grp.name = 'VFX_WIND_RIBBONS';
+    var tex = getWindRibbonTexture(THREE);
+
+    var SEGS = 42;
+    var COUNT = 7;
+    this._ribbons = [];
+
+    for (var r = 0; r < COUNT; r++) {
+      var geo = new THREE.BufferGeometry();
+      var positions = new Float32Array((SEGS + 1) * 2 * 3);
+      var uvs = new Float32Array((SEGS + 1) * 2 * 2);
+      var indices = [];
+
+      for (var i = 0; i <= SEGS; i++) {
+        var u = i / SEGS;
+        uvs[i * 4 + 0] = u; uvs[i * 4 + 1] = 0;
+        uvs[i * 4 + 2] = u; uvs[i * 4 + 3] = 1;
+        if (i < SEGS) {
+          var a = i * 2;
+          var b = a + 1;
+          var c = a + 2;
+          var d = a + 3;
+          indices.push(a, c, b, b, c, d);
+        }
+      }
+
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+
+      var mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        color: new THREE.Color(this.colors.ribbon),
+        transparent: true,
+        opacity: 0.62,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+
+      var mesh = new THREE.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 4;
+      grp.add(mesh);
+
+      this._ribbons.push({
+        mesh: mesh,
+        geo: geo,
+        mat: mat,
+        segs: SEGS,
+        radius: 1.05 + rng() * 1.45,        // Wraps z = -2.5m (behind) to +2.5m (in front!)
+        baseY: 0.45 + rng() * 2.55,
+        riseSpan: 0.9 + rng() * 1.35,
+        arcLen: 2.6 + rng() * 2.1,
+        speed: (1.15 + rng() * 1.15) * (r % 2 === 0 ? 1 : -0.82),
+        phase: rng() * M.TAU,
+        width: 0.08 + rng() * 0.11,
+        waveAmp: 0.12 + rng() * 0.14
+      });
+    }
+
+    this._ribbonGroup = grp;
+    this.group.add(grp);
+  };
+
+  VFX3D.prototype._updateWindRibbons = function (t, intensity) {
+    var grp = this._ribbonGroup;
+    if (intensity <= 0.005) {
+      grp.visible = false;
+      return;
+    }
+    grp.visible = true;
+    var fx = this.focusPos.x;
+    var fy = this.focusPos.y;
+    var fz = this.focusPos.z;
+    var spdScale = this.windSpeed;
+
+    for (var r = 0; r < this._ribbons.length; r++) {
+      var rb = this._ribbons[r];
+      rb.mat.color.setHex(this.colors.ribbon);
+      rb.mat.opacity = M.clamp(0.58 * intensity, 0, 0.92);
+
+      var posArr = rb.geo.attributes.position.array;
+      var segs = rb.segs;
+      var headAngle = rb.phase + t * rb.speed * spdScale;
+
+      for (var i = 0; i <= segs; i++) {
+        var u = i / segs; // 0 = head, 1 = tail
+        var ang = headAngle - u * rb.arcLen;
+        var radPulse = rb.radius + Math.sin(t * 1.6 + u * 4.5 + rb.phase) * 0.18;
+
+        var cx = fx + Math.cos(ang) * radPulse;
+        var cz = fz + Math.sin(ang) * radPulse;
+        var cy = fy + rb.baseY + (u - 0.5) * rb.riseSpan + Math.sin(ang * 2.0 + t * 2.2) * rb.waveAmp;
+
+        var taper = Math.sin(u * Math.PI);
+        var hw = rb.width * (0.28 + 0.72 * taper);
+
+        var idx = i * 6;
+        posArr[idx + 0] = cx;
+        posArr[idx + 1] = cy + hw;
+        posArr[idx + 2] = cz;
+
+        posArr[idx + 3] = cx;
+        posArr[idx + 4] = cy - hw;
+        posArr[idx + 5] = cz;
+      }
+      rb.geo.attributes.position.needsUpdate = true;
+    }
+  };
+
+  // --- Layer 2: GPU-Instanced 3D Falling Lotus Petals (`pushpa_varsha`) -----
+  VFX3D.prototype._buildPushpaVarsha = function () {
+    var THREE = this.THREE;
+    var rng = M.mulberry32(this.seed + 202);
+    var COUNT = 140;
+    var geo = createPetalGeometry(THREE);
+    var mat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false
+    });
+
+    var inst = new THREE.InstancedMesh(geo, mat, COUNT);
+    inst.name = 'VFX_PUSHPA_VARSHA';
+    inst.frustumCulled = false;
+    inst.renderOrder = 3;
+
+    var petalPalette = [0xffa3c8, 0xff70a6, 0xffc048, 0xfff0d4, 0xff85b3];
+    this._petalData = [];
+
+    for (var i = 0; i < COUNT; i++) {
+      var colHex = petalPalette[Math.floor(rng() * petalPalette.length)];
+      this._tmpColor.setHex(colHex);
+      inst.setColorAt(i, this._tmpColor);
+
+      this._petalData.push({
+        x0: (rng() - 0.5) * 14.0,
+        y0: rng() * 9.0,
+        z0: -3.8 + rng() * 7.2,             // Spans behind (-3.8m) and in front (+3.4m) of actors!
+        fallSpeed: 0.65 + rng() * 0.95,
+        swayAmp: 0.35 + rng() * 0.55,
+        swayFreq: 0.9 + rng() * 1.4,
+        phase: rng() * M.TAU,
+        spinX: (rng() - 0.5) * 3.2,
+        spinY: (rng() - 0.5) * 2.8,
+        spinZ: (rng() - 0.5) * 2.4,
+        scale: 0.68 + rng() * 0.85
+      });
+    }
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+
+    this._petalMesh = inst;
+    this._petalMat = mat;
+    this._petalCount = COUNT;
+    this.group.add(inst);
+  };
+
+  VFX3D.prototype._updatePushpaVarsha = function (t, intensity) {
+    var inst = this._petalMesh;
+    if (intensity <= 0.005) {
+      inst.visible = false;
+      return;
+    }
+    inst.visible = true;
+    this._petalMat.opacity = M.clamp(0.92 * intensity, 0, 0.96);
+
+    var activeCount = Math.max(8, Math.round(this._petalCount * M.clamp(intensity, 0.1, 1.0)));
+    var dummy = this._dummy;
+    var spanY = 9.2;
+    var windDrift = this.windX * 0.65;
+
+    for (var i = 0; i < this._petalCount; i++) {
+      if (i >= activeCount) {
+        dummy.scale.set(0, 0, 0);
+        dummy.updateMatrix();
+        inst.setMatrixAt(i, dummy.matrix);
+        continue;
+      }
+      var d = this._petalData[i];
+      var y = ((d.y0 - t * d.fallSpeed) % spanY + spanY) % spanY - 0.2;
+      var x = d.x0 + Math.sin(t * d.swayFreq + d.phase) * d.swayAmp + windDrift * ((spanY - y) * 0.38);
+      // Wrap X smoothly inside stage bounds
+      x = ((x + 7.5) % 15.0 + 15.0) % 15.0 - 7.5;
+      var z = d.z0 + Math.cos(t * d.swayFreq * 0.7 + d.phase) * 0.28;
+
+      // Soft scale-in at ceiling and fade-out at ground
+      var edgeFade = M.smoothstep(-0.2, 0.6, y) * M.smoothstep(9.0, 7.6, y);
+      var sc = d.scale * edgeFade;
+
+      dummy.position.set(x + this.focusPos.x * 0.35, y, z + this.focusPos.z * 0.35);
+      dummy.rotation.set(
+        d.phase + t * d.spinX,
+        d.phase * 1.3 + t * d.spinY,
+        d.phase * 0.7 + t * d.spinZ
+      );
+      dummy.scale.set(sc, sc, sc);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+  };
+
+  // --- Layer 3: HDR-Blooming 3D Embers / Sacred Fireflies -------------------
+  VFX3D.prototype._buildDivineEmbers = function () {
+    var THREE = this.THREE;
+    var rng = M.mulberry32(this.seed + 303);
+    var COUNT = 170;
+    var geo = new THREE.BufferGeometry();
+    var pos = new Float32Array(COUNT * 3);
+    this._emberData = [];
+
+    for (var i = 0; i < COUNT; i++) {
+      this._emberData.push({
+        x0: (rng() - 0.5) * 14.0,
+        y0: rng() * 7.2,
+        z0: -4.2 + rng() * 7.6,
+        riseSpeed: 0.28 + rng() * 0.65,
+        orbitR: 0.18 + rng() * 0.55,
+        freq: 0.6 + rng() * 1.3,
+        phase: rng() * M.TAU
+      });
+    }
+
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    var mat = new THREE.PointsMaterial({
+      map: getEmberTexture(THREE),
+      color: new THREE.Color(this.colors.ember),
+      size: 0.24,
+      sizeAttenuation: true,
+      transparent: true,
+      opacity: 0.88,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    var pts = new THREE.Points(geo, mat);
+    pts.name = 'VFX_DIVINE_EMBERS';
+    pts.frustumCulled = false;
+    pts.renderOrder = 4;
+
+    this._emberPoints = pts;
+    this._emberGeo = geo;
+    this._emberMat = mat;
+    this._emberCount = COUNT;
+    this.group.add(pts);
+  };
+
+  VFX3D.prototype._updateDivineEmbers = function (t, intensity) {
+    var pts = this._emberPoints;
+    if (intensity <= 0.005) {
+      pts.visible = false;
+      return;
+    }
+    pts.visible = true;
+    this._emberMat.color.setHex(this.colors.ember);
+    this._emberMat.opacity = M.clamp(0.88 * intensity, 0, 1.0);
+    this._emberMat.size = 0.21 + 0.08 * intensity;
+
+    var arr = this._emberGeo.attributes.position.array;
+    var spanY = 7.4;
+    var activeCount = Math.round(this._emberCount * M.clamp(intensity, 0.15, 1.0));
+
+    for (var i = 0; i < this._emberCount; i++) {
+      var idx = i * 3;
+      if (i >= activeCount) {
+        arr[idx] = 0; arr[idx + 1] = -999; arr[idx + 2] = 0;
+        continue;
+      }
+      var d = this._emberData[i];
+      var y = ((d.y0 + t * d.riseSpeed) % spanY + spanY) % spanY;
+      var x = d.x0 + Math.sin(t * d.freq + d.phase) * d.orbitR + this.windX * y * 0.22;
+      var z = d.z0 + Math.cos(t * d.freq * 0.8 + d.phase) * d.orbitR;
+      arr[idx + 0] = x;
+      arr[idx + 1] = y;
+      arr[idx + 2] = z;
+    }
+    this._emberGeo.attributes.position.needsUpdate = true;
+  };
+
+  // --- Layer 4: Volumetric 3D Drifting Mountain Mist / Ocean Spray ----------
+  VFX3D.prototype._buildVolumetricMist = function () {
+    var THREE = this.THREE;
+    var rng = M.mulberry32(this.seed + 404);
+    var grp = new THREE.Group();
+    grp.name = 'VFX_VOLUMETRIC_MIST';
+    var tex = getMistTexture(THREE);
+    var geo = new THREE.PlaneGeometry(1, 1);
+
+    this._mistPuffs = [];
+    var COUNT = 18;
+    for (var i = 0; i < COUNT; i++) {
+      var isFore = i < 6;
+      var z = isFore ? (1.35 + rng() * 2.15) : (-1.25 - rng() * 4.5);
+      var mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        color: new THREE.Color(this.colors.mist),
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false
+      });
+      var mesh = new THREE.Mesh(geo, mat);
+      var w = (isFore ? 5.2 : 7.8) + rng() * 4.5;
+      var h = w * (0.42 + rng() * 0.16);
+      mesh.scale.set(w, h, 1);
+      mesh.renderOrder = isFore ? 5 : 1;
+      grp.add(mesh);
+
+      this._mistPuffs.push({
+        mesh: mesh,
+        mat: mat,
+        x0: (rng() - 0.5) * 22.0,
+        y0: (isFore ? 0.65 : 1.15) + rng() * 2.6,
+        z: z,
+        speed: (0.45 + rng() * 0.72) * (isFore ? 1.25 : 0.85),
+        baseOpacity: isFore ? 0.20 : 0.30,
+        bobAmp: 0.12 + rng() * 0.20,
+        phase: rng() * M.TAU
+      });
+    }
+
+    this._mistGeo = geo;
+    this._mistGroup = grp;
+    this.group.add(grp);
+  };
+
+  VFX3D.prototype._updateVolumetricMist = function (t, intensity) {
+    var grp = this._mistGroup;
+    if (intensity <= 0.005) {
+      grp.visible = false;
+      return;
+    }
+    grp.visible = true;
+    var spanX = 24.0;
+    var dir = this.windX >= 0 ? 1 : -1;
+    var windMag = Math.max(0.45, Math.abs(this.windX)) * this.windSpeed;
+
+    for (var i = 0; i < this._mistPuffs.length; i++) {
+      var p = this._mistPuffs[i];
+      var rawX = p.x0 + dir * t * p.speed * windMag;
+      var x = ((rawX + spanX * 0.5) % spanX + spanX) % spanX - spanX * 0.5;
+      var y = p.y0 + Math.sin(t * 0.45 + p.phase) * p.bobAmp;
+      // Smooth edge fade at left/right wrap limits so puffs never pop!
+      var edgeFade = M.smoothstep(-spanX * 0.5, -spanX * 0.32, x) * M.smoothstep(spanX * 0.5, spanX * 0.32, x);
+
+      p.mesh.position.set(x, y, p.z);
+      p.mat.color.setHex(this.colors.mist);
+      p.mat.opacity = p.baseOpacity * intensity * edgeFade;
+    }
+  };
+
+  // --- Layer 5: Diagonal Additive 3D Volumetric God-Rays --------------------
+  VFX3D.prototype._buildGodRays = function () {
+    var THREE = this.THREE;
+    var rng = M.mulberry32(this.seed + 505);
+    var grp = new THREE.Group();
+    grp.name = 'VFX_GOD_RAYS';
+    var tex = getGodRayTexture(THREE);
+    var geo = new THREE.PlaneGeometry(1, 1);
+
+    this._godRays = [];
+    var COUNT = 7;
+    for (var i = 0; i < COUNT; i++) {
+      var mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        color: new THREE.Color(this.colors.ray),
+        transparent: true,
+        opacity: 0.22,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      var mesh = new THREE.Mesh(geo, mat);
+      var w = 1.65 + rng() * 1.95;
+      var h = 9.5 + rng() * 3.8;
+      mesh.scale.set(w, h, 1);
+      mesh.renderOrder = 3;
+      grp.add(mesh);
+
+      this._godRays.push({
+        mesh: mesh,
+        mat: mat,
+        x0: -4.8 + (i / (COUNT - 1)) * 9.6 + (rng() - 0.5) * 0.8,
+        y0: 4.3 + rng() * 1.2,
+        z: -3.2 + rng() * 4.4,
+        tiltZ: -0.30 + (rng() - 0.5) * 0.14,
+        rotY: (rng() - 0.5) * 0.45,
+        baseOpacity: 0.16 + rng() * 0.14,
+        freq: 0.35 + rng() * 0.45,
+        phase: rng() * M.TAU
+      });
+    }
+
+    this._godRayGeo = geo;
+    this._godRayGroup = grp;
+    this.group.add(grp);
+  };
+
+  VFX3D.prototype._updateGodRays = function (t, intensity) {
+    var grp = this._godRayGroup;
+    if (intensity <= 0.005) {
+      grp.visible = false;
+      return;
+    }
+    grp.visible = true;
+
+    for (var i = 0; i < this._godRays.length; i++) {
+      var r = this._godRays[i];
+      var pulse = 0.68 + 0.32 * Math.sin(t * r.freq + r.phase);
+      r.mesh.position.set(r.x0 + Math.sin(t * 0.22 + r.phase) * 0.35, r.y0, r.z);
+      r.mesh.rotation.set(0, r.rotY, r.tiltZ + Math.sin(t * 0.18 + r.phase) * 0.03);
+      r.mat.color.setHex(this.colors.ray);
+      r.mat.opacity = r.baseOpacity * intensity * pulse;
+    }
+  };
+
+  // --- Layer 6: Expanding 3D Ground Sacred Aura Rings & Rising Halos --------
+  VFX3D.prototype._buildAuraRings = function () {
+    var THREE = this.THREE;
+    var grp = new THREE.Group();
+    grp.name = 'VFX_AURA_RINGS';
+    var tex = getAuraRingTexture(THREE);
+    var geo = new THREE.PlaneGeometry(2, 2);
+
+    this._groundRings = [];
+    for (var i = 0; i < 4; i++) {
+      var mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        color: new THREE.Color(this.colors.aura),
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      var mesh = new THREE.Mesh(geo, mat);
+      mesh.rotation.x = -Math.PI * 0.5;
+      mesh.renderOrder = 2;
+      grp.add(mesh);
+      this._groundRings.push({ mesh: mesh, mat: mat, phaseOffset: i / 4 });
+    }
+
+    this._risingRings = [];
+    for (var j = 0; j < 3; j++) {
+      var rMat = new THREE.MeshBasicMaterial({
+        map: tex,
+        color: new THREE.Color(this.colors.aura),
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      var rMesh = new THREE.Mesh(geo, rMat);
+      rMesh.rotation.x = -Math.PI * 0.5;
+      rMesh.renderOrder = 3;
+      grp.add(rMesh);
+      this._risingRings.push({ mesh: rMesh, mat: rMat, phaseOffset: j / 3 });
+    }
+
+    this._auraGeo = geo;
+    this._auraGroup = grp;
+    this.group.add(grp);
+  };
+
+  VFX3D.prototype._updateAuraRings = function (t, intensity) {
+    var grp = this._auraGroup;
+    if (intensity <= 0.005) {
+      grp.visible = false;
+      return;
+    }
+    grp.visible = true;
+    var fx = this.focusPos.x;
+    var fy = this.focusPos.y;
+    var fz = this.focusPos.z;
+
+    // Ground expanding sacred ripples
+    for (var i = 0; i < this._groundRings.length; i++) {
+      var gr = this._groundRings[i];
+      var u = (t * 0.34 + gr.phaseOffset) % 1.0;
+      var sc = M.lerp(0.55, 2.75, u);
+      var fade = Math.sin(u * Math.PI);
+      gr.mesh.position.set(fx, 0.04 + i * 0.004, fz);
+      gr.mesh.scale.set(sc, sc, 1);
+      gr.mesh.rotation.z = t * (i % 2 === 0 ? 0.25 : -0.22);
+      gr.mat.color.setHex(this.colors.aura);
+      gr.mat.opacity = 0.65 * intensity * fade;
+    }
+
+    // Vertical ascending divine energy halos wrapping around standing/hovering hero
+    for (var j = 0; j < this._risingRings.length; j++) {
+      var rr = this._risingRings[j];
+      var v = (t * 0.42 + rr.phaseOffset) % 1.0;
+      var y = fy + M.lerp(0.15, 3.35, v);
+      var rsc = M.lerp(1.15, 0.62, v);
+      var rFade = Math.sin(v * Math.PI);
+      rr.mesh.position.set(fx, y, fz);
+      rr.mesh.scale.set(rsc, rsc, 1);
+      rr.mesh.rotation.z = -t * 0.45 + j;
+      rr.mat.color.setHex(this.colors.aura);
+      rr.mat.opacity = 0.46 * intensity * rFade;
+    }
+  };
+
+  // ==========================================================================
+  // 4. PUBLIC DIRECTOR CONTROLS
+  // ==========================================================================
+  VFX3D.prototype.getPresetNames = function () {
+    return Object.keys(VFX_PRESETS);
+  };
+
+  VFX3D.prototype.setPreset = function (presetName, overrides) {
+    var p = VFX_PRESETS[presetName] || VFX_PRESETS.none;
+    this.presetName = VFX_PRESETS[presetName] ? presetName : 'none';
+    this.layers.wind_ribbons = p.wind_ribbons;
+    this.layers.pushpa_varsha = p.pushpa_varsha;
+    this.layers.divine_embers = p.divine_embers;
+    this.layers.volumetric_mist = p.volumetric_mist;
+    this.layers.god_rays = p.god_rays;
+    this.layers.aura_rings = p.aura_rings;
+    this.colors = Object.assign({}, p.colors);
+
+    if (overrides && typeof overrides === 'object') {
+      var keys = Object.keys(this.layers);
+      for (var i = 0; i < keys.length; i++) {
+        if (overrides[keys[i]] !== undefined) {
+          this.layers[keys[i]] = M.clamp(Number(overrides[keys[i]]) || 0, 0, 1.5);
+        }
+      }
+      if (overrides.colors) {
+        Object.assign(this.colors, overrides.colors);
+      }
+    }
+    STUDIO.events.emit('vfx:presetChanged', { preset: this.presetName, layers: Object.assign({}, this.layers) });
+    return this;
+  };
+
+  VFX3D.prototype.setLayer = function (layerName, intensity, colorHex) {
+    if (this.layers[layerName] !== undefined) {
+      this.layers[layerName] = M.clamp(Number(intensity) || 0, 0, 1.5);
+    }
+    if (colorHex !== undefined) {
+      if (layerName === 'wind_ribbons') this.colors.ribbon = colorHex;
+      else if (layerName === 'divine_embers') this.colors.ember = colorHex;
+      else if (layerName === 'volumetric_mist') this.colors.mist = colorHex;
+      else if (layerName === 'god_rays') this.colors.ray = colorHex;
+      else if (layerName === 'aura_rings') this.colors.aura = colorHex;
+    }
+    return this;
+  };
+
+  VFX3D.prototype.setFocusPosition = function (x, y, z) {
+    this.focusPos.x = Number(x) || 0;
+    this.focusPos.y = Number(y) || 0;
+    this.focusPos.z = Number(z) || 0;
+    this.trackActorId = null;
+    return this;
+  };
+
+  VFX3D.prototype.trackActor = function (actorId) {
+    this.trackActorId = actorId || null;
+    return this;
+  };
+
+  VFX3D.prototype.setWind = function (windX, windSpeed) {
+    if (windX !== undefined) this.windX = Number(windX) || 0;
+    if (windSpeed !== undefined) this.windSpeed = M.clamp(Number(windSpeed) || 1, 0.1, 3.0);
+    return this;
+  };
+
+  // --- Per-Frame Deterministic Update (called by Engine3D.renderAt) ---------
+  VFX3D.prototype.update = function (timeSec, engine) {
+    if (this._disposed) return;
+    var t = Math.max(0, timeSec || 0);
+    var eng = engine || this.engine;
+
+    // Optional live tracking of actor X/Z + airLiftY
+    if (this.trackActorId && eng) {
+      var actor = eng.getActor(this.trackActorId);
+      if (actor && actor.group) {
+        this.focusPos.x = actor.group.position.x;
+        this.focusPos.y = actor.group.position.y + (typeof actor.getAirLiftY === 'function' ? actor.getAirLiftY() : 0);
+        this.focusPos.z = actor.group.position.z;
+      }
+    }
+
+    this._updateWindRibbons(t, this.layers.wind_ribbons);
+    this._updatePushpaVarsha(t, this.layers.pushpa_varsha);
+    this._updateDivineEmbers(t, this.layers.divine_embers);
+    this._updateVolumetricMist(t, this.layers.volumetric_mist);
+    this._updateGodRays(t, this.layers.god_rays);
+    this._updateAuraRings(t, this.layers.aura_rings);
+  };
+
+  // --- Clean GPU Disposal ---------------------------------------------------
+  VFX3D.prototype.dispose = function () {
+    if (this._disposed) return;
+    this._disposed = true;
+    for (var i = 0; i < this._ribbons.length; i++) {
+      this._ribbons[i].geo.dispose();
+      this._ribbons[i].mat.dispose();
+    }
+    if (this._petalMesh) {
+      this._petalMesh.geometry.dispose();
+      this._petalMat.dispose();
+    }
+    if (this._emberGeo) this._emberGeo.dispose();
+    if (this._emberMat) this._emberMat.dispose();
+    if (this._mistGeo) this._mistGeo.dispose();
+    for (var m = 0; m < this._mistPuffs.length; m++) this._mistPuffs[m].mat.dispose();
+    if (this._godRayGeo) this._godRayGeo.dispose();
+    for (var g = 0; g < this._godRays.length; g++) this._godRays[g].mat.dispose();
+    if (this._auraGeo) this._auraGeo.dispose();
+    for (var a = 0; a < this._groundRings.length; a++) this._groundRings[a].mat.dispose();
+    for (var r = 0; r < this._risingRings.length; r++) this._risingRings[r].mat.dispose();
+    this.engine = null;
+  };
+
+  // ==========================================================================
+  // 5. EXPORT & REGISTER MODULE ON `window.UNTOLD_STUDIO`
+  // ==========================================================================
+  var VFX3DAPI = {
+    VFX3D: VFX3D,
+    VFX_PRESETS: VFX_PRESETS,
+    createVFX: function (engine, options) {
+      return new VFX3D(engine, options);
+    }
+  };
+
+  STUDIO.VFX3D = VFX3D;
+  STUDIO.VFX_PRESETS = VFX_PRESETS;
+  STUDIO.registerModule('vfx_3d', VFX3DAPI, { version: '6.0.0', phase: 1 });
 })(window);

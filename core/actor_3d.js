@@ -1,654 +1,686 @@
 /**
  * ============================================================================
- * THE UNTOLD VERSE — 3D CINEMA STUDIO v5.0
- * FILE 6: core/actor_3d.js
+ * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.2)
+ * FILE #6: core/actor_3d.js
  * ----------------------------------------------------------------------------
- * THE HD-2.5D BRIDGE:
- *  - Projects Ultra-Detailed 2D Rigged Character Canvases into Real 3D Three.js
- *    World Space with crisp SRGB CanvasTexture + Anisotropic Filtering
- *  - REAL 3D SILHOUETTE SHADOWS (Custom Alpha-Cutout MeshDepthMaterial!)
- *  - Soft Ground Contact Shadow Disc (Always grounded on rocks & floors!)
- *  - Balanced 3D World Lighting, Fog & HDR Bloom Aura Integration
- *  - Smart Cinema Flip (Zero inverted 3D normals; auto-corrects Light & Wind!)
- *  - Soft Y-Billboard + 2.5D Head-Turn Parallax when Camera Orbits
- *  - Includes Calibration Hero Rig ("proto_mahabali") for instant Lab Testing!
+ * HD-2.5D Actor Bridge Standing Inside Real 3D Three.js World:
+ *  1. Zero-Pixelation Adaptive Vector Super-Sampling (`1024` Live Full-Body ->
+ *     `2048` Live Close-Up / 1080p Export -> `2560/3072` 4K UHD & Close-Up!)
+ *     with WebGL2 r187-safe CanvasTexture recreation & anisotropy: 8!
+ *  2. Rich Calibrated Cinema PBR Material (`color: 0xd8d8d8`, `emissiveMap`
+ *     with `emissiveIntensity: 0.32 + aura * 0.22`) -> preserves sculpted
+ *     3D painted muscle shading & gold reflections with ZERO wash-out!
+ *  3. Real 3D RGBA Silhouette Shadows (`MeshDepthMaterial`, `alphaTest: 0.42`)
+ *     + Dynamic Ground Contact Shadow Disc that shrinks/fades with `airLiftY`!
+ *  4. Real 3D `airLiftY` Elevation (`planeMesh.position.y = basePlaneY + lift`)
+ *     -> 0.00% top-edge Halo/Fist clipping EVER!
+ *  5. Smart Flip (`facing: +1|-1`) strictly inside 2D canvas + auto 3D Sun &
+ *     Wind synchronization + Smart Dirty-Check Cache (60 FPS tablet orbit!)
  * ============================================================================
  */
 (function (global) {
   'use strict';
 
-  const STUDIO = (global.UNTOLD_STUDIO = global.UNTOLD_STUDIO || {});
-  STUDIO.modules = STUDIO.modules || {};
-
-  function clamp(v, min, max) {
-    return v < min ? min : v > max ? max : v;
+  var STUDIO = global.UNTOLD_STUDIO;
+  if (!STUDIO || !STUDIO.MathKit || !STUDIO.RigSkeleton || !STUDIO.ActionManager || !STUDIO.SacredArt) {
+    throw new Error('UNTOLD_STUDIO: engine_3d, rig_skeleton, action_manager & sacred_art must be loaded before core/actor_3d.js');
   }
 
-  // --------------------------------------------------------------------------
-  // 1. SOFT GROUND CONTACT SHADOW TEXTURE (Shared Once Across All Actors!)
-  // --------------------------------------------------------------------------
-  let _sharedShadowTex = null;
-  function getContactShadowTexture(THREE) {
-    if (_sharedShadowTex) return _sharedShadowTex;
-    const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 256;
-    const ctx = c.getContext('2d');
-    const g = ctx.createRadialGradient(128, 128, 12, 128, 128, 120);
-    g.addColorStop(0.0, 'rgba(6, 4, 10, 0.62)');
-    g.addColorStop(0.45, 'rgba(6, 4, 10, 0.30)');
-    g.addColorStop(0.8, 'rgba(6, 4, 10, 0.08)');
-    g.addColorStop(1.0, 'rgba(6, 4, 10, 0.0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 256, 256);
+  var M = STUDIO.MathKit;
+  var Rig = STUDIO.RigSkeleton;
+  var ActMgr = STUDIO.ActionManager;
+  var Art = STUDIO.SacredArt;
+  var CM = Rig.CANVAS_METRICS;
 
-    const tex = new THREE.CanvasTexture(c);
+  var BASE_WORLD_SIZE = 4.20;
+  var GROUND_NORM_OFFSET = (CM.groundY / CM.size) - 0.5; // +0.390625 -> feet sit dead-flush on y=0!
+  var SOLE_CLEARANCE_M = 0.018;
+
+  // ==========================================================================
+  // 1. SHARED PROCEDURAL GROUND CONTACT SHADOW DISC TEXTURE (ZERO BLOAT!)
+  // ==========================================================================
+  var _sharedContactTex = null;
+
+  function getContactShadowTexture(THREE) {
+    if (_sharedContactTex) return _sharedContactTex;
+    var c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    var ctx = c.getContext('2d');
+    var g = ctx.createRadialGradient(64, 64, 6, 64, 64, 60);
+    g.addColorStop(0.00, 'rgba(6, 4, 8, 0.88)');
+    g.addColorStop(0.45, 'rgba(10, 6, 12, 0.52)');
+    g.addColorStop(0.78, 'rgba(12, 8, 16, 0.16)');
+    g.addColorStop(1.00, 'rgba(12, 8, 16, 0.00)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+
+    var tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
     tex.needsUpdate = true;
-    _sharedShadowTex = tex;
+    tex.__studioShared = true;
+    _sharedContactTex = tex;
     return tex;
   }
 
-  // --------------------------------------------------------------------------
-  // 2. ACTOR3D CLASS (HD-2.5D Rigged Character Inside Three.js World)
-  // --------------------------------------------------------------------------
-  class Actor3D {
-    constructor(charId, engine, options = {}) {
-      if (!engine || !engine.THREE) {
-        throw new Error('Actor3D requires an initialized Engine3D instance!');
-      }
-
-      const entry = STUDIO.characters[charId];
-      if (!entry) {
-        throw new Error(`Character "${charId}" is not registered in UNTOLD_STUDIO.characters!`);
-      }
-
-      this.id = options.instanceId || charId;
-      this.charId = charId;
-      this.engine = engine;
-      this.THREE = engine.THREE;
-
-      // Instantiate character art driver (pure art + proportion specs)
-      this.driver = entry.create(options);
-
-      // Build Universal Bone Rig & Pose Controller
-      const propPreset = this.driver.proportionPreset || 'mahabali_hero';
-      const propOverrides = this.driver.proportionOverrides || {};
-      this.skeleton = new STUDIO.RigSkeleton(propPreset, propOverrides);
-      this.poseCtrl = new STUDIO.PoseController(options.pose || 'idle_calm');
-
-      // High-Res Transparent Offscreen 2D Canvas (2:3 Cinema Portrait Aspect)
-      this.canvasW = options.canvasW || 896;
-      this.canvasH = options.canvasH || 1344;
-      this.canvas = document.createElement('canvas');
-      this.canvas.width = this.canvasW;
-      this.canvas.height = this.canvasH;
-      this.ctx = this.canvas.getContext('2d');
-
-      // World 3D Metrics
-      // Standing character feet rest EXACTLY at group y = 0 (since rig groundY = 0.89 * H!)
-      this.worldHeight = options.worldHeight || this.driver.worldHeight || 3.8;
-      this.worldWidth = this.worldHeight * (this.canvasW / this.canvasH);
-
-      // Character Director State
-      this.visible = options.visible !== false;
-      this.state = {
-        form: options.form || this.driver.defaultForm || 'default',
-        view: options.view || 'hero', // 'hero' | 'side' | 'back'
-        facing: options.facing === -1 ? -1 : 1, // +1 = Right, -1 = Left
-        speechVolume: 0,
-        seed: options.seed ?? Math.abs(this._hashString(this.id)) % 100,
-        opacity: options.opacity ?? 1.0,
-        selfLit: options.selfLit ?? 0.56, // Keeps painted colors rich while catching 3D lights!
-        auraBoost: 0,                     // Dynamically pushes emissive into Three.js HDR Bloom!
-        showDebugBones: Boolean(options.showDebugBones),
-        billboardMode: options.billboardMode || 'full_y', // 'full_y' | 'soft_y' | 'fixed'
-        fixedRotationY: options.rotationY || 0,
-        customData: Object.assign({}, options.customData)
-      };
-
-      // Build Three.js Group, Lit Plane, Real Silhouette Shadow Material & Contact Shadow
-      this._buildThreeMesh(options);
-
-      // Set initial pose / expression / cycle if provided
-      this.poseCtrl.setState({
-        pose: options.pose || 'idle_calm',
-        expression: options.expression || null,
-        cycle: options.cycle || 'none',
-        cycleIntensity: options.cycleIntensity ?? 1.0,
-        override: options.override || null
-      });
+  // ==========================================================================
+  // 2. ACTOR 3D CLASS
+  // ==========================================================================
+  function Actor3D(engine, options) {
+    var THREE = (engine && engine.THREE) || (global.THREE_KIT && global.THREE_KIT.THREE);
+    if (!THREE) {
+      throw new Error('UNTOLD_STUDIO: THREE is required to instantiate Actor3D.');
     }
 
-    _hashString(str) {
-      let h = 2166136261;
-      for (let i = 0; i < str.length; i++) {
-        h ^= str.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-      }
-      return h;
-    }
+    this.THREE = THREE;
+    this.engine = engine || null;
+    var o = Object.assign({
+      id: 'actor_' + Date.now(),
+      character: '__calibration_hero',
+      profile: null,
+      action: '__default_idle',
+      variant: null,
+      view: 'hero',
+      facing: 1,
+      expression: 'calm',
+      x: 0,
+      y: 0,
+      z: 0,
+      scale: 1.0,
+      worldSize: BASE_WORLD_SIZE,
+      aura: 0.45,
+      windX: -0.45,
+      windStrength: 0.35,
+      gazeX: 0,
+      gazeY: 0,
+      testLipSync: false,
+      lipSync: null,
+      showBones: false,
+      billboardY: false,
+      billboardStrength: 0.72,
+      visible: true,
+      seed: 108,
+      paletteOverrides: null,
+      characterParams: null
+    }, options || {});
 
-    _buildThreeMesh(options) {
-      const THREE = this.THREE;
+    this.id = o.id;
+    this.state = {
+      character: o.character,
+      profileOverride: o.profile,
+      action: o.action,
+      variant: o.variant,
+      blendFrom: null,
+      blendFromVariant: null,
+      blendAlpha: 1,
+      speed: 1.0,
+      phaseOffset: 0,
+      intensity: 1.0,
+      actionParams: {},
+      poseOverrides: null,
+      view: o.view,
+      facing: o.facing === -1 ? -1 : 1,
+      expression: o.expression,
+      x: Number(o.x) || 0,
+      y: Number(o.y) || 0,
+      z: Number(o.z) || 0,
+      scale: Math.max(0.15, Number(o.scale) || 1.0),
+      worldSizeOverride: o.worldSize !== BASE_WORLD_SIZE ? o.worldSize : null,
+      aura: M.clamp(Number(o.aura) || 0, 0, 1.8),
+      windX: Number(o.windX) || -0.45,
+      windStrength: M.clamp(Number(o.windStrength) || 0, 0, 2.0),
+      gazeX: Number(o.gazeX) || 0,
+      gazeY: Number(o.gazeY) || 0,
+      testLipSync: !!o.testLipSync,
+      lipSync: o.lipSync || null,
+      showBones: !!o.showBones,
+      billboardY: !!o.billboardY,
+      billboardStrength: M.clamp(Number(o.billboardStrength) || 0.72, 0, 1),
+      visible: !!o.visible,
+      seed: (o.seed | 0) || 108,
+      propMode: null,
+      paletteOverrides: o.paletteOverrides || null,
+      characterParams: o.characterParams || {}
+    };
 
-      this.group = new THREE.Group();
-      this.group.name = `ACTOR_${this.id}`;
-      // Engine3D attaches `actor.mesh` to `actorRoot`
-      this.mesh = this.group;
+    // Dedicated Adaptive-Resolution Square Transparent 2D Paint Canvas
+    this._texSize = 1024;
+    this._maxGpuTex = (engine && engine.renderer && engine.renderer.capabilities && engine.renderer.capabilities.maxTextureSize)
+      ? Math.min(4096, engine.renderer.capabilities.maxTextureSize)
+      : 2048;
+    this._maxAniso = (engine && engine.renderer && engine.renderer.capabilities && engine.renderer.capabilities.getMaxAnisotropy)
+      ? Math.min(8, engine.renderer.capabilities.getMaxAnisotropy())
+      : 4;
 
-      // Crisp SRGB CanvasTexture with Anisotropic Filtering (no jewelry shimmer!)
-      this.texture = new THREE.CanvasTexture(this.canvas);
-      this.texture.colorSpace = THREE.SRGBColorSpace;
-      this.texture.generateMipmaps = true;
-      this.texture.minFilter = THREE.LinearMipmapLinearFilter;
-      this.texture.magFilter = THREE.LinearFilter;
-      if (this.engine.renderer?.capabilities) {
-        this.texture.anisotropy = Math.min(4, this.engine.renderer.capabilities.getMaxAnisotropy());
-      }
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = this._texSize;
+    this.canvas.height = this._texSize;
+    this.ctx = this.canvas.getContext('2d');
 
-      // Main 2.5D Character Plane Geometry
-      this.planeGeo = new THREE.PlaneGeometry(this.worldWidth, this.worldHeight, 1, 1);
+    this.texture = this._createCanvasTexture();
 
-      // Balanced HD-2.5D Lit Material (Receives 3D lights + 3D Fog + HDR Bloom!)
-      this.material = new THREE.MeshStandardMaterial({
-        map: this.texture,
-        emissiveMap: this.texture,
-        emissive: new THREE.Color(0xffffff),
-        emissiveIntensity: this.state.selfLit,
-        roughness: 0.85,
-        metalness: 0.04,
-        transparent: true,
-        opacity: this.state.opacity,
-        alphaTest: 0.005,
-        depthWrite: false, // Allows soft glowing halos & smooth anti-aliased edges!
-        side: THREE.DoubleSide
-      });
+    // Calibrated Rich Cinema PBR Material
+    var mat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(0xd8d8d8),
+      map: this.texture,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: this.texture,
+      emissiveIntensity: 0.32 + this.state.aura * 0.22,
+      roughness: 0.86,
+      metalness: 0.02,
+      transparent: true,
+      alphaTest: 0.012,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    this.material = mat;
 
-      this.planeMesh = new THREE.Mesh(this.planeGeo, this.material);
-      // Offset Y so rig's ground line (11% above bottom of canvas) sits EXACTLY at group Y = 0!
-      this.planeMesh.position.y = this.worldHeight * 0.39;
-      this.planeMesh.castShadow = true;
-      this.planeMesh.receiveShadow = false;
-      this.planeMesh.renderOrder = 10;
+    // REAL 3D RGBA Silhouette Shadow Material
+    var depthMat = new THREE.MeshDepthMaterial({
+      depthPacking: THREE.RGBADepthPacking,
+      map: this.texture,
+      alphaTest: 0.42
+    });
+    this.depthMaterial = depthMat;
 
-      // REAL 3D SILHOUETTE SHADOWS: Only solid opaque character pixels cast shadows!
-      this.depthMaterial = new THREE.MeshDepthMaterial({
-        depthPacking: THREE.RGBADepthPacking,
-        map: this.texture,
-        alphaTest: 0.42
-      });
-      this.planeMesh.customDepthMaterial = this.depthMaterial;
+    // Root 3D Group sitting at actor's ground world coordinates (x, y, z)
+    this.group = new THREE.Group();
+    this.group.name = 'ACTOR_' + this.id;
+    this.group.position.set(this.state.x, this.state.y, this.state.z);
 
-      this.group.add(this.planeMesh);
+    var planeGeo = new THREE.PlaneGeometry(BASE_WORLD_SIZE, BASE_WORLD_SIZE);
+    var planeMesh = new THREE.Mesh(planeGeo, mat);
+    planeMesh.name = 'ACTOR_PLANE_' + this.id;
+    planeMesh.castShadow = true;
+    planeMesh.receiveShadow = false;
+    planeMesh.customDepthMaterial = depthMat;
+    planeMesh.renderOrder = 2;
+    this.planeMesh = planeMesh;
+    this.group.add(planeMesh);
 
-      // Soft Contact Shadow Disc right beneath feet (grounds character on any terrain!)
-      const shadowGeo = new THREE.PlaneGeometry(this.worldWidth * 0.62, this.worldWidth * 0.42);
-      const shadowMat = new THREE.MeshBasicMaterial({
-        map: getContactShadowTexture(THREE),
-        transparent: true,
-        opacity: 0.65,
-        depthWrite: false
-      });
-      this.contactShadow = new THREE.Mesh(shadowGeo, shadowMat);
-      this.contactShadow.rotation.x = -Math.PI * 0.5;
-      this.contactShadow.position.y = 0.015;
-      this.contactShadow.renderOrder = 2;
-      this.group.add(this.contactShadow);
+    // Soft Procedural Ground Contact Shadow Disc
+    var contactGeo = new THREE.PlaneGeometry(1.85, 1.12);
+    var contactMat = new THREE.MeshBasicMaterial({
+      map: getContactShadowTexture(THREE),
+      transparent: true,
+      opacity: 0.50,
+      depthWrite: false
+    });
+    var contactMesh = new THREE.Mesh(contactGeo, contactMat);
+    contactMesh.name = 'ACTOR_CONTACT_SHADOW_' + this.id;
+    contactMesh.rotation.x = -Math.PI * 0.5;
+    contactMesh.position.set(0, 0.012, 0);
+    contactMesh.renderOrder = 1;
+    this.contactShadowMesh = contactMesh;
+    this.contactShadowMat = contactMat;
+    this.group.add(contactMesh);
 
-      // Initial Transform
-      const pos = options.position || [0, 0, 0];
-      this.setPosition(pos[0], pos[1], pos[2]);
-      if (options.scale !== undefined) this.setScale(options.scale);
-    }
+    this.lastRig = null;
+    this.lastExpression = null;
+    this._currentAirLiftY = 0;
+    this._revision = 1;
+    this._lastRenderSig = '';
+    this._disposed = false;
 
-    // ------------------------------------------------------------------------
-    // CLEAN DIRECTOR CONTROL API (Used by Episode Timelines & studio_lab!)
-    // ------------------------------------------------------------------------
-    setPosition(x, y = 0, z = 0) {
-      this.group.position.set(x, y, z);
-      return this;
-    }
-
-    setScale(s = 1) {
-      this.group.scale.setScalar(s);
-      return this;
-    }
-
-    setVisible(v) {
-      this.visible = Boolean(v);
-      this.group.visible = this.visible;
-      return this;
-    }
-
-    setFacing(facing) {
-      this.state.facing = facing < 0 ? -1 : 1;
-      return this;
-    }
-
-    setForm(formId) {
-      this.state.form = formId;
-      if (typeof this.driver.onFormChange === 'function') {
-        const updateProps = this.driver.onFormChange(formId);
-        if (updateProps) {
-          this.skeleton = new STUDIO.RigSkeleton(
-            updateProps.proportionPreset || this.driver.proportionPreset,
-            updateProps.proportionOverrides || {}
-          );
-        }
-      }
-      return this;
-    }
-
-    setView(viewMode = 'hero') {
-      this.state.view = viewMode; // 'hero' | 'side' | 'back'
-      return this;
-    }
-
-    setPose(poseId, smooth = false) {
-      this.poseCtrl.setState({ pose: poseId }, smooth);
-      return this;
-    }
-
-    setExpression(expressionId) {
-      this.poseCtrl.setState({ expression: expressionId });
-      return this;
-    }
-
-    setCycle(cycleName, intensity = 1.0) {
-      this.poseCtrl.setState({ cycle: cycleName, cycleIntensity: intensity });
-      return this;
-    }
-
-    setOverride(boneOverride) {
-      this.poseCtrl.setState({ override: boneOverride });
-      return this;
-    }
-
-    setPoseTransition(fromPose, toPose, startTime, duration = 1.0, easing = 'easeInOutCubic') {
-      this.poseCtrl.setTransition(fromPose, toPose, startTime, duration, easing);
-      return this;
-    }
-
-    setSpeechVolume(vol) {
-      this.state.speechVolume = clamp(Number(vol) || 0, 0, 1);
-      return this;
-    }
-
-    setOpacity(alpha) {
-      this.state.opacity = clamp(alpha, 0, 1);
-      this.material.opacity = this.state.opacity;
-      this.contactShadow.material.opacity = 0.65 * this.state.opacity;
-      return this;
-    }
-
-    setDebugBones(flag) {
-      this.state.showDebugBones = Boolean(flag);
-      return this;
-    }
-
-    setBillboardMode(mode = 'full_y') {
-      this.state.billboardMode = mode;
-      return this;
-    }
-
-    // ------------------------------------------------------------------------
-    // PER-FRAME UPDATE (Called Automatically by Engine3D.renderAt(t))
-    // ------------------------------------------------------------------------
-    update(t, dt, lightState, camera) {
-      this.group.visible = this.visible;
-      if (!this.visible) return;
-
-      // 1. Smart Camera Facing & 2.5D Head-Turn Parallax
-      let cameraHeadTurnOffset = 0;
-      if (camera) {
-        const dx = camera.position.x - this.group.position.x;
-        const dz = camera.position.z - this.group.position.z;
-        const camAzRad = Math.atan2(dx, dz);
-
-        if (this.state.billboardMode === 'full_y') {
-          this.planeMesh.rotation.y = camAzRad;
-        } else if (this.state.billboardMode === 'soft_y') {
-          // Soft cinema facing: tracks camera cleanly so plane never looks flat-edge!
-          this.planeMesh.rotation.y = camAzRad * 0.88;
-          cameraHeadTurnOffset = clamp((camAzRad * 0.12) * this.state.facing, -0.35, 0.35);
-        } else {
-          this.planeMesh.rotation.y = this.state.fixedRotationY;
-        }
-      }
-
-      // 2. Smart Cinema Flip Environment (Auto-corrects 3D Light & Wind for Left/Right Facing!)
-      const localEnv = this.skeleton.computeLocalEnvironment(this.state.facing, lightState);
-
-      // 3. Resolve Final Animated Pose (Base/Blend + Expression + Cycle + Override + Micro-Life!)
-      const lipSyncOn = this.engine.flags ? this.engine.flags.lipSyncEnabled : true;
-      const resolvedPose = this.poseCtrl.resolve(t, dt, this.skeleton, {
-        seed: this.state.seed,
-        speechVolume: this.state.speechVolume,
-        lipSyncEnabled: lipSyncOn,
-        cameraHeadTurnOffset
-      });
-
-      // 4. Solve Exact FK Bone Positions
-      const joints = this.skeleton.solve(resolvedPose, t, this.canvasW, this.canvasH, localEnv);
-
-      // 5. Dynamic Ground Contact Shadow scaling (shrinks/fades naturally when character leaps or hovers!)
-      const liftFactor = clamp(-resolvedPose.rootY / 180, 0, 1);
-      const csScale = 1 - liftFactor * 0.42;
-      this.contactShadow.scale.set(csScale, csScale, 1);
-      this.contactShadow.material.opacity = 0.65 * this.state.opacity * (1 - liftFactor * 0.65);
-
-      // 6. Dynamic HDR Bloom Aura Boost (makes divine glow / awakening radiantly bloom in 3D!)
-      const aura = clamp(resolvedPose.auraIntensity || 0, 0, 1.5);
-      this.material.emissiveIntensity = this.state.selfLit + aura * 0.32 + this.state.auraBoost;
-
-      // 7. Render High-Res Character Art onto Offscreen Canvas
-      const ctx = this.ctx;
-      ctx.clearRect(0, 0, this.canvasW, this.canvasH);
-      ctx.save();
-
-      // Apply Horizontal Flip cleanly inside 2D canvas (never breaks 3D shadows/normals!)
-      if (this.state.facing < 0) {
-        ctx.translate(this.canvasW, 0);
-        ctx.scale(-1, 1);
-      }
-
-      this.driver.draw(ctx, joints, this.state, t, this.skeleton);
-
-      if (this.state.showDebugBones) {
-        this.skeleton.drawDebugBones(ctx, joints);
-      }
-
-      ctx.restore();
-
-      // Flag Three.js GPU texture upload
-      this.texture.needsUpdate = true;
-    }
-
-    dispose() {
-      if (this.planeGeo) this.planeGeo.dispose();
-      if (this.material) this.material.dispose();
-      if (this.depthMaterial) this.depthMaterial.dispose();
-      if (this.texture) this.texture.dispose();
-      if (this.contactShadow) {
-        if (this.contactShadow.geometry) this.contactShadow.geometry.dispose();
-        if (this.contactShadow.material) this.contactShadow.material.dispose();
-      }
-    }
+    this._syncPlaneTransform(0, 0);
   }
 
-  // Convenience Factory on STUDIO
-  STUDIO.createActor = function (charId, engine, options = {}) {
-    return new Actor3D(charId, engine, options);
+  // ==========================================================================
+  // 3. ZERO-PIXELATION ADAPTIVE VECTOR RESOLUTION & WEBGL2-SAFE TEXTURE SWAP
+  // ==========================================================================
+  Actor3D.prototype._createCanvasTexture = function () {
+    var THREE = this.THREE;
+    var tex = new THREE.CanvasTexture(this.canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = this._maxAniso;
+    return tex;
+  };
+
+  Actor3D.prototype._computeDesiredTexSize = function (engine, exportMode) {
+    var camDist = 6.2;
+    if (engine && engine.camera) {
+      var cp = engine.camera.position;
+      var ay = this.state.y + 1.85 * this.state.scale + this._currentAirLiftY;
+      camDist = Math.hypot(cp.x - this.state.x, cp.y - ay, cp.z - this.state.z);
+    }
+
+    var target;
+    if (exportMode) {
+      var outMax = engine && engine.state ? Math.max(engine.state.width || 1920, engine.state.height || 1080) : 1920;
+      if (camDist < 3.6 && outMax >= 2000) {
+        target = 3072; // Ultra-crisp 4K UHD Close-Up (ZERO pixelation at 350% zoom!)
+      } else if (outMax >= 2400 || camDist < 4.5) {
+        target = 2560; // Razor-sharp 2K / 4K Export!
+      } else {
+        target = 2048; // Crystal-clear 720p / 1080p MP4 Export!
+      }
+    } else {
+      // Live preview with smooth hysteresis so zooming around 150% never flickers
+      if (this._texSize >= 2048) {
+        target = camDist > 4.75 ? 1024 : 2048;
+      } else {
+        target = camDist < 4.25 ? 2048 : 1024;
+      }
+    }
+
+    return Math.min(target, this._maxGpuTex);
+  };
+
+  Actor3D.prototype._ensureTextureSize = function (desiredSize) {
+    if (desiredSize === this._texSize) return;
+    this._texSize = desiredSize;
+    this.canvas.width = desiredSize;
+    this.canvas.height = desiredSize;
+
+    // WebGL2 r187 Safe: Dispose old immutable-storage texture and bind fresh CanvasTexture!
+    if (this.texture) {
+      this.texture.dispose();
+    }
+    this.texture = this._createCanvasTexture();
+    this.material.map = this.texture;
+    this.material.emissiveMap = this.texture;
+    this.material.needsUpdate = true;
+    this.depthMaterial.map = this.texture;
+    this.depthMaterial.needsUpdate = true;
+    this._lastRenderSig = '';
+  };
+
+  // ==========================================================================
+  // 4. CHARACTER RESOLUTION & FLOOR-FLUSH METRICS
+  // ==========================================================================
+  Actor3D.prototype._getCharacterDef = function () {
+    var cid = this.state.character;
+    if (cid && cid !== '__calibration_hero' && STUDIO.characters[cid]) {
+      return STUDIO.characters[cid];
+    }
+    return null;
+  };
+
+  Actor3D.prototype._getEffectiveWorldSize = function (charDef) {
+    if (this.state.worldSizeOverride) return this.state.worldSizeOverride * this.state.scale;
+    var baseW = (charDef && charDef.worldSize) ? charDef.worldSize : BASE_WORLD_SIZE;
+    return baseW * this.state.scale;
+  };
+
+  Actor3D.prototype._syncPlaneTransform = function (airLiftY, pelvisOffsetPx) {
+    var charDef = this._getCharacterDef();
+    var effWorldH = this._getEffectiveWorldSize(charDef);
+    var meshScale = effWorldH / BASE_WORLD_SIZE;
+    var lift = Math.max(0, Number(airLiftY) || 0);
+    this._currentAirLiftY = lift;
+
+    var basePlaneY = effWorldH * GROUND_NORM_OFFSET + SOLE_CLEARANCE_M;
+
+    this.planeMesh.scale.set(meshScale, meshScale, 1);
+    this.planeMesh.position.set(0, basePlaneY + lift, 0);
+
+    var pxToMeters = effWorldH / CM.size;
+    var swayX = (pelvisOffsetPx || 0) * pxToMeters * this.state.facing;
+    var liftFactor = M.clamp(1 / (1 + lift * 0.78), 0.22, 1.0);
+    var shadowScale = meshScale * (0.52 + 0.48 * liftFactor);
+
+    this.contactShadowMesh.position.set(swayX, 0.012, 0);
+    this.contactShadowMesh.scale.set(shadowScale, shadowScale, 1);
+    this.contactShadowMat.opacity = 0.52 * liftFactor * liftFactor;
+
+    this.group.position.set(this.state.x, this.state.y, this.state.z);
+    this.group.visible = !!this.state.visible;
+
+    this.material.emissiveIntensity = 0.32 + this.state.aura * 0.22;
+  };
+
+  // ==========================================================================
+  // 5. DIRECTOR & LAB MUTATION API (CHAINABLE!)
+  // ==========================================================================
+  Actor3D.prototype._markDirty = function () {
+    this._revision++;
+    return this;
+  };
+
+  Actor3D.prototype.setCharacter = function (charId, params) {
+    this.state.character = charId || '__calibration_hero';
+    if (params) this.state.characterParams = Object.assign({}, params);
+    var def = this._getCharacterDef();
+    if (def && def.defaultAura !== undefined && this.state.aura === 0.45) {
+      this.state.aura = def.defaultAura;
+    }
+    return this._markDirty();
+  };
+
+  Actor3D.prototype.setAction = function (actionId, opts) {
+    var o = opts || {};
+    this.state.action = actionId || '__default_idle';
+    this.state.variant = o.variant !== undefined ? o.variant : null;
+    this.state.blendFrom = o.blendFrom || null;
+    this.state.blendFromVariant = o.blendFromVariant || null;
+    this.state.blendAlpha = o.blendAlpha !== undefined ? M.clamp(o.blendAlpha, 0, 1) : 1;
+    if (o.speed !== undefined) this.state.speed = o.speed;
+    if (o.phaseOffset !== undefined) this.state.phaseOffset = o.phaseOffset;
+    if (o.intensity !== undefined) this.state.intensity = o.intensity;
+    if (o.params !== undefined) this.state.actionParams = o.params || {};
+    if (o.poseOverrides !== undefined) this.state.poseOverrides = o.poseOverrides;
+    return this._markDirty();
+  };
+
+  Actor3D.prototype.setView = function (viewId) {
+    if (viewId === 'hero' || viewId === 'front' || viewId === 'side' || viewId === 'back') {
+      this.state.view = viewId;
+      this._markDirty();
+    }
+    return this;
+  };
+
+  Actor3D.prototype.setFacing = function (facing) {
+    this.state.facing = facing === -1 ? -1 : 1;
+    return this._markDirty();
+  };
+
+  Actor3D.prototype.toggleFacing = function () {
+    return this.setFacing(this.state.facing === 1 ? -1 : 1);
+  };
+
+  Actor3D.prototype.setExpression = function (expr) {
+    this.state.expression = expr || 'calm';
+    return this._markDirty();
+  };
+
+  Actor3D.prototype.setPosition = function (x, y, z) {
+    this.state.x = Number(x) || 0;
+    this.state.y = Number(y) || 0;
+    this.state.z = Number(z) || 0;
+    this.group.position.set(this.state.x, this.state.y, this.state.z);
+    return this;
+  };
+
+  Actor3D.prototype.setScale = function (scale) {
+    this.state.scale = Math.max(0.15, Number(scale) || 1.0);
+    return this._markDirty();
+  };
+
+  Actor3D.prototype.setAura = function (auraVal) {
+    this.state.aura = M.clamp(Number(auraVal) || 0, 0, 1.8);
+    this.material.emissiveIntensity = 0.32 + this.state.aura * 0.22;
+    return this._markDirty();
+  };
+
+  Actor3D.prototype.setWind = function (windX, windStrength) {
+    if (windX !== undefined) this.state.windX = Number(windX) || 0;
+    if (windStrength !== undefined) this.state.windStrength = M.clamp(Number(windStrength) || 0, 0, 2.0);
+    return this._markDirty();
+  };
+
+  Actor3D.prototype.setLipSync = function (lipPayload) {
+    this.state.lipSync = lipPayload || null;
+    return this._markDirty();
+  };
+
+  Actor3D.prototype.setTestLipSync = function (enabled) {
+    this.state.testLipSync = !!enabled;
+    return this._markDirty();
+  };
+
+  Actor3D.prototype.setShowBones = function (enabled) {
+    this.state.showBones = !!enabled;
+    return this._markDirty();
+  };
+
+  Actor3D.prototype.setVisible = function (visible) {
+    this.state.visible = !!visible;
+    this.group.visible = this.state.visible;
+    return this;
+  };
+
+  Actor3D.prototype.setBillboardY = function (enabled, strength) {
+    this.state.billboardY = !!enabled;
+    if (strength !== undefined) this.state.billboardStrength = M.clamp(strength, 0, 1);
+    if (!this.state.billboardY) this.planeMesh.rotation.y = 0;
+    return this;
+  };
+
+  Actor3D.prototype.applyState = function (cue) {
+    if (!cue || typeof cue !== 'object') return this;
+    var s = this.state;
+    if (cue.character !== undefined) s.character = cue.character;
+    if (cue.profile !== undefined) s.profileOverride = cue.profile;
+    if (cue.action !== undefined) s.action = cue.action;
+    if (cue.variant !== undefined) s.variant = cue.variant;
+    if (cue.blendFrom !== undefined) s.blendFrom = cue.blendFrom;
+    if (cue.blendFromVariant !== undefined) s.blendFromVariant = cue.blendFromVariant;
+    if (cue.blendAlpha !== undefined) s.blendAlpha = M.clamp(cue.blendAlpha, 0, 1);
+    if (cue.speed !== undefined) s.speed = cue.speed;
+    if (cue.phaseOffset !== undefined) s.phaseOffset = cue.phaseOffset;
+    if (cue.intensity !== undefined) s.intensity = cue.intensity;
+    if (cue.actionParams !== undefined) s.actionParams = cue.actionParams || {};
+    if (cue.poseOverrides !== undefined) s.poseOverrides = cue.poseOverrides;
+    if (cue.view !== undefined) s.view = cue.view;
+    if (cue.facing !== undefined) s.facing = cue.facing === -1 ? -1 : 1;
+    if (cue.expression !== undefined) s.expression = cue.expression;
+    if (cue.x !== undefined) s.x = Number(cue.x) || 0;
+    if (cue.y !== undefined) s.y = Number(cue.y) || 0;
+    if (cue.z !== undefined) s.z = Number(cue.z) || 0;
+    if (cue.scale !== undefined) s.scale = Math.max(0.15, Number(cue.scale) || 1.0);
+    if (cue.aura !== undefined) s.aura = M.clamp(Number(cue.aura) || 0, 0, 1.8);
+    if (cue.windX !== undefined) s.windX = Number(cue.windX) || 0;
+    if (cue.windStrength !== undefined) s.windStrength = M.clamp(Number(cue.windStrength) || 0, 0, 2.0);
+    if (cue.gazeX !== undefined) s.gazeX = Number(cue.gazeX) || 0;
+    if (cue.gazeY !== undefined) s.gazeY = Number(cue.gazeY) || 0;
+    if (cue.lipSync !== undefined) s.lipSync = cue.lipSync;
+    if (cue.testLipSync !== undefined) s.testLipSync = !!cue.testLipSync;
+    if (cue.propMode !== undefined) s.propMode = cue.propMode;
+    if (cue.visible !== undefined) s.visible = !!cue.visible;
+    if (cue.billboardY !== undefined) s.billboardY = !!cue.billboardY;
+    if (cue.characterParams !== undefined) s.characterParams = cue.characterParams || {};
+    return this._markDirty();
+  };
+
+  Actor3D.prototype.getAirLiftY = function () {
+    return this._currentAirLiftY;
+  };
+
+  Actor3D.prototype.getWorldFocus = function (zone) {
+    var lift = this._currentAirLiftY;
+    var sc = this.state.scale;
+    var localY = 1.85 * sc;
+    if (zone === 'head') localY = 3.05 * sc;
+    else if (zone === 'chest') localY = 2.35 * sc;
+    else if (zone === 'hands') localY = 1.80 * sc;
+    else if (zone === 'feet') localY = 0.40 * sc;
+    return {
+      x: this.state.x,
+      y: this.state.y + localY + lift,
+      z: this.state.z
+    };
+  };
+
+  // ==========================================================================
+  // 6. DETERMINISTIC PER-FRAME UPDATE & SUPER-SAMPLED 2.5D RENDER PIPELINE
+  // ==========================================================================
+  Actor3D.prototype.update = function (timeSec, engine, opts) {
+    if (this._disposed) return;
+    var eng = engine || this.engine;
+    var o = opts || {};
+    var s = this.state;
+
+    this.group.visible = !!s.visible;
+    if (!s.visible) return;
+
+    if (s.billboardY && eng && eng.camera) {
+      var dx = eng.camera.position.x - s.x;
+      var dz = eng.camera.position.z - s.z;
+      var targetYaw = Math.atan2(dx, dz);
+      this.planeMesh.rotation.y = M.clamp(targetYaw * s.billboardStrength, -0.85, 0.85);
+    } else {
+      this.planeMesh.rotation.y = 0;
+    }
+
+    var sun = (eng && typeof eng.getSunInfo === 'function')
+      ? eng.getSunInfo()
+      : { dirX: 0.55, dirY: 0.72, keyColor: '#fff5e0', rimColor: '#b8e0ff' };
+
+    var exportMode = !!(o.exportMode || (eng && eng.state && eng.state.exportMode));
+    // Dynamically select crystal-clear vector resolution (1024 / 2048 / 2560 / 3072!)
+    var desiredTexSize = this._computeDesiredTexSize(eng, exportMode);
+    this._ensureTextureSize(desiredTexSize);
+
+    var lipSig = s.lipSync
+      ? (typeof s.lipSync === 'number' ? s.lipSync.toFixed(2) : (Number(s.lipSync.open) || 0).toFixed(2))
+      : (s.testLipSync ? 'test' : '0');
+    var exprSig = typeof s.expression === 'string'
+      ? s.expression
+      : ((s.expression && s.expression.to) ? (s.expression.from + '>' + s.expression.to + ':' + (s.expression.alpha || 0).toFixed(2)) : 'obj');
+
+    var sig = [
+      Math.round((timeSec || 0) * 1000),
+      this._revision,
+      this._texSize,
+      s.character,
+      s.profileOverride || '',
+      s.action,
+      s.variant || '',
+      s.blendFrom || '',
+      s.blendAlpha.toFixed(2),
+      s.view,
+      s.facing,
+      exprSig,
+      lipSig,
+      s.windX.toFixed(2),
+      s.windStrength.toFixed(2),
+      sun.dirX.toFixed(2),
+      s.aura.toFixed(2),
+      s.showBones ? 1 : 0,
+      exportMode ? 1 : 0
+    ].join('|');
+
+    if (sig === this._lastRenderSig && !o.forceRedraw) {
+      this._syncPlaneTransform(this._currentAirLiftY, this.lastRig ? this.lastRig.pelvis.x : 0);
+      return;
+    }
+    this._lastRenderSig = sig;
+
+    var charDef = this._getCharacterDef();
+    var profileName = s.profileOverride || (charDef && charDef.profile) || 'hero_male_muscular';
+    var profileOverrides = (charDef && charDef.profileOverrides) || null;
+
+    var rigEnv = {
+      timeSec: timeSec || 0,
+      facing: s.facing,
+      windX: s.windX,
+      windStrength: s.windStrength,
+      lightDirX: sun.dirX,
+      lightDirY: sun.dirY,
+      seed: s.seed,
+      profileOverrides: profileOverrides
+    };
+
+    var rig;
+    if (charDef && typeof charDef.solveCustomRig === 'function') {
+      rig = charDef.solveCustomRig(timeSec || 0, s, rigEnv);
+    } else {
+      rig = ActMgr.solveActionRig({
+        profile: profileName,
+        action: s.action,
+        variant: s.variant,
+        blendFrom: s.blendFrom,
+        blendFromVariant: s.blendFromVariant,
+        blendAlpha: s.blendAlpha,
+        view: s.view,
+        speed: s.speed,
+        phaseOffset: s.phaseOffset,
+        intensity: s.intensity,
+        params: s.actionParams,
+        poseOverrides: s.poseOverrides
+      }, timeSec || 0, rigEnv);
+    }
+
+    if (s.propMode) rig.propMode = s.propMode;
+    this.lastRig = rig;
+
+    var expr = ActMgr.solveExpression(s.expression, timeSec || 0, {
+      seed: s.seed,
+      gazeX: s.gazeX,
+      gazeY: s.gazeY,
+      lipSync: s.lipSync,
+      testLipSync: s.testLipSync
+    });
+    this.lastExpression = expr;
+
+    this._syncPlaneTransform(rig.airLiftY || 0, rig.pelvis ? rig.pelvis.x : 0);
+
+    // Super-Sampled Pure Vector Render Transform (`texScale` = 1.07x / 2.13x / 2.67x / 3.20x!)
+    var texScale = this._texSize / CM.size;
+    var ctx = this.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, this._texSize, this._texSize);
+
+    ctx.save();
+    ctx.scale(texScale, texScale);
+    ctx.translate(CM.originX, CM.groundY);
+    if (s.facing === -1) {
+      ctx.scale(-1, 1);
+    }
+
+    var drawOpts = {
+      exportMode: exportMode,
+      texSize: this._texSize,
+      texScale: texScale,
+      aura: s.aura,
+      sun: sun,
+      timeSec: timeSec || 0,
+      params: s.characterParams || {},
+      palette: s.paletteOverrides || (charDef && charDef.palette) || null
+    };
+
+    try {
+      if (charDef && charDef.views && typeof charDef.views[rig.view] === 'function') {
+        charDef.views[rig.view](ctx, rig, expr, drawOpts);
+      } else if (charDef && typeof charDef.draw === 'function') {
+        charDef.draw(ctx, rig, expr, drawOpts);
+      } else {
+        Art.drawCalibrationHero(ctx, rig, expr, drawOpts);
+      }
+    } catch (err) {
+      STUDIO.log('ACTOR', 'Draw error on "' + s.character + '" [' + rig.view + ']: ' + err.message, 'error');
+    }
+
+    if (s.showBones && !exportMode) {
+      Rig.drawSkeletonDebug(ctx, rig);
+    }
+
+    ctx.restore();
+    this.texture.needsUpdate = true;
+  };
+
+  // ==========================================================================
+  // 7. CLEAN GPU DISPOSAL (ZERO MEMORY LEAKS ON TABLET!)
+  // ==========================================================================
+  Actor3D.prototype.dispose = function () {
+    if (this._disposed) return;
+    this._disposed = true;
+    if (this.planeMesh && this.planeMesh.geometry) this.planeMesh.geometry.dispose();
+    if (this.contactShadowMesh && this.contactShadowMesh.geometry) this.contactShadowMesh.geometry.dispose();
+    if (this.material) this.material.dispose();
+    if (this.depthMaterial) this.depthMaterial.dispose();
+    if (this.contactShadowMat) this.contactShadowMat.dispose();
+    if (this.texture) this.texture.dispose();
+    this.canvas.width = 1;
+    this.canvas.height = 1;
+    this.engine = null;
+  };
+
+  // ==========================================================================
+  // 8. EXPORT & REGISTER MODULE ON `window.UNTOLD_STUDIO`
+  // ==========================================================================
+  var Actor3DAPI = {
+    Actor3D: Actor3D,
+    BASE_WORLD_SIZE: BASE_WORLD_SIZE,
+    createActor: function (engine, options) {
+      return new Actor3D(engine, options);
+    }
   };
 
   STUDIO.Actor3D = Actor3D;
-  STUDIO.modules.actorFactory = Actor3D;
-
-  // --------------------------------------------------------------------------
-  // 3. BUILT-IN CALIBRATION HERO RIG ("proto_mahabali")
-  //    Lets you inspect Bones, Flip, Lighting, Wind, Lip-Sync & HDR Bloom
-  //    immediately inside studio_lab.html before Episode 1 characters are built!
-  // --------------------------------------------------------------------------
-  STUDIO.registerCharacter(
-    'proto_mahabali',
-    () => ({
-      proportionPreset: 'mahabali_hero',
-      worldHeight: 3.85,
-      defaultForm: 'hero_saffron',
-
-      draw(ctx, J, state, t, skeleton) {
-        const SA = STUDIO.SacredArt;
-        if (!SA) return;
-
-        const u = J.unit;
-        const env = J.env;
-        const skin = SA.PALETTES.skin.hanuman_golden;
-        const silk = SA.PALETTES.silk.hanuman_saffron;
-        const pose = J.pose;
-
-        // 0. Optional Rotating Divine Mandala Halo behind head/shoulders!
-        if (pose.auraIntensity > 0.05) {
-          SA.drawDivineHalo(ctx, J.head.x, J.head.y, J.head.radius * 2.55, t, {
-            intensity: pose.auraIntensity,
-            colorCore: '#ffe68c',
-            colorOuter: '#ff8a1f'
-          });
-        }
-
-        // 1. Flowing Saffron Uttariya / Back Sash (3D Wind Physics!)
-        const sashBack = skeleton.solveClothChain(
-          J.armL.shoulder.x - 10 * u,
-          J.armL.shoulder.y + 8 * u,
-          7,
-          36 * u,
-          { t, localWindX: env.localWindX, turbulence: env.windTurbulence, gravity: 0.9, phase: 0.4 }
-        );
-        SA.drawSilkRibbon(ctx, sashBack, 28 * u, 44 * u, silk, { borderWidth: 6 * u });
-
-        // 2. Articulated Vanar Tail (Behind Body)
-        if (J.tail && J.tail.length > 1) {
-          ctx.save();
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'round';
-          ctx.beginPath();
-          ctx.moveTo(J.tail[0].x, J.tail[0].y);
-          for (let i = 1; i < J.tail.length; i++) ctx.lineTo(J.tail[i].x, J.tail[i].y);
-          ctx.strokeStyle = skin.outline;
-          ctx.lineWidth = 24 * u;
-          ctx.stroke();
-          ctx.strokeStyle = skin.midShadow;
-          ctx.lineWidth = 18 * u;
-          ctx.stroke();
-          ctx.strokeStyle = skin.base;
-          ctx.lineWidth = 11 * u;
-          ctx.stroke();
-          // Golden tail tip tuft
-          const tip = J.tail[J.tail.length - 1];
-          ctx.fillStyle = skin.highlight;
-          ctx.beginPath();
-          ctx.arc(tip.x, tip.y, 13 * u, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-
-        // 3. Far Leg & Far Arm (Depth-Sorted Back Layer)
-        SA.drawSculptedLimb(ctx, J.legL.hip, J.legL.knee, 32 * u, 24 * u, skin, env, { muscleBulge: 0.2 });
-        SA.drawSculptedLimb(ctx, J.legL.knee, J.legL.ankle, 23 * u, 16 * u, skin, env, { muscleBulge: 0.16 });
-        SA.drawSculptedLimb(ctx, J.legL.ankle, J.legL.toe, 15 * u, 12 * u, skin, env);
-
-        SA.drawSculptedLimb(ctx, J.armL.shoulder, J.armL.elbow, 26 * u, 21 * u, skin, env, { muscleBulge: 0.24 });
-        SA.drawBajuband(ctx, J.armL.shoulder, J.armL.elbow, 25 * u);
-        SA.drawSculptedLimb(ctx, J.armL.elbow, J.armL.wrist, 20 * u, 15 * u, skin, env, { muscleBulge: 0.14 });
-        SA.drawMudraHand(ctx, J.armL.wrist, J.armL.tip, J.armL.hand, 36 * u, skin);
-
-        // 4. Heroic Sculpted Torso (V-Taper Chest + Sacred Janeu!)
-        const torsoGrad = ctx.createLinearGradient(
-          J.chest.x - 75 * u * (env.localLightX >= 0 ? -1 : 1),
-          J.chest.y,
-          J.chest.x + 75 * u * (env.localLightX >= 0 ? -1 : 1),
-          J.pelvis.y
-        );
-        torsoGrad.addColorStop(0.0, skin.highlight);
-        torsoGrad.addColorStop(0.45, skin.base);
-        torsoGrad.addColorStop(0.82, skin.midShadow);
-        torsoGrad.addColorStop(1.0, skin.deepShadow);
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(J.armL.shoulder.x + 12 * u, J.armL.shoulder.y - 10 * u);
-        ctx.quadraticCurveTo(J.chest.x, J.chest.y - 26 * u, J.armR.shoulder.x - 12 * u, J.armR.shoulder.y - 10 * u);
-        ctx.quadraticCurveTo(J.spine.x - 54 * u, J.spine.y, J.pelvis.x - 42 * u, J.pelvis.y + 8 * u);
-        ctx.lineTo(J.pelvis.x + 44 * u, J.pelvis.y + 8 * u);
-        ctx.quadraticCurveTo(J.spine.x + 56 * u, J.spine.y, J.armL.shoulder.x + 12 * u, J.armL.shoulder.y - 10 * u);
-        ctx.closePath();
-        ctx.fillStyle = torsoGrad;
-        ctx.fill();
-        ctx.strokeStyle = skin.outline;
-        ctx.lineWidth = 3 * u;
-        ctx.stroke();
-
-        // Sacred Janeu (Yajnopavita) draped diagonally across heroic chest!
-        ctx.strokeStyle = '#fff5d6';
-        ctx.lineWidth = 4.5 * u;
-        ctx.beginPath();
-        ctx.moveTo(J.armL.shoulder.x - 6 * u, J.armL.shoulder.y - 6 * u);
-        ctx.quadraticCurveTo(J.spine.x + 6 * u, J.spine.y - 12 * u, J.pelvis.x - 38 * u, J.pelvis.y - 6 * u);
-        ctx.stroke();
-        ctx.restore();
-
-        // Royal Multi-Layer Gold Haar on Chest
-        SA.drawNecklaceHaar(ctx, J.chest.x + 4 * u, J.chest.y - 6 * u, 62 * u, 24 * u, { layers: 2 });
-
-        // 5. Saffron Warrior Dhoti + Flowing Front Waist Cloth + Kamarbandh
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(J.pelvis.x - 50 * u, J.pelvis.y - 12 * u);
-        ctx.lineTo(J.pelvis.x + 52 * u, J.pelvis.y - 12 * u);
-        ctx.lineTo(J.legL.knee.x + 28 * u, J.legL.knee.y - 10 * u);
-        ctx.quadraticCurveTo(J.pelvis.x, J.pelvis.y + 92 * u, J.legR.knee.x - 24 * u, J.legR.knee.y - 8 * u);
-        ctx.closePath();
-        const dGrad = ctx.createLinearGradient(J.pelvis.x - 50 * u, J.pelvis.y, J.pelvis.x + 50 * u, J.pelvis.y + 110 * u);
-        dGrad.addColorStop(0, silk.light);
-        dGrad.addColorStop(0.5, silk.base);
-        dGrad.addColorStop(1, silk.shadow);
-        ctx.fillStyle = dGrad;
-        ctx.fill();
-        ctx.strokeStyle = silk.border;
-        ctx.lineWidth = 5 * u;
-        ctx.stroke();
-        ctx.restore();
-
-        // Front flowing dhoti pleat (Wind Physics!)
-        const frontPleat = skeleton.solveClothChain(J.pelvis.x + 6 * u, J.pelvis.y + 10 * u, 5, 34 * u, {
-          t,
-          localWindX: env.localWindX * 0.75,
-          turbulence: env.windTurbulence,
-          gravity: 1.15,
-          phase: 1.7
-        });
-        SA.drawSilkRibbon(ctx, frontPleat, 32 * u, 42 * u, silk, { borderWidth: 5 * u });
-
-        // Golden Kamarbandh Belt
-        SA.drawKamarbandh(ctx, J.pelvis.x, J.pelvis.y - 6 * u, 102 * u, 24 * u);
-
-        // 6. Near Leg (Front Layer)
-        SA.drawSculptedLimb(ctx, J.legR.hip, J.legR.knee, 33 * u, 25 * u, skin, env, { muscleBulge: 0.22 });
-        SA.drawSculptedLimb(ctx, J.legR.knee, J.legR.ankle, 24 * u, 16 * u, skin, env, { muscleBulge: 0.18 });
-        SA.drawSculptedLimb(ctx, J.legR.ankle, J.legR.toe, 16 * u, 12 * u, skin, env);
-
-        // 7. Neck + Noble Head + 2.5D Turn Parallax Face + Hair + Circlet!
-        SA.drawSculptedLimb(ctx, J.chest, J.neck, 24 * u, 22 * u, skin, env);
-
-        const hr = J.head.radius;
-        const hx = J.head.x;
-        const hy = J.head.y;
-        const turnShift = clamp(pose.headTurn ?? 0.25, -1, 1) * hr * 0.34;
-
-        // Flowing Warrior Hair behind head (Wind Physics!)
-        const hairPts = skeleton.solveClothChain(hx - hr * 0.65, hy - hr * 0.2, 5, 28 * u, {
-          t,
-          localWindX: env.localWindX * 1.1,
-          turbulence: env.windTurbulence,
-          gravity: 0.9,
-          phase: 2.3
-        });
-        ctx.save();
-        ctx.strokeStyle = '#1d100a';
-        ctx.lineWidth = 34 * u;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(hairPts[0].x, hairPts[0].y);
-        for (let i = 1; i < hairPts.length; i++) ctx.lineTo(hairPts[i].x, hairPts[i].y);
-        ctx.stroke();
-        ctx.restore();
-
-        // Sculpted Head Oval
-        ctx.save();
-        ctx.translate(hx, hy);
-        ctx.rotate((J.head.angle * Math.PI) / 180);
-
-        const hGrad = ctx.createRadialGradient(
-          turnShift + hr * 0.2 * env.localLightX,
-          -hr * 0.25,
-          hr * 0.15,
-          0,
-          0,
-          hr * 1.15
-        );
-        hGrad.addColorStop(0.0, skin.highlight);
-        hGrad.addColorStop(0.55, skin.base);
-        hGrad.addColorStop(0.88, skin.midShadow);
-        hGrad.addColorStop(1.0, skin.deepShadow);
-
-        ctx.fillStyle = hGrad;
-        ctx.strokeStyle = skin.outline;
-        ctx.lineWidth = 3 * u;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, hr * 0.92, hr * 1.06, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Ear + Golden Kundal
-        SA.drawKundalEarring(ctx, -hr * 0.86 + turnShift * 0.2, hr * 0.15, 22 * u, 'makara_gold', env.localWindX * 0.18);
-
-        // Forehead Sindoor Flame Tilak
-        SA.drawTilak(ctx, turnShift * 0.92, -hr * 0.34, 15 * u, 'sindoor_flame');
-
-        // Twin Expressive Eyes & Eyebrows
-        const eyeY = -hr * 0.04;
-        const eyeSep = hr * 0.36;
-        SA.drawCinemaEye(ctx, turnShift - eyeSep * 0.9, eyeY, hr * 0.19, hr * 0.12, {
-          eyeOpen: pose.eyeOpen,
-          lookX: pose.eyeTargetX,
-          lookY: pose.eyeTargetY,
-          kajal: 0.4
-        });
-        SA.drawCinemaEye(ctx, turnShift + eyeSep * 0.95, eyeY, hr * 0.18, hr * 0.12, {
-          eyeOpen: pose.eyeOpen,
-          lookX: pose.eyeTargetX,
-          lookY: pose.eyeTargetY,
-          kajal: 0.4
-        });
-
-        // Expressive Brows
-        const bLift = (pose.browLift || 0) * hr * 0.1;
-        const bTilt = (pose.browAngle || 0) * hr * 0.14;
-        ctx.strokeStyle = '#241108';
-        ctx.lineWidth = 4.2 * u;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(turnShift - eyeSep * 1.4, eyeY - hr * 0.24 - bLift - bTilt * 0.6);
-        ctx.quadraticCurveTo(turnShift - eyeSep * 0.85, eyeY - hr * 0.32 - bLift, turnShift - eyeSep * 0.38, eyeY - hr * 0.22 - bLift + bTilt * 0.6);
-        ctx.moveTo(turnShift + eyeSep * 0.42, eyeY - hr * 0.22 - bLift + bTilt * 0.6);
-        ctx.quadraticCurveTo(turnShift + eyeSep * 0.92, eyeY - hr * 0.32 - bLift, turnShift + eyeSep * 1.42, eyeY - hr * 0.24 - bLift - bTilt * 0.6);
-        ctx.stroke();
-
-        // Lip-Sync Mouth
-        SA.drawCinemaMouth(ctx, turnShift * 0.96, hr * 0.46, hr * 0.42, {
-          mouthOpen: pose.mouthOpen,
-          mouthSmile: pose.mouthSmile,
-          mouthShape: pose.mouthShape,
-          lipColor: '#b5563c',
-          lipDark: '#5e2212'
-        });
-
-        // Heroic Golden Warrior Circlet Mukut
-        SA.drawMukut(ctx, turnShift * 0.35, -hr * 0.72, hr * 1.65, hr * 0.85, 'hanuman_circlet');
-        ctx.restore();
-
-        // 8. Near Arm (Front Foreground Layer!)
-        SA.drawSculptedLimb(ctx, J.armR.shoulder, J.armR.elbow, 28 * u, 22 * u, skin, env, { muscleBulge: 0.26 });
-        SA.drawBajuband(ctx, J.armR.shoulder, J.armR.elbow, 27 * u);
-        SA.drawSculptedLimb(ctx, J.armR.elbow, J.armR.wrist, 21 * u, 16 * u, skin, env, { muscleBulge: 0.16 });
-        SA.drawMudraHand(ctx, J.armR.wrist, J.armR.tip, J.armR.hand, 38 * u, skin);
-      }
-    }),
-    {
-      name: 'Calibration Hero Rig (Prototype)',
-      forms: ['hero_saffron'],
-      views: ['hero']
-    }
-  );
-
-  STUDIO.log('📦 Module Loaded: core/actor_3d.js (HD-2.5D Bridge + Real 3D Shadows + Proto Rig)');
+  STUDIO.registerModule('actor_3d', Actor3DAPI, { version: '6.2.0', phase: 1 });
 })(window);
