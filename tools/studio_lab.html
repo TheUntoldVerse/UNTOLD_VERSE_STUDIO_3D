@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>THE UNTOLD VERSE — 3D Asset & Rig Lab v5.0</title>
+
+  <!-- Three.js r187 Latest ImportMap (Works over Acode HTTP & Android Chrome content://!) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg: #080d18;
+      --card: #101729;
+      --card-inner: #0b1120;
+      --border: #1e2d4a;
+      --gold: #f3ba2f;
+      --gold-bright: #ffe07d;
+      --gold-dim: rgba(243, 186, 47, 0.16);
+      --green: #16c784;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+      --text: #edf2ff;
+      --muted: #8ea0c2;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      background: radial-gradient(circle at top, #131d36 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+
+    .app-wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Header Brand Banner */
+    .brand-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-emblem {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.18rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: var(--gold);
+      margin: 0;
+      font-family: Georgia, serif;
+    }
+
+    .brand-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin: 3px 0 0;
+    }
+
+    .status-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .pill {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #3c2228;
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+    }
+
+    .pill.ready {
+      border-color: rgba(22, 199, 132, 0.45);
+      background: rgba(22, 199, 132, 0.15);
+      color: #6ee7b7;
+    }
+
+    .pill.gold {
+      border-color: rgba(243, 186, 47, 0.5);
+      background: var(--gold-dim);
+      color: var(--gold-bright);
+    }
+
+    /* Preview Stage */
+    .stage-card {
+      padding: 10px;
+      position: relative;
+    }
+
+    .stage-viewport {
+      position: relative;
+      width: 100%;
+      background: #04070e;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #223354;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 280px;
+      transition: aspect-ratio 0.25s ease;
+    }
+
+    .stage-viewport.ratio-16-9 {
+      aspect-ratio: 16 / 9;
+    }
+
+    .stage-viewport.ratio-9-16 {
+      aspect-ratio: 9 / 16;
+      max-height: 70vh;
+      max-width: 430px;
+      margin: 0 auto;
+    }
+
+    #labCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      cursor: grab;
+    }
+
+    #labCanvas:active { cursor: grabbing; }
+
+    .stage-top-bar {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .stage-badge {
+      pointer-events: auto;
+      background: rgba(8, 13, 24, 0.78);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+    }
+
+    .stage-actions-right {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .touch-hint {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    /* Buttons & Controls */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    button, select, input[type="range"] {
+      font-family: inherit;
+    }
+
+    .btn {
+      background: #17233b;
+      color: var(--text);
+      border: 1px solid #2b3f66;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn.gold { background: linear-gradient(135deg, #f3ba2f, #d98e0b); color: #120c02; border-color: #ffe07d; }
+    .btn.green { background: linear-gradient(135deg, #16c784, #0d9460); color: #031a11; border-color: #6ee7b7; }
+    .btn.cyan { background: linear-gradient(135deg, #0ea5e9, #0369a1); color: #f0f9ff; border-color: #7dd3fc; }
+    .btn.active { background: var(--gold-dim); border-color: var(--gold); color: var(--gold-bright); }
+    .btn.sm { padding: 6px 10px; font-size: 0.74rem; }
+
+    /* Segmented Toggle */
+    .seg-group {
+      display: inline-flex;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--gold);
+      color: #161002;
+    }
+
+    /* Section Headings & Grids */
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 8px;
+    }
+
+    .sec-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .sec-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .field label span.val {
+      color: var(--gold-bright);
+      font-weight: 700;
+    }
+
+    select {
+      width: 100%;
+      background: var(--card-inner);
+      color: var(--text);
+      border: 1px solid #26395c;
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    select:focus { border-color: var(--gold); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    /* Telemetry Box */
+    .telemetry-box {
+      background: #050912;
+      border: 1px solid #1a2742;
+      border-radius: 9px;
+      padding: 9px 10px;
+      height: 118px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem;
+      line-height: 1.5;
+      color: #a9c1e8;
+    }
+
+    .log-success { color: #6ee7b7; }
+    .log-warn { color: #fcd34d; }
+    .log-error { color: #f87171; }
+
+    #fileLoaderInput { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <!-- 1. BRAND HEADER -->
+    <div class="card">
+      <div class="brand-header">
+        <!-- Built-in 4K Vector Emblem: THE UNTOLD VERSE -->
+        <svg class="brand-emblem" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="uvGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffe78c" stop-opacity="0.9"/>
+              <stop offset="60%" stop-color="#d48c16" stop-opacity="0.35"/>
+              <stop offset="100%" stop-color="#080d18" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="uvGold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fff4bf"/>
+              <stop offset="50%" stop-color="#f3ba2f"/>
+              <stop offset="100%" stop-color="#9e5f08"/>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="56" fill="url(#uvGlow)"/>
+          <circle cx="60" cy="60" r="46" fill="#0b1224" stroke="url(#uvGold)" stroke-width="4.5"/>
+          <circle cx="60" cy="60" r="39" fill="none" stroke="#ffd970" stroke-width="1.2" stroke-dasharray="4 4"/>
+          <path d="M60 27 C68 42, 74 52, 60 66 C46 52, 52 42, 60 27 Z" fill="url(#uvGold)"/>
+          <path d="M32 66 Q46 58 60 72 Q74 58 88 66 L84 82 Q72 74 60 85 Q48 74 36 82 Z" fill="url(#uvGold)"/>
+        </svg>
+        <div>
+          <h1 class="brand-title">THE UNTOLD VERSE — 3D ASSET &amp; RIG LAB</h1>
+          <p class="brand-sub">HD-2.5D Quality Control • Three.js r187 + ACES Bloom + Real 3D Shadows • 16:9 Long &amp; 9:16 Short</p>
+        </div>
+      </div>
+
+      <div class="status-pills">
+        <span id="pillThree" class="pill">Three.js r187</span>
+        <span id="pillEngine" class="pill">Engine Core</span>
+        <span id="pillWorlds" class="pill">🏛️ 0 Worlds</span>
+        <span id="pillChars" class="pill">🧍 0 Chars</span>
+        <span id="pillFps" class="pill gold">FPS: --</span>
+      </div>
+    </div>
+
+    <!-- 2. INTERACTIVE 3D PREVIEW STAGE -->
+    <div class="card stage-card">
+      <div id="stageViewport" class="stage-viewport ratio-16-9">
+        <canvas id="labCanvas"></canvas>
+
+        <div class="stage-top-bar">
+          <div id="stageBadge" class="stage-badge">📦 Initializing Three.js r187...</div>
+          <div class="stage-actions-right">
+            <button id="btnGuides" class="btn sm">📏 Guides</button>
+            <button id="btnBones" class="btn sm">🦴 Bones</button>
+            <button id="btnFullscreen" class="btn sm">⛶ Full</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="touch-hint">👆 1-Finger Drag: 3D Orbit • 2-Finger Pinch: Zoom (400% Face Inspect) • 2-Finger Drag: Pan • Double-Tap: Reset</div>
+
+      <!-- Primary Quick Bar -->
+      <div class="btn-row" style="margin-top: 10px; justify-content: space-between;">
+        <div class="btn-row">
+          <button id="btnPlayPause" class="btn gold">⏸ Pause</button>
+          <div class="seg-group">
+            <button id="btnFormat169" class="seg-btn active">16:9 Long</button>
+            <button id="btnFormat916" class="seg-btn">9:16 Short</button>
+          </div>
+          <button id="btnFlip" class="btn">🔄 Flip: Right ➔</button>
+          <button id="btnBloom" class="btn active">✨ Bloom ON</button>
+          <button id="btnBars239" class="btn">🎞️ 2.39:1</button>
+          <button id="btnSnap4k" class="btn cyan">📸 4K PNG</button>
+        </div>
+      </div>
+
+      <!-- Camera Inspection Presets -->
+      <div class="btn-row" style="margin-top: 8px;">
+        <button class="btn sm" data-cam="full">🧍 Full Body</button>
+        <button class="btn sm" data-cam="face">🔍 400% Face Zoom</button>
+        <button class="btn sm" data-cam="crown">👑 Crown &amp; Jewelry</button>
+        <button class="btn sm" data-cam="wide">🏛️ Wide 3D World</button>
+        <button class="btn sm" data-cam="low">⚡ Low Heroic</button>
+        <button id="btnAutoOrbit" class="btn sm">🎬 Auto-Orbit</button>
+      </div>
+    </div>
+
+    <!-- 3. MODULE LOADER (Acode Auto-Load + MT Manager content:// File Picker!) -->
+    <div class="card">
+      <div class="sec-head">
+        <span class="sec-title">1. Studio &amp; Asset Module Loader</span>
+        <span class="sec-meta">Acode Server &amp; MT Manager content:// Safe</span>
+      </div>
+      <div class="btn-row">
+        <button id="btnLoadFiles" class="btn gold" style="flex: 1;">📂 Load Core / World / Character (.js)</button>
+        <button id="btnRetryAuto" class="btn">🔄 Auto-Load Core (Acode)</button>
+        <input id="fileLoaderInput" type="file" multiple accept=".js,application/javascript,text/javascript" />
+      </div>
+    </div>
+
+    <!-- 4. CHARACTER RIG, POSE, EXPRESSION & LIP-SYNC TESTER -->
+    <div class="card">
+      <div class="sec-head">
+        <span class="sec-title">2. Character Rig &amp; Acting Lab</span>
+        <span class="sec-meta">Universal Skeleton + Smart Cinema Flip</span>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Active Character</label>
+          <select id="selChar"></select>
+        </div>
+        <div class="field">
+          <label>Character Form / Costume</label>
+          <select id="selForm"></select>
+        </div>
+        <div class="field">
+          <label>Mythological Pose (16 Shared)</label>
+          <select id="selPose"></select>
+        </div>
+        <div class="field">
+          <label>Facial Expression (11 Decoupled)</label>
+          <select id="selExpr"></select>
+        </div>
+        <div class="field">
+          <label>Live Action Cycle (6 Cycles)</label>
+          <select id="selCycle"></select>
+        </div>
+        <div class="field">
+          <label>View Angle Mode</label>
+          <select id="selView">
+            <option value="hero">Hero 3/4 View (Default)</option>
+            <option value="side">Side Profile View</option>
+            <option value="back">Back Dramatic View</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Lip-Sync Test Volume <span id="valLip" class="val">0%</span></label>
+          <input id="rngLip" type="range" min="0" max="1" step="0.02" value="0" />
+        </div>
+        <div class="field" style="justify-content: flex-end;">
+          <button id="btnAutoTalk" class="btn">🗣️ Auto Dialogue Lip-Sync Demo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. 3D WORLD, LIGHTING, BLOOM & WIND TESTER -->
+    <div class="card">
+      <div class="sec-head">
+        <span class="sec-title">3. 3D World, Lighting &amp; Z-Space VFX</span>
+        <span class="sec-meta">Real-Time Shadows &amp; Wind Physics</span>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Active 3D World</label>
+          <select id="selWorld"></select>
+        </div>
+        <div class="field">
+          <label>Lighting &amp; Atmosphere Preset</label>
+          <select id="selLight"></select>
+        </div>
+        <div class="field">
+          <label>3D Z-Space VFX Preset</label>
+          <select id="selVfx"></select>
+        </div>
+        <div class="field">
+          <label>HDR Bloom Intensity <span id="valBloom" class="val">0.45</span></label>
+          <input id="rngBloom" type="range" min="0" max="1.6" step="0.05" value="0.45" />
+        </div>
+        <div class="field">
+          <label>3D World Wind Strength <span id="valWindStr" class="val">0.30</span></label>
+          <input id="rngWindStr" type="range" min="0" max="2.0" step="0.05" value="0.30" />
+        </div>
+        <div class="field">
+          <label>Wind Direction (Left ⇄ Right) <span id="valWindDir" class="val">+1.0</span></label>
+          <input id="rngWindDir" type="range" min="-1" max="1" step="0.1" value="1" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. STUDIO TELEMETRY LOG -->
+    <div class="card">
+      <div class="sec-head">
+        <span class="sec-title">Studio Telemetry &amp; Log</span>
+        <button id="btnClearLog" class="btn sm">Clear</button>
+      </div>
+      <div id="telemetryBox" class="telemetry-box"></div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- THREE.JS r187 CDN BOOTSTRAP (Exposes window.THREE_KIT globally!)       -->
+  <!-- ====================================================================== -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    window.THREE_KIT = {
+      THREE,
+      EffectComposer,
+      RenderPass,
+      UnrealBloomPass,
+      OutputPass
+    };
+
+    window.dispatchEvent(new CustomEvent('threekit:ready'));
+  </script>
+
+  <!-- ====================================================================== -->
+  <!-- LAB CONTROLLER & BUILT-IN 3D PEDESTAL STAGE                            -->
+  <!-- ====================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const CORE_FILES = [
+        '../core/engine_3d.js',
+        '../core/camera_rig.js',
+        '../core/rig_skeleton.js',
+        '../core/poses_library.js',
+        '../core/sacred_art.js',
+        '../core/actor_3d.js',
+        '../core/vfx_3d.js'
+      ];
+
+      const UI = {
+        canvas: document.getElementById('labCanvas'),
+        viewport: document.getElementById('stageViewport'),
+        badge: document.getElementById('stageBadge'),
+        pillThree: document.getElementById('pillThree'),
+        pillEngine: document.getElementById('pillEngine'),
+        pillWorlds: document.getElementById('pillWorlds'),
+        pillChars: document.getElementById('pillChars'),
+        pillFps: document.getElementById('pillFps'),
+        logBox: document.getElementById('telemetryBox'),
+        selChar: document.getElementById('selChar'),
+        selForm: document.getElementById('selForm'),
+        selPose: document.getElementById('selPose'),
+        selExpr: document.getElementById('selExpr'),
+        selCycle: document.getElementById('selCycle'),
+        selView: document.getElementById('selView'),
+        selWorld: document.getElementById('selWorld'),
+        selLight: document.getElementById('selLight'),
+        selVfx: document.getElementById('selVfx'),
+        rngLip: document.getElementById('rngLip'),
+        valLip: document.getElementById('valLip'),
+        rngBloom: document.getElementById('rngBloom'),
+        valBloom: document.getElementById('valBloom'),
+        rngWindStr: document.getElementById('rngWindStr'),
+        valWindStr: document.getElementById('valWindStr'),
+        rngWindDir: document.getElementById('rngWindDir'),
+        valWindDir: document.getElementById('valWindDir'),
+        fileInput: document.getElementById('fileLoaderInput')
+      };
+
+      const state = {
+        booted: false,
+        engine: null,
+        camRig: null,
+        vfx: null,
+        actor: null,
+        facing: 1,
+        autoTalk: false,
+        autoOrbit: false,
+        bonesOn: false
+      };
+
+      // Local fallback logger until engine_3d.js attaches its event bus
+      function pushLog(msg, level = 'info') {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const ts = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+        const div = document.createElement('div');
+        div.className = level === 'success' ? 'log-success' : level === 'warn' ? 'log-warn' : level === 'error' ? 'log-error' : '';
+        div.textContent = `[${ts}] ${msg}`;
+        UI.logBox.appendChild(div);
+        UI.logBox.scrollTop = UI.logBox.scrollHeight;
+      }
+
+      document.getElementById('btnClearLog').addEventListener('click', () => {
+        UI.logBox.innerHTML = '';
+      });
+
+      // ----------------------------------------------------------------------
+      // BUILT-IN 3D INSPECTION PEDESTAL WORLD (Receives Real 3D Actor Shadows!)
+      // ----------------------------------------------------------------------
+      function registerLabPedestalWorld(STUDIO) {
+        if (STUDIO.worlds['lab_pedestal']) return;
+
+        STUDIO.registerWorld(
+          'lab_pedestal',
+          (THREE) => {
+            const group = new THREE.Group();
+            group.name = 'WORLD_LAB_PEDESTAL';
+
+            // 1. Procedural Carved Marble & Gold Sacred Mandala Floor Texture
+            const fc = document.createElement('canvas');
+            fc.width = 1024;
+            fc.height = 1024;
+            const ctx = fc.getContext('2d');
+            const bg = ctx.createRadialGradient(512, 512, 30, 512, 512, 512);
+            bg.addColorStop(0, '#2a344c');
+            bg.addColorStop(0.55, '#192136');
+            bg.addColorStop(1, '#0c111f');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, 1024, 1024);
+
+            // Inlaid temple gold geometric rings & lotus spokes
+            ctx.save();
+            ctx.translate(512, 512);
+            ctx.strokeStyle = 'rgba(243, 186, 47, 0.55)';
+            [120, 220, 340, 440, 465].forEach((r, idx) => {
+              ctx.lineWidth = idx === 4 ? 7 : 3;
+              ctx.beginPath();
+              ctx.arc(0, 0, r, 0, Math.PI * 2);
+              ctx.stroke();
+            });
+            ctx.strokeStyle = 'rgba(255, 224, 125, 0.25)';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 16; i++) {
+              const a = (i * Math.PI * 2) / 16;
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(a) * 120, Math.sin(a) * 120);
+              ctx.lineTo(Math.cos(a) * 440, Math.sin(a) * 440);
+              ctx.stroke();
+            }
+            ctx.restore();
+
+            const floorTex = new THREE.CanvasTexture(fc);
+            floorTex.colorSpace = THREE.SRGBColorSpace;
+
+            // Main Ground Disc (Receives Crisp 3D Character Silhouette Shadows!)
+            const floor = new THREE.Mesh(
+              new THREE.CylinderGeometry(7.2, 7.6, 0.35, 64),
+              new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.45, metalness: 0.22 })
+            );
+            floor.position.y = -0.175;
+            floor.receiveShadow = true;
+            group.add(floor);
+
+            // Glowing Gold Outer Rim Ring (HDR Bloom!)
+            const rimRing = new THREE.Mesh(
+              new THREE.TorusGeometry(7.25, 0.06, 16, 80),
+              new THREE.MeshStandardMaterial({
+                color: 0xffd56b,
+                emissive: 0xffae2b,
+                emissiveIntensity: 1.4,
+                metalness: 0.85,
+                roughness: 0.2
+              })
+            );
+            rimRing.rotation.x = Math.PI * 0.5;
+            rimRing.position.y = 0.02;
+            group.add(rimRing);
+
+            // Infinite dark atmospheric sub-floor
+            const subFloor = new THREE.Mesh(
+              new THREE.PlaneGeometry(180, 180),
+              new THREE.MeshStandardMaterial({ color: 0x070b14, roughness: 0.9, metalness: 0.05 })
+            );
+            subFloor.rotation.x = -Math.PI * 0.5;
+            subFloor.position.y = -0.36;
+            subFloor.receiveShadow = true;
+            group.add(subFloor);
+
+            // 6 Distant Carved 3D Temple Pillars (Gives true 3D Parallax during Touch Orbit!)
+            const pillarMat = new THREE.MeshStandardMaterial({ color: 0x26314a, roughness: 0.55, metalness: 0.3 });
+            const goldBandMat = new THREE.MeshStandardMaterial({
+              color: 0xf3ba2f,
+              emissive: 0xb36a08,
+              emissiveIntensity: 0.45,
+              metalness: 0.85,
+              roughness: 0.25
+            });
+
+            const pillars = [];
+            for (let i = 0; i < 6; i++) {
+              const ang = (-140 + i * 56) * (Math.PI / 180);
+              const rad = 11.5;
+              const pGroup = new THREE.Group();
+              pGroup.position.set(Math.sin(ang) * rad, 0, Math.cos(ang) * rad - 2.0);
+
+              const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 8.2, 16), pillarMat);
+              shaft.position.y = 4.1;
+              shaft.castShadow = true;
+              shaft.receiveShadow = true;
+              pGroup.add(shaft);
+
+              const cap = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.45, 1.3), goldBandMat);
+              cap.position.y = 8.3;
+              pGroup.add(cap);
+
+              const ring = new THREE.Mesh(new THREE.TorusGeometry(0.49, 0.07, 10, 24), goldBandMat);
+              ring.rotation.x = Math.PI * 0.5;
+              ring.position.y = 1.6;
+              pGroup.add(ring);
+
+              group.add(pGroup);
+              pillars.push(pGroup);
+            }
+
+            return {
+              group,
+              update(t) {
+                rimRing.material.emissiveIntensity = 1.2 + Math.sin(t * 2.0) * 0.25;
+              },
+              dispose() {
+                floorTex.dispose();
+              }
+            };
+          },
+          { name: '3D Temple Pedestal (Lab Default)', defaultLighting: 'studio_neutral' }
+        );
+      }
+
+      // ----------------------------------------------------------------------
+      // CORE MODULE READINESS CHECK & LAB INITIALIZER
+      // ----------------------------------------------------------------------
+      function isCoreReady() {
+        const S = window.UNTOLD_STUDIO;
+        return Boolean(
+          window.THREE_KIT &&
+          S &&
+          S.Engine3D &&
+          S.CameraRig &&
+          S.RigSkeleton &&
+          S.PoseController &&
+          S.SacredArt &&
+          S.Actor3D &&
+          S.VFX3D
+        );
+      }
+
+      function updateStatusPills() {
+        const S = window.UNTOLD_STUDIO;
+        if (window.THREE_KIT?.THREE) {
+          UI.pillThree.textContent = `Three.js r${window.THREE_KIT.THREE.REVISION} ✓`;
+          UI.pillThree.classList.add('ready');
+        }
+        if (S && isCoreReady()) {
+          UI.pillEngine.textContent = 'Engine v5.0 ✓';
+          UI.pillEngine.classList.add('ready');
+        }
+        if (S) {
+          const c = S.getCounts ? S.getCounts() : { worlds: 0, characters: 0 };
+          UI.pillWorlds.textContent = `🏛️ ${c.worlds} Worlds`;
+          UI.pillWorlds.classList.toggle('ready', c.worlds > 0);
+          UI.pillChars.textContent = `🧍 ${c.characters} Chars`;
+          UI.pillChars.classList.toggle('ready', c.characters > 0);
+        }
+      }
+
+      function populateDropdowns(selectNewWorldId = null, selectNewCharId = null) {
+        const S = window.UNTOLD_STUDIO;
+        if (!S) return;
+
+        // 1. Characters
+        const prevChar = selectNewCharId || UI.selChar.value || 'proto_mahabali';
+        UI.selChar.innerHTML = '';
+        Object.keys(S.characters).forEach((id) => {
+          const opt = document.createElement('option');
+          opt.value = id;
+          opt.textContent = S.characters[id].name || id;
+          UI.selChar.appendChild(opt);
+        });
+        if (S.characters[prevChar]) UI.selChar.value = prevChar;
+
+        // 2. Worlds
+        const prevWorld = selectNewWorldId || UI.selWorld.value || 'lab_pedestal';
+        UI.selWorld.innerHTML = '';
+        Object.keys(S.worlds).forEach((id) => {
+          const opt = document.createElement('option');
+          opt.value = id;
+          opt.textContent = S.worlds[id].name || id;
+          UI.selWorld.appendChild(opt);
+        });
+        if (S.worlds[prevWorld]) UI.selWorld.value = prevWorld;
+
+        // 3. Poses, Expressions, Cycles, Lighting, VFX (populate once)
+        if (!UI.selPose.options.length && S.POSES) {
+          Object.keys(S.POSES).forEach((id) => {
+            const opt = document.createElement('option');
+            opt.value = id;
+            opt.textContent = S.POSES[id].label || id;
+            UI.selPose.appendChild(opt);
+          });
+          UI.selPose.value = 'standing_heroic';
+        }
+        if (!UI.selExpr.options.length && S.EXPRESSIONS) {
+          const def = document.createElement('option');
+          def.value = '';
+          def.textContent = '— Use Pose Default —';
+          UI.selExpr.appendChild(def);
+          Object.keys(S.EXPRESSIONS).forEach((id) => {
+            const opt = document.createElement('option');
+            opt.value = id;
+            opt.textContent = id.replace(/_/g, ' ').toUpperCase();
+            UI.selExpr.appendChild(opt);
+          });
+        }
+        if (!UI.selCycle.options.length && S.ACTION_CYCLES) {
+          Object.keys(S.ACTION_CYCLES).forEach((id) => {
+            const opt = document.createElement('option');
+            opt.value = id;
+            opt.textContent = id === 'none' ? 'None (Idle Breath Only)' : id.replace(/_/g, ' ').toUpperCase();
+            UI.selCycle.appendChild(opt);
+          });
+        }
+        if (!UI.selLight.options.length && S.LIGHTING_PRESETS) {
+          Object.keys(S.LIGHTING_PRESETS).forEach((id) => {
+            const opt = document.createElement('option');
+            opt.value = id;
+            opt.textContent = S.LIGHTING_PRESETS[id].name || id;
+            UI.selLight.appendChild(opt);
+          });
+          UI.selLight.value = 'studio_neutral';
+        }
+        if (!UI.selVfx.options.length && S.VFX_PRESETS) {
+          Object.keys(S.VFX_PRESETS).forEach((id) => {
+            const opt = document.createElement('option');
+            opt.value = id;
+            opt.textContent = id.replace(/_/g, ' ').toUpperCase();
+            UI.selVfx.appendChild(opt);
+          });
+          UI.selVfx.value = 'studio_subtle';
+        }
+      }
+
+      function spawnCharacter(charId) {
+        const S = window.UNTOLD_STUDIO;
+        if (!state.engine || !S.characters[charId]) return;
+
+        state.engine.clearActors();
+        const actor = S.createActor(charId, state.engine, {
+          position: [0, 0, 0],
+          facing: state.facing,
+          pose: UI.selPose.value || 'standing_heroic',
+          expression: UI.selExpr.value || null,
+          cycle: UI.selCycle.value || 'none',
+          view: UI.selView.value || 'hero',
+          billboardMode: 'full_y',
+          showDebugBones: state.bonesOn
+        });
+
+        state.actor = state.engine.addActor('lab_hero', actor);
+
+        // Update Character Forms dropdown
+        const forms = S.characters[charId].forms || ['default'];
+        UI.selForm.innerHTML = '';
+        forms.forEach((f) => {
+          const opt = document.createElement('option');
+          opt.value = f;
+          opt.textContent = f.replace(/_/g, ' ').toUpperCase();
+          UI.selForm.appendChild(opt);
+        });
+        UI.selForm.value = actor.state.form;
+
+        UI.badge.textContent = `✅ Inspecting: ${S.characters[charId].name}`;
+        S.log(`🎭 Spawned in Lab: ${S.characters[charId].name} (${charId})`, 'success');
+      }
+
+      function tryBootLab() {
+        updateStatusPills();
+        if (state.booted || !isCoreReady()) return;
+
+        const S = window.UNTOLD_STUDIO;
+        state.booted = true;
+
+        // Wire live Studio Telemetry into on-screen box
+        UI.logBox.innerHTML = '';
+        (S._logs || []).forEach((e) => pushLog(e.message, e.level));
+        S.on('telemetry', (e) => pushLog(e.message, e.level));
+        S.on('registry:updated', updateStatusPills);
+
+        // 1. Initialize Master 3D Cinema Engine
+        state.engine = new S.Engine3D({
+          canvas: UI.canvas,
+          aspectMode: '16:9',
+          previewQuality: '720p',
+          lighting: 'studio_neutral'
+        });
+
+        // 2. Initialize Cinema Camera Rig in Interactive Tablet Touch Orbit Mode
+        state.camRig = new S.CameraRig(state.engine);
+        state.camRig.setMode('orbit_lab');
+        state.camRig.setLabView({ azimuthDeg: 0, elevationDeg: 8, distance: 7.4, target: [0, 1.85, 0], instant: true });
+        state.camRig.bindTouchOrbit(UI.canvas);
+
+        // 3. Initialize 3D Z-Space VFX
+        state.vfx = new S.VFX3D(state.engine);
+        state.vfx.setPreset('studio_subtle');
+
+        // 4. Register Built-In 3D Pedestal World & Activate
+        registerLabPedestalWorld(S);
+        state.engine.setWorld('lab_pedestal');
+
+        // 5. Populate Dropdowns & Spawn Calibration Hero
+        populateDropdowns('lab_pedestal', 'proto_mahabali');
+        spawnCharacter(UI.selChar.value);
+        updateStatusPills();
+
+        // 6. Per-Frame Lab Loop Hook (Auto-Talk Demo + Auto-Orbit + FPS readout)
+        state.engine.addFrameHook((t, dt) => {
+          if (state.actor) {
+            if (state.autoTalk) {
+              const speech = Math.max(0, Math.sin(t * 7.2) * 0.55 + Math.sin(t * 15.8) * 0.3 + 0.2);
+              state.actor.setSpeechVolume(speech);
+            } else {
+              state.actor.setSpeechVolume(parseFloat(UI.rngLip.value) || 0);
+            }
+          }
+          if (state.autoOrbit && state.camRig) {
+            state.camRig.lab.azimuthDeg = Math.sin(t * 0.45) * 38;
+          }
+        });
+
+        state.engine.onTickUnsub = S.on('engine:tick', ({ fps }) => {
+          UI.pillFps.textContent = `FPS: ${fps}`;
+        });
+
+        // Start Live 60fps Inspection!
+        state.engine.play();
+        S.log('🚀 3D ASSET & RIG LAB READY! Drag to orbit or tap 📂 Load to inspect new Worlds/Characters!', 'success');
+      }
+
+      // ----------------------------------------------------------------------
+      // DUAL-MODE LOADER: Acode Auto-Load + MT Manager Multi-File Picker!
+      // ----------------------------------------------------------------------
+      function loadScriptSequential(urls, idx = 0) {
+        if (idx >= urls.length) {
+          tryBootLab();
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = urls[idx];
+        s.onload = () => loadScriptSequential(urls, idx + 1);
+        s.onerror = () => {
+          pushLog(
+            `⚠️ Auto-load blocked (content:// or missing file: ${urls[idx]}). Tap "📂 Load Core / World / Character (.js)" & select core/*.js!`,
+            'warn'
+          );
+          UI.badge.textContent = '📂 Tap Load Modules (.js) below!';
+        };
+        document.body.appendChild(s);
+      }
+
+      // Dependency priority sort so user can "Select All" in ANY order in MT Manager!
+      function getFilePriority(filename) {
+        const f = filename.toLowerCase();
+        if (f.includes('engine_3d')) return 1;
+        if (f.includes('camera_rig')) return 2;
+        if (f.includes('rig_skeleton')) return 3;
+        if (f.includes('poses_library')) return 4;
+        if (f.includes('sacred_art')) return 5;
+        if (f.includes('actor_3d')) return 6;
+        if (f.includes('vfx_3d')) return 7;
+        if (f.includes('world_') || f.includes('set_')) return 20;
+        if (f.includes('char_')) return 30;
+        return 50;
+      }
+
+      UI.fileInput.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+
+        files.sort((a, b) => getFilePriority(a.name) - getFilePriority(b.name));
+
+        const prevWorlds = new Set(Object.keys(window.UNTOLD_STUDIO?.worlds || {}));
+        const prevChars = new Set(Object.keys(window.UNTOLD_STUDIO?.characters || {}));
+
+        for (const file of files) {
+          try {
+            const code = await file.text();
+            (0, eval)(code);
+            pushLog(`✅ Executed: ${file.name}`, 'success');
+          } catch (err) {
+            pushLog(`❌ Error in ${file.name}: ${err.message}`, 'error');
+            console.error(err);
+          }
+        }
+
+        UI.fileInput.value = '';
+        tryBootLab();
+
+        // Auto-detect & inspect newly loaded World or Character immediately!
+        if (state.booted && window.UNTOLD_STUDIO) {
+          const S = window.UNTOLD_STUDIO;
+          const newWorld = Object.keys(S.worlds).find((id) => !prevWorlds.has(id));
+          const newChar = Object.keys(S.characters).find((id) => !prevChars.has(id));
+
+          populateDropdowns(newWorld, newChar);
+          if (newWorld) {
+            state.engine.setWorld(newWorld);
+            UI.selLight.value = state.engine.envState.presetName;
+          }
+          if (newChar) {
+            spawnCharacter(newChar);
+          }
+          updateStatusPills();
+        }
+      });
+
+      document.getElementById('btnLoadFiles').addEventListener('click', () => UI.fileInput.click());
+      document.getElementById('btnRetryAuto').addEventListener('click', () => {
+        pushLog('🔄 Attempting Acode auto-load of core/*.js...');
+        loadScriptSequential(CORE_FILES, 0);
+      });
+
+      // ----------------------------------------------------------------------
+      // INTERACTIVE UI EVENT BINDINGS
+      // ----------------------------------------------------------------------
+      document.getElementById('btnPlayPause').addEventListener('click', (e) => {
+        if (!state.engine) return;
+        if (state.engine.isPlaying) {
+          state.engine.pause();
+          e.currentTarget.textContent = '▶ Play';
+        } else {
+          state.engine.play();
+          e.currentTarget.textContent = '⏸ Pause';
+        }
+      });
+
+      function switchAspect(mode) {
+        if (!state.engine) return;
+        state.engine.setFormat(mode, '720p', false);
+        UI.viewport.classList.toggle('ratio-16-9', mode === '16:9');
+        UI.viewport.classList.toggle('ratio-9-16', mode === '9:16');
+        document.getElementById('btnFormat169').classList.toggle('active', mode === '16:9');
+        document.getElementById('btnFormat916').classList.toggle('active', mode === '9:16');
+      }
+
+      document.getElementById('btnFormat169').addEventListener('click', () => switchAspect('16:9'));
+      document.getElementById('btnFormat916').addEventListener('click', () => switchAspect('9:16'));
+
+      document.getElementById('btnFlip').addEventListener('click', (e) => {
+        state.facing *= -1;
+        e.currentTarget.textContent = state.facing > 0 ? '🔄 Flip: Right ➔' : '🔄 Flip: ⬅ Left';
+        e.currentTarget.classList.toggle('active', state.facing < 0);
+        if (state.actor) state.actor.setFacing(state.facing);
+      });
+
+      document.getElementById('btnGuides').addEventListener('click', (e) => {
+        if (!state.engine) return;
+        state.engine.flags.showGuides = !state.engine.flags.showGuides;
+        e.currentTarget.classList.toggle('active', state.engine.flags.showGuides);
+      });
+
+      document.getElementById('btnBones').addEventListener('click', (e) => {
+        state.bonesOn = !state.bonesOn;
+        e.currentTarget.classList.toggle('active', state.bonesOn);
+        if (state.actor) state.actor.setDebugBones(state.bonesOn);
+      });
+
+      document.getElementById('btnBloom').addEventListener('click', (e) => {
+        if (!state.engine) return;
+        state.engine.flags.bloomEnabled = !state.engine.flags.bloomEnabled;
+        e.currentTarget.textContent = state.engine.flags.bloomEnabled ? '✨ Bloom ON' : '✨ Bloom OFF';
+        e.currentTarget.classList.toggle('active', state.engine.flags.bloomEnabled);
+      });
+
+      document.getElementById('btnBars239').addEventListener('click', (e) => {
+        if (!state.engine) return;
+        state.engine.flags.letterbox239 = !state.engine.flags.letterbox239;
+        e.currentTarget.classList.toggle('active', state.engine.flags.letterbox239);
+      });
+
+      document.getElementById('btnFullscreen').addEventListener('click', () => {
+        if (!document.fullscreenElement) UI.viewport.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.();
+      });
+
+      document.getElementById('btnSnap4k').addEventListener('click', async () => {
+        if (!state.engine) return;
+        const blob = await state.engine.capturePNG({ cleanThumbnailMode: true, quality: '4k' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `untold_verse_${UI.selChar.value || 'asset'}_4k.png`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      });
+
+      // Camera Quick Framing Buttons
+      document.querySelectorAll('[data-cam]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!state.camRig) return;
+          state.autoOrbit = false;
+          document.getElementById('btnAutoOrbit').classList.remove('active');
+          const mode = btn.getAttribute('data-cam');
+          if (mode === 'full')  state.camRig.setLabView({ azimuthDeg: 0, elevationDeg: 8, distance: 7.4, target: [0, 1.85, 0] });
+          if (mode === 'face')  state.camRig.setLabView({ azimuthDeg: 6, elevationDeg: 4, distance: 2.1, target: [0, 2.82, 0] });
+          if (mode === 'crown') state.camRig.setLabView({ azimuthDeg: -10, elevationDeg: 10, distance: 2.6, target: [0, 2.95, 0] });
+          if (mode === 'wide')  state.camRig.setLabView({ azimuthDeg: 16, elevationDeg: 14, distance: 14.5, target: [0, 2.1, 0] });
+          if (mode === 'low')   state.camRig.setLabView({ azimuthDeg: -12, elevationDeg: -6, distance: 6.2, target: [0, 2.25, 0] });
+        });
+      });
+
+      document.getElementById('btnAutoOrbit').addEventListener('click', (e) => {
+        state.autoOrbit = !state.autoOrbit;
+        e.currentTarget.classList.toggle('active', state.autoOrbit);
+      });
+
+      // Character Controls
+      UI.selChar.addEventListener('change', () => spawnCharacter(UI.selChar.value));
+      UI.selForm.addEventListener('change', () => state.actor?.setForm(UI.selForm.value));
+      UI.selPose.addEventListener('change', () => state.actor?.setPose(UI.selPose.value, true));
+      UI.selExpr.addEventListener('change', () => state.actor?.setExpression(UI.selExpr.value || null));
+      UI.selCycle.addEventListener('change', () => state.actor?.setCycle(UI.selCycle.value, 1.0));
+      UI.selView.addEventListener('change', () => state.actor?.setView(UI.selView.value));
+
+      UI.rngLip.addEventListener('input', () => {
+        state.autoTalk = false;
+        document.getElementById('btnAutoTalk').classList.remove('active');
+        UI.valLip.textContent = `${Math.round(parseFloat(UI.rngLip.value) * 100)}%`;
+      });
+
+      document.getElementById('btnAutoTalk').addEventListener('click', (e) => {
+        state.autoTalk = !state.autoTalk;
+        e.currentTarget.classList.toggle('active', state.autoTalk);
+      });
+
+      // World, Lighting, Bloom & Wind Controls
+      UI.selWorld.addEventListener('change', () => {
+        if (!state.engine) return;
+        state.engine.setWorld(UI.selWorld.value);
+        UI.selLight.value = state.engine.envState.presetName;
+      });
+
+      UI.selLight.addEventListener('change', () => {
+        if (!state.engine) return;
+        state.engine.applyLightingPreset(UI.selLight.value);
+        if (state.engine.bloomPass) {
+          UI.rngBloom.value = state.engine.bloomPass.strength.toFixed(2);
+          UI.valBloom.textContent = UI.rngBloom.value;
+        }
+        UI.rngWindStr.value = state.engine.envState.wind.strength.toFixed(2);
+        UI.valWindStr.textContent = UI.rngWindStr.value;
+        UI.rngWindDir.value = state.engine.envState.wind.directionX.toFixed(1);
+        UI.valWindDir.textContent = (state.engine.envState.wind.directionX >= 0 ? '+' : '') + UI.rngWindDir.value;
+      });
+
+      UI.selVfx.addEventListener('change', () => state.vfx?.setPreset(UI.selVfx.value));
+
+      UI.rngBloom.addEventListener('input', () => {
+        const v = parseFloat(UI.rngBloom.value);
+        UI.valBloom.textContent = v.toFixed(2);
+        if (state.engine?.bloomPass) state.engine.bloomPass.strength = v;
+      });
+
+      function updateWindUI() {
+        const str = parseFloat(UI.rngWindStr.value);
+        const dir = parseFloat(UI.rngWindDir.value);
+        UI.valWindStr.textContent = str.toFixed(2);
+        UI.valWindDir.textContent = (dir >= 0 ? '+' : '') + dir.toFixed(1);
+        state.engine?.setWind(str, dir, 0.25);
+      }
+
+      UI.rngWindStr.addEventListener('input', updateWindUI);
+      UI.rngWindDir.addEventListener('input', updateWindUI);
+
+      // Boot sequence once Three.js r187 CDN is loaded
+      function onThreeReady() {
+        updateStatusPills();
+        pushLog(`✅ Three.js r${window.THREE_KIT.THREE.REVISION} + PostProcessing loaded from CDN!`, 'success');
+        if (location.protocol === 'http:' || location.protocol === 'https:') {
+          pushLog('🌐 HTTP Server detected (Acode) — Auto-loading 7 core modules...');
+          loadScriptSequential(CORE_FILES, 0);
+        } else {
+          pushLog('📱 Direct File/content:// detected (MT Manager) — Tap "📂 Load Core / World / Character (.js)" and select all 7 core/*.js files!', 'warn');
+          UI.badge.textContent = '📂 Tap Load Core Modules (.js) below!';
+        }
+      }
+
+      if (window.THREE_KIT) onThreeReady();
+      else window.addEventListener('threekit:ready', onThreeReady, { once: true });
+    })();
+  </script>
+</body>
+</html>
