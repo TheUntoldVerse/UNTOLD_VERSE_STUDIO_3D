@@ -1,10 +1,10 @@
 /**
  * ============================================================================
- * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.6 Permanent Core Lock)
+ * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.6.1 Permanent Core Lock)
  * FILE #5: core/sacred_art.js
  * ----------------------------------------------------------------------------
  * Master Painted Cinema Art Engine (0.00% Visible Joints, 4-View Sculpted Art):
- *  v6.6 Permanent Core Fixes:
+ *  v6.6.1 Permanent Core Fixes:
  *   1. NEAR-ARM RESTORED: Fixed `nctx.arc` in `drawSeamlessNearArmComposite` &
  *      isolated `destination-out` feather strictly to outline buffer -> 100%
  *      solid near arm + closed Gada-gripping fist with 0.00% shoulder seam!
@@ -15,6 +15,10 @@
  *      down to `chest.y + 42` (below necklace pendant), while soft anatomical
  *      costal rib-arch, linea-alba & abdominal planes sit in the true waist zone
  *      (`chest.y + 54..106`) above the Kamarbandh!
+ *   4. HORIZONTAL THIGH DHOTI FIX: Added full 2D `(nx, ny)` bone-perpendicular
+ *      offsets at hip root, mid-thigh control points & silk fold lines in
+ *      `drawDrapedThighWrap` -> 100% full-thigh dhoti coverage in Kneeling,
+ *      Seated & Flying poses with zero triangle cut!
  * ============================================================================
  */
 (function (global) {
@@ -679,7 +683,6 @@
           ctx.fill();
 
           // 2. Realistic Anatomical Abdominals in True Waist Zone (`y = +54 .. +106`, BELOW chest!)
-          // Soft costal ribcage arch framing upper abs
           ctx.strokeStyle = pal.skinDeep;
           ctx.globalAlpha = 0.16;
           ctx.lineWidth = 2.4 * sc;
@@ -689,7 +692,6 @@
           ctx.quadraticCurveTo(18 * sc, 48 * sc, 26 * sc, 78 * sc);
           ctx.stroke();
 
-          // Central vertical Linea Alba groove (from sternum +14 down to navel +106)
           ctx.globalAlpha = 0.18;
           ctx.lineWidth = 2.0 * sc;
           ctx.beginPath();
@@ -697,13 +699,11 @@
           ctx.lineTo(0, 104 * sc);
           ctx.stroke();
 
-          // Soft sculpted abdominal muscle volume planes (warm highlight + subtle lower crease, NOT dark bricks!)
           for (var ai = 0; ai < 3; ai++) {
             var ay = (53 + ai * 17) * sc;
             var aw = (14.5 - ai * 1.2) * sc;
             var ah = 12 * sc;
 
-            // Subtle sunlit volume highlight on each ab plane
             ctx.fillStyle = pal.skinLight;
             ctx.globalAlpha = 0.13;
             ctx.beginPath();
@@ -711,7 +711,6 @@
             ctx.roundRect(2.5 * sc, ay, aw, ah * 0.75, 4 * sc);
             ctx.fill();
 
-            // Delicate horizontal tendinous crease below each pair
             ctx.strokeStyle = pal.skinDeep;
             ctx.globalAlpha = 0.15;
             ctx.lineWidth = 1.6 * sc;
@@ -723,7 +722,6 @@
             ctx.stroke();
           }
 
-          // Subtle anatomical navel (Nabhi) at `y = +110` just above Kamarbandh
           ctx.fillStyle = pal.skinDeep;
           ctx.globalAlpha = 0.22;
           ctx.beginPath();
@@ -1463,7 +1461,7 @@
   }
 
   // ==========================================================================
-  // 7. NESTED WAIST HIERARCHY SILK DHOTI (ZERO HIP SKIN PEEKING OUT!)
+  // 7. NESTED WAIST HIERARCHY SILK DHOTI (VERTICAL + HORIZONTAL THIGH SAFE!)
   // ==========================================================================
   function drawTailoredDhoti(ctx, rig, palInput, opts) {
     var pal = resolvePalette(palInput);
@@ -1542,37 +1540,55 @@
       var ey = leg.rootY + dy * endFrac;
       var ux = dx / len;
       var uy = dy / len;
+      // Full 2D bone-perpendicular normal `(nx, ny)` — works at 0° vertical AND 90° horizontal!
       var nx = -uy;
       var ny = ux;
+      var horizFactor = Math.abs(ux);
 
-      var topY = pe.y - 5;
-      var rawTopLeftX = leg.rootX - nx * (p.thighW * 1.12);
-      var rawTopRightX = leg.rootX + nx * (p.thighW * 1.12);
-      var topLeftX = M.clamp(rawTopLeftX, pe.x - waistHalf, pe.x + waistHalf);
-      var topRightX = M.clamp(rawTopRightX, pe.x - waistHalf, pe.x + waistHalf);
-
+      var wTop = p.thighW * 1.18;
       var wMid = p.thighW * 1.28;
       var wBot = p.kneeW * 1.38;
 
+      // Hip root points: clamped within `[-waistHalf, +waistHalf]` horizontally AND
+      // offset by `-ny * wTop` / `+ny * wTop` vertically so horizontal thighs stay full-width!
+      var rootAnchorX = M.lerp(leg.rootX, pe.x, 0.16);
+      var rootAnchorY = M.lerp(leg.rootY, pe.y + 12, 1 - horizFactor * 0.75);
+
+      var topLeftX = M.clamp(rootAnchorX - nx * wTop, pe.x - waistHalf, pe.x + waistHalf);
+      var topLeftY = Math.max(pe.y - 5, rootAnchorY - ny * wTop);
+
+      var topRightX = M.clamp(rootAnchorX + nx * wTop, pe.x - waistHalf, pe.x + waistHalf);
+      var topRightY = Math.max(pe.y - 5, rootAnchorY + ny * wTop + horizFactor * 4);
+
+      var mx = (leg.rootX + ex) * 0.5;
+      var my = (leg.rootY + ey) * 0.5;
+      var gravMid = horizFactor * 6.0;
+      var gravKnee = horizFactor * 4.0;
+
+      var k1x = ex - nx * wBot;
+      var k1y = ey - ny * wBot - (1 - horizFactor) * 4;
+      var k2x = ex + nx * wBot;
+      var k2y = ey + ny * wBot - (1 - horizFactor) * 4 + gravKnee;
+
       ctx.beginPath();
-      ctx.moveTo(topLeftX, topY);
+      ctx.moveTo(topLeftX, topLeftY);
       ctx.quadraticCurveTo(
-        (leg.rootX + ex) * 0.5 - nx * wMid,
-        (leg.rootY + ey) * 0.5,
-        ex - nx * wBot,
-        ey - ny * wBot - 4
+        mx - nx * wMid,
+        my - ny * wMid + gravMid * 0.25,
+        k1x,
+        k1y
       );
       ctx.quadraticCurveTo(
         ex + ux * 18,
-        ey + uy * 18,
-        ex + nx * wBot,
-        ey + ny * wBot - 4
+        ey + uy * 18 + gravKnee * 0.5,
+        k2x,
+        k2y
       );
       ctx.quadraticCurveTo(
-        (leg.rootX + ex) * 0.5 + nx * wMid,
-        (leg.rootY + ey) * 0.5,
+        mx + nx * wMid,
+        my + ny * wMid + gravMid,
         topRightX,
-        topY
+        topRightY
       );
       ctx.closePath();
 
@@ -1582,17 +1598,19 @@
       ctx.lineWidth = isFront ? 1.4 : 1.2;
       ctx.stroke();
 
+      // Silk drape fold creases oriented perpendicular `(nx, ny)` along the thigh bone
       ctx.save();
       ctx.clip();
       for (var fi = 1; fi <= 3; fi++) {
         var fU = fi / 4;
-        var foldY = M.lerp(leg.rootY + 14, ey - 14, fU);
+        var fx = M.lerp(leg.rootX, ex, fU);
+        var fy = M.lerp(leg.rootY, ey, fU);
         ctx.strokeStyle = fi % 2 === 0 ? cHigh : cShad;
         ctx.globalAlpha = fi % 2 === 0 ? 0.22 : 0.30;
         ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.moveTo(leg.rootX - nx * wMid, foldY - 10);
-        ctx.quadraticCurveTo(leg.rootX + ux * 10, foldY + 12, leg.rootX + nx * wMid, foldY - 6);
+        ctx.moveTo(fx - nx * wMid - ux * 6, fy - ny * wMid - uy * 6);
+        ctx.quadraticCurveTo(fx + ux * 12, fy + uy * 12 + 6, fx + nx * wMid - ux * 4, fy + ny * wMid - uy * 4);
         ctx.stroke();
       }
       ctx.restore();
@@ -1600,15 +1618,15 @@
       ctx.strokeStyle = borderCol;
       ctx.lineWidth = 6.0;
       ctx.beginPath();
-      ctx.moveTo(ex - nx * wBot * 0.96, ey - ny * wBot * 0.96 - 4);
-      ctx.quadraticCurveTo(ex + ux * 16, ey + uy * 16, ex + nx * wBot * 0.96, ey + ny * wBot * 0.96 - 4);
+      ctx.moveTo(ex - nx * wBot * 0.96, k1y);
+      ctx.quadraticCurveTo(ex + ux * 16, ey + uy * 16 + gravKnee * 0.5, ex + nx * wBot * 0.96, k2y);
       ctx.stroke();
 
       ctx.strokeStyle = zariCol;
       ctx.lineWidth = 2.0;
       ctx.beginPath();
-      ctx.moveTo(ex - nx * wBot * 0.94, ey - ny * wBot * 0.94 - 7);
-      ctx.quadraticCurveTo(ex + ux * 13, ey + uy * 13 - 3, ex + nx * wBot * 0.94, ey + ny * wBot * 0.94 - 7);
+      ctx.moveTo(ex - nx * wBot * 0.94 - ux * 3, k1y - uy * 3);
+      ctx.quadraticCurveTo(ex + ux * 13, ey + uy * 13 - 3 * uy + gravKnee * 0.5, ex + nx * wBot * 0.94 - ux * 3, k2y - uy * 3);
       ctx.stroke();
     }
 
@@ -2540,5 +2558,5 @@
   };
 
   STUDIO.SacredArt = SacredArtAPI;
-  STUDIO.registerModule('sacred_art', SacredArtAPI, { version: '6.6.0', phase: 1 });
+  STUDIO.registerModule('sacred_art', SacredArtAPI, { version: '6.6.1', phase: 1 });
 })(window);
