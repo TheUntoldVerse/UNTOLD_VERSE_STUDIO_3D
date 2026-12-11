@@ -1,22 +1,23 @@
 /**
  * ============================================================================
- * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.3)
+ * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.4 Cinema Pro)
  * FILE #3: core/rig_skeleton.js
  * ----------------------------------------------------------------------------
  * Clean Hybrid Anatomical Rigging & Deterministic Secondary Physics Engine:
- *  1. 7 Specialized Mythological Proportion Profiles (Heroic V-Taper Male
- *     Vanara & Human/Deity, Graceful Female, Massive Bear-King, Tall Wind
- *     Deity, Bal Child, Newborn) — Balanced athletic waist, muscular neck,
- *     exact `hipSocketDrop` & natural human `shoulderDrop`!
- *  2. Hybrid Limb Solver: Direct FK + Analytical 2-Bone IK + Foreshortening
- *  3. Explicit 4-View Anatomical Geometry (`hero`, `front`, `side`, `back`)
- *     [v6.3 SURGICAL FIX: Anatomically tucked Femur Hip Sockets -> ZERO wide
- *     saddlebag hip bulge poking outside pelvis/dhoti during stride!]
- *  4. Real 3D `airLiftY` Pass-Through (ZERO top-edge canvas clipping!)
- *  5. 16-Segment Reference-Grade Open Sweeping Vanara Tail (graceful low U-dip
- *     -> wide open outer arch clear of shoulders -> downward-hanging fur brush!)
- *     + Clean `hasTail: false` guarantee for Human/Deity characters!
- *  6. Smart Flip (`facing: +1|-1`) inverting `localLightX` & `localWindX`!
+ *  1. 8 Specialized Mythological Proportion Profiles:
+ *     `hero_male_muscular`, `hero_male_human`, `graceful_female`, `bear_king`,
+ *     `divine_tall`, `bal_child`, `newborn_infant`, + `winged_garuda`!
+ *  2. v6.4 Anatomical Posture Corrections:
+ *     - Natural S-Curve Ribcage & Rotated Cervical Neck-to-Head Column
+ *       (head stays 100% centered on neck axis even during 38° flight or deep bow!)
+ *     - Side-View `shoulderL` tucked (`0.13`) so far deltoid never bulges past chest
+ *     - `bear_king` (Jambavan) `baseNeckComp` level-gaze compensation
+ *     - Zero knee hyper-extension in default standing stance
+ *  3. v6.4 Pro Enhancements:
+ *     - `blendSolvedRigs(rigA, rigB, alpha)` for butter-smooth action transitions!
+ *     - Articulated 3-Joint Wing Solver (`solveWings`) for Pakshiraj Garuda
+ *     - Flight (`airLiftY`) & Torso-Tilt Reactive Hair, Saree Pallu & Dhoti Physics
+ *     - Exact Rotated Clavicle Landmarks (`clavicleL`, `clavicleR`) & `propSockets`
  * ============================================================================
  */
 (function (global) {
@@ -28,6 +29,7 @@
   }
   var M = STUDIO.MathKit;
 
+  // Canonical master canvas reference (actor_3d maps (0,0) -> (480, 855) on 960x960)
   var CANVAS_METRICS = {
     size: 960,
     originX: 480,
@@ -36,249 +38,274 @@
   };
 
   // ==========================================================================
-  // 1. 7 SPECIALIZED MYTHOLOGICAL PROPORTION PROFILES (v6.2 LOCKED!)
+  // 1. 8 SPECIALIZED MYTHOLOGICAL PROPORTION PROFILES
   // ==========================================================================
   var PROPORTION_PROFILES = {
+    // 7.8-Head Muscular V-Taper Hero (Mahabali Hanuman, Kesari, Kunjar)
     hero_male_muscular: {
       id: 'hero_male_muscular',
-      label: 'Hero Male Muscular Vanara (7.8H)',
-      headR: 40,
+      label: 'Hero Male Muscular (7.8H)',
+      headR: 39,
       headAspectX: 0.84,
-      headAspectY: 1.13,
-      neckLen: 34,
-      neckW: 38,
-      collarDrop: 38,
+      headAspectY: 1.12,
+      neckLen: 38,
+      neckW: 36,
+      collarDrop: 36,
       shoulderDrop: 22,
-      chestLen: 82,
+      chestLen: 80,
       waistLen: 58,
-      pelvisH: 48,
+      pelvisH: 46,
       hipSocketDrop: 24,
       shoulderW: 152,
-      chestW: 138,
+      chestW: 136,
       waistW: 90,
       hipW: 102,
-      upperArmLen: 124,
-      forearmLen: 116,
+      upperArmLen: 126,
+      forearmLen: 118,
       handLen: 46,
       thighLen: 168,
       shinLen: 166,
       ankleH: 26,
       footLen: 66,
-      deltoidR: 27,
-      bicepW: 26,
-      forearmW: 21,
-      wristW: 13.8,
-      thighW: 41,
+      deltoidR: 29,
+      bicepW: 28,
+      forearmW: 22,
+      wristW: 14,
+      thighW: 37,
       kneeW: 24,
-      calfW: 27,
-      ankleW: 14.5,
+      calfW: 26,
+      ankleW: 15,
       baseHunch: 0.0,
+      baseNeckComp: 0.0,
       hasTail: true,
       tailLen: 335,
+      hasWings: false,
+      wingSpan: 0,
       bustFactor: 0.0,
       scale: 1.0
     },
 
+    // 7.8-Head Muscular Human / Devata (No Vanara Tail)
     hero_male_human: {
       id: 'hero_male_human',
-      label: 'Hero Male Deity / Human (No Tail)',
+      label: 'Hero Male Human / Devata (No Tail)',
       headR: 39,
       headAspectX: 0.84,
-      headAspectY: 1.13,
-      neckLen: 36,
+      headAspectY: 1.12,
+      neckLen: 38,
       neckW: 36,
-      collarDrop: 38,
+      collarDrop: 36,
       shoulderDrop: 22,
-      chestLen: 82,
+      chestLen: 80,
       waistLen: 58,
-      pelvisH: 48,
+      pelvisH: 46,
       hipSocketDrop: 24,
-      shoulderW: 146,
-      chestW: 132,
-      waistW: 88,
-      hipW: 100,
-      upperArmLen: 124,
-      forearmLen: 116,
+      shoulderW: 152,
+      chestW: 136,
+      waistW: 90,
+      hipW: 102,
+      upperArmLen: 126,
+      forearmLen: 118,
       handLen: 46,
-      thighLen: 170,
-      shinLen: 168,
+      thighLen: 168,
+      shinLen: 166,
       ankleH: 26,
-      footLen: 65,
-      deltoidR: 25,
-      bicepW: 24,
-      forearmW: 19.5,
-      wristW: 13.2,
-      thighW: 38,
-      kneeW: 23,
-      calfW: 25,
-      ankleW: 14.0,
+      footLen: 66,
+      deltoidR: 29,
+      bicepW: 28,
+      forearmW: 22,
+      wristW: 14,
+      thighW: 37,
+      kneeW: 24,
+      calfW: 26,
+      ankleW: 15,
       baseHunch: 0.0,
+      baseNeckComp: 0.0,
       hasTail: false,
       tailLen: 0,
+      hasWings: false,
+      wingSpan: 0,
       bustFactor: 0.0,
       scale: 1.0
     },
 
+    // 7.6-Head Classical Indian Sculptural Female (Mata Anjana / Apsara Punjikasthala)
     graceful_female: {
       id: 'graceful_female',
       label: 'Graceful Female (7.6H)',
-      headR: 36,
+      headR: 35,
       headAspectX: 0.82,
-      headAspectY: 1.11,
-      neckLen: 36,
-      neckW: 25,
-      collarDrop: 32,
-      shoulderDrop: 18,
+      headAspectY: 1.10,
+      neckLen: 39,
+      neckW: 24,
+      collarDrop: 30,
+      shoulderDrop: 17,
       chestLen: 72,
       waistLen: 56,
       pelvisH: 48,
       hipSocketDrop: 24,
       shoulderW: 100,
       chestW: 92,
-      waistW: 60,
-      hipW: 110,
-      upperArmLen: 110,
-      forearmLen: 104,
+      waistW: 56,
+      hipW: 108,
+      upperArmLen: 112,
+      forearmLen: 106,
       handLen: 40,
       thighLen: 160,
       shinLen: 158,
       ankleH: 24,
       footLen: 54,
-      deltoidR: 16.5,
-      bicepW: 16.5,
-      forearmW: 13.5,
-      wristW: 9.8,
+      deltoidR: 19,
+      bicepW: 18,
+      forearmW: 14,
+      wristW: 10,
       thighW: 32,
-      kneeW: 18.5,
-      calfW: 20.5,
-      ankleW: 11.8,
+      kneeW: 19,
+      calfW: 21,
+      ankleW: 12,
       baseHunch: 0.0,
+      baseNeckComp: 0.0,
       hasTail: false,
-      tailLen: 255,
+      tailLen: 215,
+      hasWings: false,
+      wingSpan: 0,
       bustFactor: 1.0,
       scale: 0.95
     },
 
+    // Massive Broad-Shouldered Elder Bear King (Riksharaj Jambavan)
     bear_king: {
       id: 'bear_king',
       label: 'Massive Bear King',
       headR: 48,
       headAspectX: 0.94,
       headAspectY: 1.05,
-      neckLen: 24,
-      neckW: 58,
+      neckLen: 26,
+      neckW: 56,
       collarDrop: 44,
-      shoulderDrop: 18,
+      shoulderDrop: 28,
       chestLen: 94,
       waistLen: 62,
       pelvisH: 56,
       hipSocketDrop: 28,
       shoulderW: 178,
       chestW: 170,
-      waistW: 140,
-      hipW: 144,
-      upperArmLen: 134,
-      forearmLen: 124,
+      waistW: 138,
+      hipW: 142,
+      upperArmLen: 136,
+      forearmLen: 126,
       handLen: 54,
       thighLen: 146,
       shinLen: 138,
       ankleH: 30,
       footLen: 78,
-      deltoidR: 35,
-      bicepW: 37,
-      forearmW: 32,
-      wristW: 21,
+      deltoidR: 42,
+      bicepW: 41,
+      forearmW: 34,
+      wristW: 22,
       thighW: 48,
       kneeW: 34,
       calfW: 36,
-      ankleW: 22,
+      ankleW: 23,
       baseHunch: 0.14,
+      baseNeckComp: -0.09, // Keeps Elder Jambavan's wise gaze level despite hunched bear back!
       hasTail: false,
       tailLen: 0,
+      hasWings: false,
+      wingSpan: 0,
       bustFactor: 0.0,
       scale: 1.04
     },
 
+    // 8.2-Head Tall Radiant Celestial Wind Deity (Pavandev / Vayudev)
     divine_tall: {
       id: 'divine_tall',
       label: 'Divine Tall Celestial (8.2H)',
-      headR: 39,
+      headR: 38,
       headAspectX: 0.83,
       headAspectY: 1.13,
-      neckLen: 40,
-      neckW: 33,
+      neckLen: 44,
+      neckW: 31,
       collarDrop: 36,
       shoulderDrop: 21,
       chestLen: 84,
       waistLen: 64,
       pelvisH: 48,
       hipSocketDrop: 25,
-      shoulderW: 142,
-      chestW: 128,
-      waistW: 82,
-      hipW: 98,
-      upperArmLen: 130,
-      forearmLen: 122,
+      shoulderW: 134,
+      chestW: 122,
+      waistW: 72,
+      hipW: 92,
+      upperArmLen: 132,
+      forearmLen: 124,
       handLen: 46,
       thighLen: 178,
       shinLen: 176,
       ankleH: 26,
       footLen: 64,
-      deltoidR: 23,
-      bicepW: 23,
-      forearmW: 18.5,
-      wristW: 12.8,
-      thighW: 35,
+      deltoidR: 26,
+      bicepW: 24,
+      forearmW: 19,
+      wristW: 13,
+      thighW: 34,
       kneeW: 22,
-      calfW: 24.5,
-      ankleW: 13.8,
+      calfW: 24,
+      ankleW: 14,
       baseHunch: 0.0,
+      baseNeckComp: 0.0,
       hasTail: false,
       tailLen: 0,
+      hasWings: false,
+      wingSpan: 0,
       bustFactor: 0.0,
       scale: 1.03
     },
 
+    // 5.2-Head Agile Heroic Child (Bal Hanuman — Episode 1 Climax & Episode 2!)
     bal_child: {
       id: 'bal_child',
       label: 'Bal Child (5.2H)',
       headR: 41,
       headAspectX: 0.90,
       headAspectY: 1.04,
-      neckLen: 22,
-      neckW: 25,
+      neckLen: 24,
+      neckW: 24,
       collarDrop: 24,
-      shoulderDrop: 13,
+      shoulderDrop: 14,
       chestLen: 54,
       waistLen: 40,
       pelvisH: 34,
       hipSocketDrop: 17,
       shoulderW: 86,
       chestW: 80,
-      waistW: 66,
-      hipW: 74,
-      upperArmLen: 73,
-      forearmLen: 67,
+      waistW: 64,
+      hipW: 72,
+      upperArmLen: 74,
+      forearmLen: 68,
       handLen: 30,
       thighLen: 96,
       shinLen: 92,
       ankleH: 19,
       footLen: 44,
-      deltoidR: 15.5,
-      bicepW: 16.5,
-      forearmW: 14,
-      wristW: 10.5,
+      deltoidR: 18,
+      bicepW: 18,
+      forearmW: 15,
+      wristW: 11,
       thighW: 25,
       kneeW: 17,
       calfW: 18,
-      ankleW: 11.5,
+      ankleW: 12,
       baseHunch: 0.0,
+      baseNeckComp: 0.0,
       hasTail: true,
       tailLen: 205,
+      hasWings: false,
+      wingSpan: 0,
       bustFactor: 0.0,
       scale: 0.92
     },
 
+    // 3.8-Head Radiant Newborn Infant (Golden-Paddy Cave Birth)
     newborn_infant: {
       id: 'newborn_infant',
       label: 'Newborn Divine Infant (3.8H)',
@@ -288,13 +315,13 @@
       neckLen: 14,
       neckW: 22,
       collarDrop: 16,
-      shoulderDrop: 9,
+      shoulderDrop: 10,
       chestLen: 38,
       waistLen: 28,
       pelvisH: 26,
       hipSocketDrop: 12,
-      shoulderW: 56,
-      chestW: 54,
+      shoulderW: 58,
+      chestW: 56,
       waistW: 50,
       hipW: 54,
       upperArmLen: 44,
@@ -304,41 +331,89 @@
       shinLen: 48,
       ankleH: 14,
       footLen: 28,
-      deltoidR: 11,
-      bicepW: 12.5,
-      forearmW: 11,
-      wristW: 8.5,
-      thighW: 17,
-      kneeW: 12.5,
-      calfW: 13.5,
-      ankleW: 9.5,
+      deltoidR: 14,
+      bicepW: 14,
+      forearmW: 12,
+      wristW: 9,
+      thighW: 18,
+      kneeW: 13,
+      calfW: 14,
+      ankleW: 10,
       baseHunch: 0.0,
+      baseNeckComp: 0.0,
       hasTail: true,
       tailLen: 118,
+      hasWings: false,
+      wingSpan: 0,
       bustFactor: 0.0,
       scale: 0.85
+    },
+
+    // 7.8-Head Winged Pakshiraj Garuda (Episode 1 Part 2 Cameo & Future Episodes!)
+    winged_garuda: {
+      id: 'winged_garuda',
+      label: 'Winged Pakshiraj Garuda',
+      headR: 38,
+      headAspectX: 0.86,
+      headAspectY: 1.10,
+      neckLen: 40,
+      neckW: 34,
+      collarDrop: 36,
+      shoulderDrop: 21,
+      chestLen: 82,
+      waistLen: 58,
+      pelvisH: 46,
+      hipSocketDrop: 24,
+      shoulderW: 150,
+      chestW: 138,
+      waistW: 84,
+      hipW: 98,
+      upperArmLen: 126,
+      forearmLen: 118,
+      handLen: 46,
+      thighLen: 166,
+      shinLen: 164,
+      ankleH: 28,
+      footLen: 68,
+      deltoidR: 28,
+      bicepW: 27,
+      forearmW: 21,
+      wristW: 14,
+      thighW: 36,
+      kneeW: 23,
+      calfW: 25,
+      ankleW: 15,
+      baseHunch: 0.0,
+      baseNeckComp: 0.0,
+      hasTail: false,
+      tailLen: 0,
+      hasWings: true,
+      wingSpan: 285,
+      bustFactor: 0.0,
+      scale: 1.02
     }
   };
 
   // ==========================================================================
-  // 2. EXPLICIT 4-VIEW ANATOMICAL PROJECTION GEOMETRY (v6.3 HIP SOCKET FIX!)
+  // 2. EXPLICIT 4-VIEW ANATOMICAL PROJECTION GEOMETRY (v6.4 POSTURE REFINED!)
   // ==========================================================================
   var VIEW_GEOMETRY = {
     hero: {
       id: 'hero',
       label: 'Hero 3/4',
-      shoulderSpanScale: 0.88,
-      chestWidthScale: 0.90,
-      waistWidthScale: 0.90,
+      shoulderSpanScale: 0.86,
+      chestWidthScale: 0.88,
+      waistWidthScale: 0.88,
       hipSpanScale: 0.88,
-      shoulderLRelX: 0.44,
-      shoulderRRelX: -0.50,
+      shoulderLRelX: 0.45,
+      shoulderRRelX: -0.53,
       shoulderLRelY: -1,
       shoulderRRelY: 2,
-      hipLRelX: 0.24,          // v6.3 Surgical Fix (was 0.42)
-      hipRRelX: -0.26,         // v6.3 Surgical Fix (was -0.46)
-      headOffsetX: 5,
-      chestForwardBias: 7,
+      hipLRelX: 0.24,
+      hipRRelX: -0.26,
+      spinePoiseX: 2.5,       // Natural S-curve ribcage poise
+      headOffsetX: 3.5,       // Rotated cleanly along neckAngle!
+      chestForwardBias: 6,
       defaultArmLFront: false,
       defaultArmRFront: true,
       defaultLegLFront: false,
@@ -349,16 +424,17 @@
     front: {
       id: 'front',
       label: 'Front',
-      shoulderSpanScale: 1.02,
-      chestWidthScale: 1.02,
-      waistWidthScale: 1.00,
+      shoulderSpanScale: 1.04,
+      chestWidthScale: 1.04,
+      waistWidthScale: 1.02,
       hipSpanScale: 1.02,
-      shoulderLRelX: 0.50,
-      shoulderRRelX: -0.50,
+      shoulderLRelX: 0.51,
+      shoulderRRelX: -0.51,
       shoulderLRelY: 0,
       shoulderRRelY: 0,
-      hipLRelX: 0.28,          // v6.3 Surgical Fix (was 0.46)
-      hipRRelX: -0.28,         // v6.3 Surgical Fix (was -0.46)
+      hipLRelX: 0.28,
+      hipRRelX: -0.28,
+      spinePoiseX: 0,
       headOffsetX: 0,
       chestForwardBias: 0,
       defaultArmLFront: false,
@@ -375,13 +451,14 @@
       chestWidthScale: 0.54,
       waistWidthScale: 0.56,
       hipSpanScale: 0.52,
-      shoulderLRelX: 0.22,
-      shoulderRRelX: -0.06,
-      shoulderLRelY: -2,
+      shoulderLRelX: 0.13,    // v6.4 Posture Fix: Tucked so far deltoid never bulges past chest!
+      shoulderRRelX: -0.05,
+      shoulderLRelY: -1,
       shoulderRRelY: 2,
-      hipLRelX: 0.12,          // v6.3 Surgical Fix (was 0.16)
-      hipRRelX: -0.06,         // v6.3 Surgical Fix (was -0.08)
-      headOffsetX: 9,
+      hipLRelX: 0.10,
+      hipRRelX: -0.05,
+      spinePoiseX: 4.5,       // Natural side-profile thoracic ribcage curve
+      headOffsetX: 5.5,       // Rotated cleanly along neckAngle!
       chestForwardBias: 10,
       defaultArmLFront: false,
       defaultArmRFront: true,
@@ -393,16 +470,17 @@
     back: {
       id: 'back',
       label: 'Back',
-      shoulderSpanScale: 1.02,
-      chestWidthScale: 1.02,
-      waistWidthScale: 1.00,
+      shoulderSpanScale: 1.04,
+      chestWidthScale: 1.04,
+      waistWidthScale: 1.02,
       hipSpanScale: 1.02,
-      shoulderLRelX: -0.50,
-      shoulderRRelX: 0.50,
+      shoulderLRelX: -0.51,
+      shoulderRRelX: 0.51,
       shoulderLRelY: 0,
       shoulderRRelY: 0,
-      hipLRelX: -0.28,         // v6.3 Surgical Fix (was -0.46)
-      hipRRelX: 0.28,          // v6.3 Surgical Fix (was 0.46)
+      hipLRelX: -0.28,
+      hipRRelX: 0.28,
+      spinePoiseX: 0,
       headOffsetX: 0,
       chestForwardBias: 0,
       defaultArmLFront: false,
@@ -554,7 +632,7 @@
   }
 
   // ==========================================================================
-  // 5. DETERMINISTIC SECONDARY PHYSICS & REFERENCE-GRADE SWEEPING VANARA TAIL
+  // 5. DETERMINISTIC SECONDARY PHYSICS (HAIR, SILK CLOTH, DHOTI, TAIL, WINGS)
   // ==========================================================================
   function solvePhysicsChain(cfg) {
     var count = Math.max(2, cfg.segments || 6);
@@ -579,8 +657,8 @@
 
       var primaryWave = Math.sin(t * freq - i * 0.72 + seed * 0.37) * waveAmp * stiff;
       var microGust = M.valueNoise1D(t * (freq * 0.45) - i * 0.35, seed + i * 19) * (waveAmp * 0.55) * stiff;
-      var windAngle = M.clamp(windX * windPower * 1.15, -1.35, 1.35) * stiff;
 
+      var windAngle = M.clamp(windX * windPower * 1.15, -1.35, 1.35) * stiff;
       var segAngle = M.lerp(baseAngle, 0, gravityBias * (1 - Math.min(1, Math.abs(windX) * windPower))) +
                      windAngle + primaryWave + microGust + curl * u * u;
 
@@ -599,43 +677,39 @@
     var windX = env.localWindX || 0;
     var seed = (env.seed || 108) + 409;
 
-    var startX = pelvis.x + (view === 'hero' || view === 'side' ? -profile.hipW * 0.32 : (view === 'front' ? profile.hipW * 0.28 : 0));
-    var startY = pelvis.y + 14;
+    var startX = pelvis.x + (view === 'hero' || view === 'side' ? -profile.hipW * 0.28 : 0);
+    var startY = pelvis.y + 12;
 
     var mode = tailMode || 'heroic_up';
-    var dir = (view === 'front') ? 1 : -1;
-    var pts = [{ x: startX, y: startY, angle: dir * 0.85, t: 0 }];
+    var pts = [{ x: startX, y: startY, angle: -1.1, t: 0 }];
     var cx = startX;
     var cy = startY;
 
     for (var i = 1; i <= segCount; i++) {
       var u = i / segCount;
-      var sway = Math.sin(t * 1.75 - i * 0.34 + seed * 0.11) * (0.05 + 0.13 * u) +
-                 M.valueNoise1D(t * 0.65 - i * 0.20, seed + 17) * 0.05 * u;
+      var sway = Math.sin(t * 2.1 - i * 0.38 + seed * 0.13) * 0.08 * u;
       var ang;
 
       if (mode === 'flight_stream') {
-        ang = dir * (1.52 + Math.sin(u * Math.PI * 1.75 - t * 5.6) * 0.32 - u * 0.25) + windX * 0.10 * u;
+        ang = -1.75 + Math.sin(u * Math.PI * 1.5 - t * 6.0) * 0.22 + windX * 0.12 * u;
       } else if (mode === 'seated_curl') {
-        ang = dir * (0.75 + M.smoothstep(0, 0.72, u) * 1.35 - M.smoothstep(0.72, 1.0, u) * 1.45) + sway * 0.5;
+        ang = -1.18 + u * 1.08 + sway * 0.5;
       } else if (mode === 'calm_curve') {
-        var cm;
-        if (u < 0.30) cm = M.lerp(0.68, 1.55, u / 0.30);
-        else if (u < 0.66) cm = M.lerp(1.55, 2.38, (u - 0.30) / 0.36);
-        else cm = M.lerp(2.38, 0.22, M.smoothstep(0.66, 1.0, u));
-        ang = dir * cm + sway;
+        var cDir = (view === 'front') ? 1 : -1;
+        ang = cDir * (1.15 + u * 1.85) + sway;
       } else {
-        var mag;
-        if (u < 0.24) {
-          mag = M.lerp(0.78, 1.95, M.smoothstep(0, 0.24, u));
-        } else if (u < 0.56) {
-          mag = M.lerp(1.95, 2.92, M.smoothstep(0.24, 0.56, u));
-        } else if (u < 0.76) {
-          mag = M.lerp(2.92, 1.48, M.smoothstep(0.56, 0.76, u));
+        var baseDir = (view === 'front') ? 1 : -1;
+        var arch;
+        if (u < 0.22) {
+          arch = M.lerp(1.08, 1.95, u / 0.22);
+        } else if (u < 0.62) {
+          arch = M.lerp(1.95, 3.05, (u - 0.22) / 0.40);
+        } else if (u < 0.84) {
+          arch = M.lerp(3.05, 4.18, (u - 0.62) / 0.22);
         } else {
-          mag = M.lerp(1.48, 0.12, M.smoothstep(0.76, 1.0, u));
+          arch = M.lerp(4.18, 5.15, (u - 0.84) / 0.16);
         }
-        ang = dir * mag + sway + windX * 0.08 * u;
+        ang = baseDir * arch + sway + windX * 0.10 * u;
       }
 
       cx += Math.sin(ang) * segLen;
@@ -645,8 +719,83 @@
     return pts;
   }
 
+  /**
+   * Articulated 3-Joint Wing Solver (`solveWings`) for Pakshiraj Garuda!
+   * Returns `{ wingL, wingR }` with root -> mid -> carpal -> tip + 6 primary feather rays.
+   */
+  function solveWings(chest, shoulderL, shoulderR, view, wingMode, airLiftY, env, profile) {
+    if (!profile.hasWings || !profile.wingSpan) return null;
+    var t = env.timeSec || 0;
+    var span = profile.wingSpan * (profile.scale || 1.0);
+    var isFlying = (airLiftY || 0) > 0.25 || wingMode === 'power_flap' || wingMode === 'soar_majestic';
+    var flapFreq = wingMode === 'power_flap' ? 5.2 : (isFlying ? 2.8 : 1.35);
+    var flapAmp = wingMode === 'power_flap' ? 0.42 : (isFlying ? 0.22 : 0.06);
+    var flap = Math.sin(t * flapFreq) * flapAmp;
+    var flapLag = Math.sin(t * flapFreq - 0.55) * flapAmp;
+
+    function buildSingleWing(anchorX, anchorY, outSign, sideScale) {
+      var L1 = span * 0.34 * sideScale;
+      var L2 = span * 0.38 * sideScale;
+      var L3 = span * 0.28 * sideScale;
+
+      var a1 = outSign * (1.85 + flap * 0.65);
+      var a2 = outSign * (1.58 + flapLag * 0.85);
+      var a3 = outSign * (1.25 + flapLag * 1.05);
+
+      var midX = anchorX + Math.sin(a1) * L1;
+      var midY = anchorY + Math.cos(a1) * L1;
+      var carpX = midX + Math.sin(a2) * L2;
+      var carpY = midY + Math.cos(a2) * L2;
+      var tipX = carpX + Math.sin(a3) * L3;
+      var tipY = carpY + Math.cos(a3) * L3;
+
+      var feathers = [];
+      for (var f = 0; f < 6; f++) {
+        var u = f / 5;
+        var fx0 = M.lerp(midX, carpX, u);
+        var fy0 = M.lerp(midY, carpY, u);
+        var fAng = M.lerp(outSign * 0.45, a3 - outSign * 0.18, u) + flapLag * 0.25;
+        var fLen = span * M.lerp(0.42, 0.54, u) * sideScale;
+        feathers.push({
+          x1: fx0,
+          y1: fy0,
+          x2: fx0 + Math.sin(fAng) * fLen,
+          y2: fy0 + Math.cos(fAng) * fLen,
+          u: u
+        });
+      }
+
+      return {
+        rootX: anchorX, rootY: anchorY,
+        midX: midX, midY: midY,
+        carpalX: carpX, carpalY: carpY,
+        tipX: tipX, tipY: tipY,
+        feathers: feathers,
+        outSign: outSign
+      };
+    }
+
+    var isSide = view === 'side';
+    var isHero = view === 'hero';
+    var anchorY = chest.y - 14;
+    var leftSign = (view === 'front') ? 1 : -1;
+    var rightSign = (view === 'front') ? -1 : 1;
+
+    if (isHero || isSide) {
+      return {
+        wingL: buildSingleWing(shoulderL.x - 10, anchorY - 6, -1, isSide ? 0.78 : 0.88),
+        wingR: buildSingleWing(shoulderR.x - 14, anchorY, -1, 1.0)
+      };
+    }
+
+    return {
+      wingL: buildSingleWing(chest.x + leftSign * 22, anchorY, leftSign, 1.0),
+      wingR: buildSingleWing(chest.x + rightSign * 22, anchorY, rightSign, 1.0)
+    };
+  }
+
   // ==========================================================================
-  // 6. DEFAULT POSE TEMPLATE HELPER
+  // 6. DEFAULT POSE TEMPLATE HELPER (v6.4 POSTURE REFINED!)
   // ==========================================================================
   function createDefaultPose(view) {
     var v = VIEW_GEOMETRY[view] ? view : 'hero';
@@ -674,11 +823,12 @@
       tailOverBack: null,
       padmasanaView: null,
       tailMode: 'heroic_up',
+      wingMode: 'soar_majestic',
 
       armL: {
         mode: 'fk',
-        upperAngle: isSym ? (v === 'front' ? 0.18 : -0.18) : 0.16,
-        lowerAngle: isSym ? (v === 'front' ? 0.11 : -0.11) : 0.25,
+        upperAngle: isSym ? (v === 'front' ? 0.15 : -0.15) : 0.15,
+        lowerAngle: isSym ? (v === 'front' ? 0.08 : -0.08) : 0.25,
         upperScale: 1.0,
         lowerScale: 1.0,
         handGesture: 'relaxed',
@@ -686,18 +836,19 @@
       },
       armR: {
         mode: 'fk',
-        upperAngle: isSym ? (v === 'front' ? -0.18 : 0.18) : -0.16,
-        lowerAngle: isSym ? (v === 'front' ? -0.11 : 0.11) : -0.04,
+        upperAngle: isSym ? (v === 'front' ? -0.15 : 0.15) : -0.14,
+        lowerAngle: isSym ? (v === 'front' ? -0.08 : 0.08) : -0.02,
         upperScale: 1.0,
         lowerScale: 1.0,
         handGesture: 'relaxed',
         handAngleOffset: 0
       },
 
+      // v6.4 Posture Fix: Zero knee hyper-extension on standing legs!
       legL: {
         mode: 'fk',
-        upperAngle: isSym ? (v === 'front' ? 0.05 : -0.05) : 0.08,
-        lowerAngle: isSym ? (v === 'front' ? 0.03 : -0.03) : 0.05,
+        upperAngle: isSym ? (v === 'front' ? 0.04 : -0.04) : 0.07,
+        lowerAngle: isSym ? (v === 'front' ? 0.02 : -0.02) : 0.04,
         thighScale: 1.0,
         shinScale: 1.0,
         footAngle: 0,
@@ -705,8 +856,8 @@
       },
       legR: {
         mode: 'fk',
-        upperAngle: isSym ? (v === 'front' ? -0.05 : 0.05) : -0.08,
-        lowerAngle: isSym ? (v === 'front' ? -0.03 : 0.03) : -0.09,
+        upperAngle: isSym ? (v === 'front' ? -0.04 : 0.04) : -0.07,
+        lowerAngle: isSym ? (v === 'front' ? -0.02 : 0.02) : -0.04,
         thighScale: 1.0,
         shinScale: 1.0,
         footAngle: 0,
@@ -718,7 +869,7 @@
   }
 
   // ==========================================================================
-  // 7. MAIN RIG SOLVER
+  // 7. MAIN RIG SOLVER (`RigSkeleton.solve(profile, pose, env)`)
   // ==========================================================================
   function solve(profileOrName, poseInput, envInput) {
     var env = Object.assign({
@@ -747,37 +898,56 @@
     pose.legR = Object.assign({}, basePose.legR, (poseInput && poseInput.legR) || {});
 
     var breathVal = pose.breath !== undefined ? pose.breath : (Math.sin(env.timeSec * 1.9 + env.seed * 0.1) * 0.5 + 0.5);
+    var isProfiledSide = (viewId === 'hero' || viewId === 'side');
 
-    // A. SPINE CHAIN
+    // ------------------------------------------------------------------------
+    // A. SPINE CHAIN: Pelvis -> Waist -> Chest -> Collar -> Neck -> Head
+    //    (v6.4 Posture Refinement: Natural S-Curve Ribcage & Rotated Neck-Head Column!)
+    // ------------------------------------------------------------------------
     var pelvisX = pose.rootX || 0;
     var pelvisY = profile.standingPelvisY + (pose.rootY || 0);
     var pelvisAngle = pose.pelvisAngle || 0;
 
-    var spineAngle = pelvisAngle + (pose.spineAngle || 0) + (profile.baseHunch || 0) * (viewId === 'hero' || viewId === 'side' ? 1 : 0);
+    var hunch = (profile.baseHunch || 0) * (isProfiledSide ? 1 : 0);
+    var spineAngle = pelvisAngle + (pose.spineAngle || 0) + hunch;
     var waistX = pelvisX + Math.sin(spineAngle) * profile.waistLen;
     var waistY = pelvisY - Math.cos(spineAngle) * profile.waistLen;
 
     var chestAngle = spineAngle + (pose.chestAngle || 0);
-    var chestX = waistX + Math.sin(chestAngle) * profile.chestLen;
-    var chestY = waistY - Math.cos(chestAngle) * profile.chestLen - breathVal * 2.0;
-
-    var collarX = chestX + Math.sin(chestAngle) * profile.collarDrop;
-    var collarY = chestY - Math.cos(chestAngle) * profile.collarDrop;
-
-    var neckAngle = chestAngle * 0.72 + (pose.neckAngle || 0);
-    var neckTopX = collarX + Math.sin(neckAngle) * profile.neckLen;
-    var neckTopY = collarY - Math.cos(neckAngle) * profile.neckLen;
-
-    var headAngle = neckAngle * 0.55 + (pose.headAngle || 0);
-    var headCenterDist = profile.headR * profile.headAspectY * 0.85;
-    var headX = neckTopX + Math.sin(headAngle) * headCenterDist + vg.headOffsetX + (pose.headOffsetX || 0);
-    var headY = neckTopY - Math.cos(headAngle) * headCenterDist + (pose.headOffsetY || 0);
-
-    // B. SHOULDERS & HIP SOCKETS
     var cosC = Math.cos(chestAngle);
     var sinC = Math.sin(chestAngle);
+
+    // Subtle anatomical thoracic S-curve poise rotated with chestAngle
+    var poiseX = (vg.spinePoiseX || 0) * (profile.scale || 1.0);
+    var chestX = waistX + sinC * profile.chestLen + poiseX * cosC;
+    var chestY = waistY - cosC * profile.chestLen + poiseX * sinC - breathVal * 2.2;
+
+    var collarX = chestX + sinC * profile.collarDrop;
+    var collarY = chestY - cosC * profile.collarDrop;
+
+    // v6.4 Jambavan Level-Gaze Compensation (`baseNeckComp`)
+    var neckComp = (profile.baseNeckComp || 0) * (isProfiledSide ? 1 : 0);
+    var neckAngle = chestAngle * 0.72 + neckComp + (pose.neckAngle || 0);
+    var cosN = Math.cos(neckAngle);
+    var sinN = Math.sin(neckAngle);
+
+    var neckTopX = collarX + sinN * profile.neckLen;
+    var neckTopY = collarY - cosN * profile.neckLen;
+
+    var headAngle = neckAngle * 0.58 + (pose.headAngle || 0);
+    var headCenterDist = profile.headR * profile.headAspectY * 0.84;
+    // Rotate headOffsetX cleanly along neck axis so head NEVER drifts off neck during flight/bow!
+    var hOffLocalX = (vg.headOffsetX || 0) * (profile.scale || 1.0) + (pose.headOffsetX || 0);
+    var hOffLocalY = pose.headOffsetY || 0;
+
+    var headX = neckTopX + Math.sin(headAngle) * headCenterDist + hOffLocalX * cosN - hOffLocalY * sinN;
+    var headY = neckTopY - Math.cos(headAngle) * headCenterDist + hOffLocalX * sinN + hOffLocalY * cosN;
+
+    // ------------------------------------------------------------------------
+    // B. SHOULDERS, CLAVICLES & HIP SOCKETS (Rotated cleanly with Chest & Pelvis!)
+    // ------------------------------------------------------------------------
     var effShoulderSpan = profile.shoulderW * vg.shoulderSpanScale;
-    var sDrop = profile.shoulderDrop !== undefined ? profile.shoulderDrop : 22;
+    var sDrop = profile.shoulderDrop !== undefined ? profile.shoulderDrop : 20;
 
     var slLocalX = effShoulderSpan * vg.shoulderLRelX;
     var slLocalY = vg.shoulderLRelY + sDrop;
@@ -791,6 +961,16 @@
     var shoulderR = {
       x: collarX + srLocalX * cosC - srLocalY * sinC,
       y: collarY + srLocalX * sinC + srLocalY * cosC
+    };
+
+    // Exact Rotated Clavicle Landmarks for SacredArt SCM tendons & collarbones
+    var clavL = {
+      x: M.lerp(collarX, shoulderL.x, 0.78),
+      y: M.lerp(collarY + 6, shoulderL.y - 4, 0.78)
+    };
+    var clavR = {
+      x: M.lerp(collarX, shoulderR.x, 0.78),
+      y: M.lerp(collarY + 6, shoulderR.y - 4, 0.78)
     };
 
     var cosP = Math.cos(pelvisAngle);
@@ -811,12 +991,16 @@
       y: pelvisY + hrLocalX * sinP + hrLocalY * cosP
     };
 
+    // Named anchor lookup table for IK targets
     var anchorRefs = {
       pelvis: { x: pelvisX, y: pelvisY },
       waist: { x: waistX, y: waistY },
       chest: { x: chestX, y: chestY },
+      heart: { x: chestX + (vg.chestForwardBias || 0) * 0.35, y: chestY + 6 },
       collar: { x: collarX, y: collarY },
       head: { x: headX, y: headY },
+      brow: { x: headX, y: headY - profile.headR * 0.28 },
+      chin: { x: headX, y: headY + profile.headR * 0.86 },
       shoulderL: shoulderL,
       shoulderR: shoulderR,
       hipL: hipL,
@@ -824,7 +1008,9 @@
       ground: { x: pelvisX, y: -profile.ankleH }
     };
 
-    // C. HYBRID FK + IK LIMBS
+    // ------------------------------------------------------------------------
+    // C. HYBRID FK + 2-BONE IK LIMB SOLVING
+    // ------------------------------------------------------------------------
     var legLSolved = solveLimb(hipL.x, hipL.y, profile.thighLen, profile.shinLen, pose.legL, anchorRefs);
     var legRSolved = solveLimb(hipR.x, hipR.y, profile.thighLen, profile.shinLen, pose.legR, anchorRefs);
 
@@ -834,9 +1020,11 @@
     var armLSolved = solveLimb(shoulderL.x, shoulderL.y, profile.upperArmLen, profile.forearmLen, pose.armL, anchorRefs);
     var armRSolved = solveLimb(shoulderR.x, shoulderR.y, profile.upperArmLen, profile.forearmLen, pose.armR, anchorRefs);
 
+    var airLiftY = Number(pose.airLiftY) || 0;
+
     function buildFoot(legSolved, legSpec, sideKey) {
       var ankleY = legSolved.endY;
-      var grounded = !!legSpec.grounded && (pose.airLiftY || 0) <= 0.02;
+      var grounded = !!legSpec.grounded && airLiftY <= 0.02;
       if (grounded && ankleY > -profile.ankleH) {
         ankleY = -profile.ankleH;
       }
@@ -872,7 +1060,18 @@
     var handL = buildHand(armLSolved, pose.armL, 'L');
     var handR = buildHand(armRSolved, pose.armR, 'R');
 
+    // Dedicated Weapon & Prop Sockets
+    var propSockets = {
+      handR: { x: handR.x, y: handR.y, angle: handR.angle },
+      handL: { x: handL.x, y: handL.y, angle: handL.angle },
+      shoulderR: { x: shoulderR.x, y: shoulderR.y, angle: chestAngle },
+      backQuiver: { x: chestX - (isProfiledSide ? 18 : 0), y: chestY - 12, angle: chestAngle - 0.38 },
+      crown: { x: headX, y: headY - profile.headR * profile.headAspectY, angle: headAngle }
+    };
+
+    // ------------------------------------------------------------------------
     // D. DEPTH-ORDER FLAGS
+    // ------------------------------------------------------------------------
     var depth = {
       armLFront: pose.armLFront !== null && pose.armLFront !== undefined ? !!pose.armLFront : vg.defaultArmLFront,
       armRFront: pose.armRFront !== null && pose.armRFront !== undefined ? !!pose.armRFront : vg.defaultArmRFront,
@@ -883,12 +1082,20 @@
       padmasanaView: pose.padmasanaView || null
     };
 
-    // E. DETERMINISTIC SECONDARY PHYSICS
-    var hairAnchorX = headX + (viewId === 'hero' || viewId === 'side' ? -profile.headR * 0.48 : 0);
-    var hairAnchorY = headY + profile.headR * 0.22;
-    var hairBiasWind = (viewId === 'hero' || viewId === 'side')
-      ? Math.min(localWindX, -0.58)
-      : localWindX * 0.85;
+    // ------------------------------------------------------------------------
+    // E. POSE & FLIGHT-REACTIVE SECONDARY PHYSICS (HAIR, SILK, DHOTI, TAIL, WINGS)
+    // ------------------------------------------------------------------------
+    // When flying (`airLiftY > 0.3m`) or leaning forward (`chestAngle > 0.15`),
+    // add aerodynamic backward air-stream to hair, Angavastra/Pallu & Dhoti!
+    var flightStreamBias = isProfiledSide ? (-Math.min(0.85, airLiftY * 0.45 + Math.max(0, chestAngle) * 0.55)) : 0;
+    var effWindX = localWindX + flightStreamBias;
+    var effWindPower = Math.min(1.6, (env.windStrength || 0.35) + airLiftY * 0.25);
+
+    var hairAnchorX = headX + (isProfiledSide ? -profile.headR * 0.48 : 0);
+    var hairAnchorY = headY + profile.headR * 0.25;
+    var hairBiasWind = isProfiledSide
+      ? Math.min(effWindX, -0.58)
+      : effWindX * 0.85;
 
     var hairLocks = [];
     for (var hi = 0; hi < 5; hi++) {
@@ -900,44 +1107,43 @@
         startY: hairAnchorY + Math.abs(frac) * 6,
         segments: 5,
         segLen: lockLen,
-        baseAngle: (viewId === 'hero' || viewId === 'side') ? (-0.34 + frac * 0.10) : (frac * 0.14),
+        baseAngle: isProfiledSide ? (-0.32 + frac * 0.10 - chestAngle * 0.45) : (frac * 0.14),
         windX: hairBiasWind,
-        windStrength: Math.max(0.28, env.windStrength || 0.35),
+        windStrength: Math.max(0.28, effWindPower),
         freq: 2.3 + hi * 0.18,
-        waveAmp: 0.15,
+        waveAmp: 0.16,
         gravityBias: 0.35,
         seed: env.seed + 71 + hi * 23,
         timeSec: env.timeSec
       }));
     }
 
-    var clothBackBias = (viewId === 'hero' || viewId === 'side') ? Math.min(localWindX, -0.45) : localWindX;
     var clothLeft = solvePhysicsChain({
-      startX: shoulderL.x + (viewId === 'hero' || viewId === 'side' ? -4 : 6),
-      startY: shoulderL.y + 4,
+      startX: shoulderL.x,
+      startY: shoulderL.y + 8,
       segments: 6,
-      segLen: 38 * profile.scale,
-      baseAngle: (viewId === 'hero' || viewId === 'side') ? -0.22 : 0.22,
-      windX: clothBackBias,
-      windStrength: env.windStrength || 0.35,
+      segLen: 36 * profile.scale,
+      baseAngle: isProfiledSide ? (-0.25 - chestAngle * 0.55) : 0.12,
+      windX: effWindX,
+      windStrength: effWindPower,
       freq: 2.0,
-      waveAmp: 0.22,
-      gravityBias: 0.32,
+      waveAmp: 0.24,
+      gravityBias: 0.30,
       seed: env.seed + 211,
       timeSec: env.timeSec
     });
 
     var clothRight = solvePhysicsChain({
-      startX: shoulderR.x + (viewId === 'hero' || viewId === 'side' ? -12 : -6),
-      startY: shoulderR.y + 4,
+      startX: shoulderR.x,
+      startY: shoulderR.y + 8,
       segments: 6,
-      segLen: 40 * profile.scale,
-      baseAngle: (viewId === 'hero' || viewId === 'side') ? -0.42 : -0.22,
-      windX: clothBackBias,
-      windStrength: env.windStrength || 0.35,
+      segLen: 38 * profile.scale,
+      baseAngle: isProfiledSide ? (-0.35 - chestAngle * 0.55) : -0.12,
+      windX: effWindX,
+      windStrength: effWindPower,
       freq: 2.15,
-      waveAmp: 0.24,
-      gravityBias: 0.30,
+      waveAmp: 0.26,
+      gravityBias: 0.28,
       seed: env.seed + 277,
       timeSec: env.timeSec
     });
@@ -947,12 +1153,12 @@
       startY: pelvisY + 12,
       segments: 5,
       segLen: 34 * profile.scale,
-      baseAngle: 0,
-      windX: localWindX * 0.72,
-      windStrength: env.windStrength || 0.35,
+      baseAngle: isProfiledSide ? (-pelvisAngle * 0.45) : 0,
+      windX: effWindX * 0.75,
+      windStrength: effWindPower,
       freq: 1.85,
       waveAmp: 0.14,
-      gravityBias: 0.56,
+      gravityBias: 0.55,
       seed: env.seed + 331,
       timeSec: env.timeSec
     });
@@ -961,7 +1167,18 @@
       { x: pelvisX, y: pelvisY },
       viewId,
       pose.tailMode,
-      { timeSec: env.timeSec, localWindX: localWindX, seed: env.seed },
+      { timeSec: env.timeSec, localWindX: effWindX, seed: env.seed },
+      profile
+    );
+
+    var wings = solveWings(
+      { x: chestX, y: chestY },
+      shoulderL,
+      shoulderR,
+      viewId,
+      pose.wingMode,
+      airLiftY,
+      { timeSec: env.timeSec, localWindX: effWindX, seed: env.seed },
       profile
     );
 
@@ -975,7 +1192,7 @@
       lightDirY: env.lightDirY !== undefined ? env.lightDirY : 0.72,
       windStrength: env.windStrength || 0.35,
       timeSec: env.timeSec,
-      airLiftY: Number(pose.airLiftY) || 0,
+      airLiftY: airLiftY,
       breath: breathVal,
       propMode: pose.propMode || 'upright_ground',
       depth: depth,
@@ -984,6 +1201,8 @@
       waist: { x: waistX, y: waistY, angle: spineAngle, width: profile.waistW * vg.waistWidthScale },
       chest: { x: chestX, y: chestY, angle: chestAngle, width: profile.chestW * vg.chestWidthScale },
       collar: { x: collarX, y: collarY, angle: chestAngle },
+      clavicleL: clavL,
+      clavicleR: clavR,
       neck: { x: neckTopX, y: neckTopY, baseX: collarX, baseY: collarY, angle: neckAngle },
       head: {
         x: headX,
@@ -1008,19 +1227,190 @@
       handR: handR,
       footL: footL,
       footR: footR,
+      propSockets: propSockets,
 
       physics: {
         hairLocks: hairLocks,
         clothLeft: clothLeft,
         clothRight: clothRight,
         dhotiTail: dhotiTail,
-        tail: tailPoints
+        tail: tailPoints,
+        wings: wings
       }
     };
   }
 
   // ==========================================================================
-  // 8. LAB QC SKELETON DEBUG OVERLAY
+  // 8. SOLVED-RIG SMOOTH INTERPOLATOR (`blendSolvedRigs(rigA, rigB, alpha)`)
+  // ==========================================================================
+  function lerpPt(a, b, t) {
+    return { x: M.lerp(a.x, b.x, t), y: M.lerp(a.y, b.y, t) };
+  }
+
+  function lerpLimbSolved(la, lb, t) {
+    return {
+      mode: t < 0.5 ? la.mode : lb.mode,
+      rootX: M.lerp(la.rootX, lb.rootX, t),
+      rootY: M.lerp(la.rootY, lb.rootY, t),
+      midX: M.lerp(la.midX, lb.midX, t),
+      midY: M.lerp(la.midY, lb.midY, t),
+      endX: M.lerp(la.endX, lb.endX, t),
+      endY: M.lerp(la.endY, lb.endY, t),
+      upperAngle: M.lerpAngle(la.upperAngle, lb.upperAngle, t),
+      lowerAngle: M.lerpAngle(la.lowerAngle, lb.lowerAngle, t),
+      upperLen: M.lerp(la.upperLen, lb.upperLen, t),
+      lowerLen: M.lerp(la.lowerLen, lb.lowerLen, t),
+      upperScale: M.lerp(la.upperScale, lb.upperScale, t),
+      lowerScale: M.lerp(la.lowerScale, lb.lowerScale, t)
+    };
+  }
+
+  function lerpChain(ptsA, ptsB, t) {
+    if (!ptsA || !ptsB) return t < 0.5 ? ptsA : ptsB;
+    var len = Math.min(ptsA.length, ptsB.length);
+    var out = [];
+    for (var i = 0; i < len; i++) {
+      out.push({
+        x: M.lerp(ptsA[i].x, ptsB[i].x, t),
+        y: M.lerp(ptsA[i].y, ptsB[i].y, t),
+        angle: M.lerpAngle(ptsA[i].angle || 0, ptsB[i].angle || 0, t),
+        t: ptsB[i].t
+      });
+    }
+    return out;
+  }
+
+  function blendSolvedRigs(rigA, rigB, alpha) {
+    var t = M.clamp(alpha, 0, 1);
+    if (!rigA || t >= 0.999) return rigB;
+    if (!rigB || t <= 0.001) return rigA;
+    var pickB = t >= 0.45;
+
+    var hairOut = [];
+    if (rigA.physics.hairLocks && rigB.physics.hairLocks) {
+      var hCount = Math.min(rigA.physics.hairLocks.length, rigB.physics.hairLocks.length);
+      for (var i = 0; i < hCount; i++) {
+        hairOut.push(lerpChain(rigA.physics.hairLocks[i], rigB.physics.hairLocks[i], t));
+      }
+    }
+
+    return {
+      view: pickB ? rigB.view : rigA.view,
+      viewGeo: pickB ? rigB.viewGeo : rigA.viewGeo,
+      profile: pickB ? rigB.profile : rigA.profile,
+      facing: pickB ? rigB.facing : rigA.facing,
+      localWindX: M.lerp(rigA.localWindX, rigB.localWindX, t),
+      localLightX: M.lerp(rigA.localLightX, rigB.localLightX, t),
+      lightDirY: M.lerp(rigA.lightDirY, rigB.lightDirY, t),
+      windStrength: M.lerp(rigA.windStrength, rigB.windStrength, t),
+      timeSec: rigB.timeSec,
+      airLiftY: M.lerp(rigA.airLiftY || 0, rigB.airLiftY || 0, t),
+      breath: M.lerp(rigA.breath, rigB.breath, t),
+      propMode: pickB ? rigB.propMode : rigA.propMode,
+      depth: pickB ? rigB.depth : rigA.depth,
+
+      pelvis: {
+        x: M.lerp(rigA.pelvis.x, rigB.pelvis.x, t),
+        y: M.lerp(rigA.pelvis.y, rigB.pelvis.y, t),
+        angle: M.lerpAngle(rigA.pelvis.angle, rigB.pelvis.angle, t),
+        width: M.lerp(rigA.pelvis.width, rigB.pelvis.width, t)
+      },
+      waist: {
+        x: M.lerp(rigA.waist.x, rigB.waist.x, t),
+        y: M.lerp(rigA.waist.y, rigB.waist.y, t),
+        angle: M.lerpAngle(rigA.waist.angle, rigB.waist.angle, t),
+        width: M.lerp(rigA.waist.width, rigB.waist.width, t)
+      },
+      chest: {
+        x: M.lerp(rigA.chest.x, rigB.chest.x, t),
+        y: M.lerp(rigA.chest.y, rigB.chest.y, t),
+        angle: M.lerpAngle(rigA.chest.angle, rigB.chest.angle, t),
+        width: M.lerp(rigA.chest.width, rigB.chest.width, t)
+      },
+      collar: {
+        x: M.lerp(rigA.collar.x, rigB.collar.x, t),
+        y: M.lerp(rigA.collar.y, rigB.collar.y, t),
+        angle: M.lerpAngle(rigA.collar.angle, rigB.collar.angle, t)
+      },
+      clavicleL: lerpPt(rigA.clavicleL || rigA.collar, rigB.clavicleL || rigB.collar, t),
+      clavicleR: lerpPt(rigA.clavicleR || rigA.collar, rigB.clavicleR || rigB.collar, t),
+      neck: {
+        x: M.lerp(rigA.neck.x, rigB.neck.x, t),
+        y: M.lerp(rigA.neck.y, rigB.neck.y, t),
+        baseX: M.lerp(rigA.neck.baseX, rigB.neck.baseX, t),
+        baseY: M.lerp(rigA.neck.baseY, rigB.neck.baseY, t),
+        angle: M.lerpAngle(rigA.neck.angle, rigB.neck.angle, t)
+      },
+      head: {
+        x: M.lerp(rigA.head.x, rigB.head.x, t),
+        y: M.lerp(rigA.head.y, rigB.head.y, t),
+        angle: M.lerpAngle(rigA.head.angle, rigB.head.angle, t),
+        r: M.lerp(rigA.head.r, rigB.head.r, t),
+        rx: M.lerp(rigA.head.rx, rigB.head.rx, t),
+        ry: M.lerp(rigA.head.ry, rigB.head.ry, t)
+      },
+
+      shoulderL: lerpPt(rigA.shoulderL, rigB.shoulderL, t),
+      shoulderR: lerpPt(rigA.shoulderR, rigB.shoulderR, t),
+      hipL: lerpPt(rigA.hipL, rigB.hipL, t),
+      hipR: lerpPt(rigA.hipR, rigB.hipR, t),
+
+      armL: lerpLimbSolved(rigA.armL, rigB.armL, t),
+      armR: lerpLimbSolved(rigA.armR, rigB.armR, t),
+      legL: lerpLimbSolved(rigA.legL, rigB.legL, t),
+      legR: lerpLimbSolved(rigA.legR, rigB.legR, t),
+
+      handL: {
+        side: 'L',
+        x: M.lerp(rigA.handL.x, rigB.handL.x, t),
+        y: M.lerp(rigA.handL.y, rigB.handL.y, t),
+        angle: M.lerpAngle(rigA.handL.angle, rigB.handL.angle, t),
+        gesture: pickB ? rigB.handL.gesture : rigA.handL.gesture,
+        scale: M.lerp(rigA.handL.scale, rigB.handL.scale, t)
+      },
+      handR: {
+        side: 'R',
+        x: M.lerp(rigA.handR.x, rigB.handR.x, t),
+        y: M.lerp(rigA.handR.y, rigB.handR.y, t),
+        angle: M.lerpAngle(rigA.handR.angle, rigB.handR.angle, t),
+        gesture: pickB ? rigB.handR.gesture : rigA.handR.gesture,
+        scale: M.lerp(rigA.handR.scale, rigB.handR.scale, t)
+      },
+      footL: {
+        side: 'L',
+        ankleX: M.lerp(rigA.footL.ankleX, rigB.footL.ankleX, t),
+        ankleY: M.lerp(rigA.footL.ankleY, rigB.footL.ankleY, t),
+        soleY: M.lerp(rigA.footL.soleY, rigB.footL.soleY, t),
+        angle: M.lerpAngle(rigA.footL.angle, rigB.footL.angle, t),
+        grounded: pickB ? rigB.footL.grounded : rigA.footL.grounded,
+        heelLift: M.lerp(rigA.footL.heelLift, rigB.footL.heelLift, t),
+        scale: M.lerp(rigA.footL.scale, rigB.footL.scale, t)
+      },
+      footR: {
+        side: 'R',
+        ankleX: M.lerp(rigA.footR.ankleX, rigB.footR.ankleX, t),
+        ankleY: M.lerp(rigA.footR.ankleY, rigB.footR.ankleY, t),
+        soleY: M.lerp(rigA.footR.soleY, rigB.footR.soleY, t),
+        angle: M.lerpAngle(rigA.footR.angle, rigB.footR.angle, t),
+        grounded: pickB ? rigB.footR.grounded : rigA.footR.grounded,
+        heelLift: M.lerp(rigA.footR.heelLift, rigB.footR.heelLift, t),
+        scale: M.lerp(rigA.footR.scale, rigB.footR.scale, t)
+      },
+      propSockets: pickB ? rigB.propSockets : rigA.propSockets,
+
+      physics: {
+        hairLocks: hairOut,
+        clothLeft: lerpChain(rigA.physics.clothLeft, rigB.physics.clothLeft, t),
+        clothRight: lerpChain(rigA.physics.clothRight, rigB.physics.clothRight, t),
+        dhotiTail: lerpChain(rigA.physics.dhotiTail, rigB.physics.dhotiTail, t),
+        tail: lerpChain(rigA.physics.tail, rigB.physics.tail, t),
+        wings: pickB ? rigB.physics.wings : rigA.physics.wings
+      }
+    };
+  }
+
+  // ==========================================================================
+  // 9. LAB QC SKELETON DEBUG OVERLAY (`drawSkeletonDebug`)
   // ==========================================================================
   function drawSkeletonDebug(ctx, rig) {
     if (!ctx || !rig) return;
@@ -1028,12 +1418,20 @@
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
+    // Ground baseline (y = 0) & Center-of-Gravity Plumb Line
     ctx.strokeStyle = 'rgba(255, 210, 80, 0.55)';
     ctx.lineWidth = 2;
     ctx.setLineDash([8, 6]);
     ctx.beginPath();
     ctx.moveTo(-220, 0);
     ctx.lineTo(220, 0);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(120, 240, 190, 0.28)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(rig.pelvis.x, rig.head.y - 60);
+    ctx.lineTo(rig.pelvis.x, 0);
     ctx.stroke();
     ctx.setLineDash([]);
 
@@ -1063,29 +1461,42 @@
       ctx.stroke();
     }
 
+    // Physics splines & Garuda Wings
     if (rig.physics) {
-      spline(rig.physics.tail, 'rgba(255, 160, 60, 0.85)');
+      spline(rig.physics.tail, 'rgba(255, 160, 60, 0.7)');
       spline(rig.physics.clothLeft, 'rgba(190, 130, 255, 0.55)');
       spline(rig.physics.clothRight, 'rgba(190, 130, 255, 0.55)');
       if (rig.physics.hairLocks && rig.physics.hairLocks[2]) {
         spline(rig.physics.hairLocks[2], 'rgba(130, 220, 255, 0.55)');
       }
+      if (rig.physics.wings) {
+        [rig.physics.wings.wingL, rig.physics.wings.wingR].forEach(function (w) {
+          if (!w) return;
+          bone(w.rootX, w.rootY, w.midX, w.midY, '#ff9f43', 3.5);
+          bone(w.midX, w.midY, w.carpalX, w.carpalY, '#ffbe76', 3);
+          bone(w.carpalX, w.carpalY, w.tipX, w.tipY, '#ffeaa7', 2.5);
+        });
+      }
     }
 
+    // Spine, Clavicles & Crossbars
     bone(rig.pelvis.x, rig.pelvis.y, rig.waist.x, rig.waist.y, '#ffe066', 4);
     bone(rig.waist.x, rig.waist.y, rig.chest.x, rig.chest.y, '#ffe066', 4.5);
     bone(rig.chest.x, rig.chest.y, rig.collar.x, rig.collar.y, '#ffe066', 4);
     bone(rig.collar.x, rig.collar.y, rig.neck.x, rig.neck.y, '#fff099', 3.5);
     bone(rig.neck.x, rig.neck.y, rig.head.x, rig.head.y, '#fff099', 3);
-    bone(rig.shoulderL.x, rig.shoulderL.y, rig.shoulderR.x, rig.shoulderR.y, '#7ef3ff', 3);
+    bone(rig.collar.x, rig.collar.y, rig.shoulderL.x, rig.shoulderL.y, '#7ef3ff', 3);
+    bone(rig.collar.x, rig.collar.y, rig.shoulderR.x, rig.shoulderR.y, '#7ef3ff', 3);
     bone(rig.hipL.x, rig.hipL.y, rig.hipR.x, rig.hipR.y, '#7ef3ff', 3);
 
+    // Head ellipse guide
     ctx.strokeStyle = 'rgba(255, 240, 160, 0.65)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.ellipse(rig.head.x, rig.head.y, rig.head.rx, rig.head.ry, rig.head.angle, 0, M.TAU);
     ctx.stroke();
 
+    // Limbs (Cyan = FK, Gold = IK)
     function drawLimbBones(limb, isNear) {
       var col = limb.mode === 'ik'
         ? (isNear ? '#ffae33' : 'rgba(255,174,51,0.55)')
@@ -1107,7 +1518,7 @@
     dot(rig.head.x, rig.head.y, '#ffffff', 4);
 
     ctx.fillStyle = 'rgba(0,0,0,0.65)';
-    ctx.fillRect(-130, 14, 260, 26);
+    ctx.fillRect(-135, 14, 270, 26);
     ctx.fillStyle = '#ffd97a';
     ctx.font = 'bold 13px monospace';
     ctx.textAlign = 'center';
@@ -1121,7 +1532,7 @@
   }
 
   // ==========================================================================
-  // 9. EXPORT & REGISTER MODULE ON `window.UNTOLD_STUDIO`
+  // 10. EXPORT & REGISTER MODULE ON `window.UNTOLD_STUDIO`
   // ==========================================================================
   var RigSkeletonAPI = {
     CANVAS_METRICS: CANVAS_METRICS,
@@ -1132,10 +1543,12 @@
     solveLimbFK: solveLimbFK,
     solveLimbIK: solveLimbIK,
     solvePhysicsChain: solvePhysicsChain,
+    solveWings: solveWings,
     solve: solve,
+    blendSolvedRigs: blendSolvedRigs,
     drawSkeletonDebug: drawSkeletonDebug
   };
 
   STUDIO.RigSkeleton = RigSkeletonAPI;
-  STUDIO.registerModule('rig_skeleton', RigSkeletonAPI, { version: '6.3.0', phase: 1 });
+  STUDIO.registerModule('rig_skeleton', RigSkeletonAPI, { version: '6.4.0', phase: 1 });
 })(window);

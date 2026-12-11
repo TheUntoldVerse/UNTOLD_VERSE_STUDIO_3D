@@ -1,17 +1,19 @@
 /**
  * ============================================================================
- * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.0)
+ * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.4 Cinema Pro)
  * FILE #4: core/action_manager.js
  * ----------------------------------------------------------------------------
- * Acting Director, Smooth Hybrid Pose Blender & 11 Decoupled Expressions:
- *  1. Atomic Action Registry Bridge (`STUDIO.actions` + sub-variant index)
- *  2. Strict 4-View Dispatch (`hero`, `front`, `side`, `back` — ZERO auto-guess!)
- *  3. Seamless Pose Blending — INCLUDING Mixed FK <-> IK transitions with
- *     ZERO arm/leg snapping!
- *  4. 11 Decoupled Mythological Facial Expressions + Smooth Cross-Fading +
- *     Deterministic Blinking + Realistic Viseme Lip-Sync Engine
- *  5. Built-In Hand-Crafted 4-View Fallback Idle (`__default_idle`) so Lab QC
- *     runs cleanly even before Phase 2 action packs are loaded!
+ * Acting Director, Automatic Smooth Transition Engine & 15 Expressions:
+ *  1. Automatic Smooth Action-to-Action & Expression Cross-Fade State Machine:
+ *     Switching ANY action or expression (in Studio Lab or Episode cues, even
+ *     while PAUSED!) automatically animates a C2-continuous `smootherstep`
+ *     transition (`0.52s–0.78s`) with natural human torso anticipation &
+ *     compact wrist-lead arcs -> 0.00% sudden pose jumps (`0% achanak snap`)!
+ *  2. 15 Decoupled Mythological Facial Expressions (added `compassion_mother`,
+ *     `wise_gravity`, `playful_mischief`, `rudra_wrath`) + Action-Coupled
+ *     Living Eye Gaze + Deterministic Blinking + Realistic Viseme Lip-Sync!
+ *  3. Strict 4-View Dispatch (`hero`, `front`, `side`, `back` — ZERO auto-guess!)
+ *  4. Built-In 4-View Fallback Idle (`__default_idle`) synced to v6.4 hips.
  * ============================================================================
  */
 (function (global) {
@@ -27,7 +29,7 @@
   var VALID_VIEWS = { hero: true, front: true, side: true, back: true };
 
   // ==========================================================================
-  // 1. 11 DECOUPLED MYTHOLOGICAL FACIAL EXPRESSIONS
+  // 1. 15 DECOUPLED MYTHOLOGICAL FACIAL EXPRESSIONS (EPISODE 1 TO 100+ READY!)
   // ==========================================================================
   var EXPRESSIONS = {
     calm: {
@@ -66,8 +68,44 @@
       eyeGlow: 0.25,
       allowBlink: true
     },
+    compassion_mother: {
+      label: 'Maternal Vatsalya (Mata Anjana)',
+      browInnerY: 0.28,
+      browOuterY: 0.08,
+      browTilt: 0.22,
+      eyeOpen: 0.88,
+      upperLidDrop: 0.16,
+      lowerLidLift: 0.34,
+      pupilScale: 1.09,
+      mouthCurve: 0.58,
+      mouthOpen: 0.04,
+      mouthWide: 1.04,
+      lipRound: 0.0,
+      teethShow: 0.10,
+      cheekWarmth: 0.40,
+      eyeGlow: 0.22,
+      allowBlink: true
+    },
+    wise_gravity: {
+      label: 'Elder Wisdom & Gravity (Jambavan)',
+      browInnerY: -0.16,
+      browOuterY: 0.12,
+      browTilt: -0.18,
+      eyeOpen: 0.86,
+      upperLidDrop: 0.18,
+      lowerLidLift: 0.14,
+      pupilScale: 0.98,
+      mouthCurve: 0.06,
+      mouthOpen: 0.0,
+      mouthWide: 1.00,
+      lipRound: 0.0,
+      teethShow: 0.0,
+      cheekWarmth: 0.10,
+      eyeGlow: 0.18,
+      allowBlink: true
+    },
     heroic: {
-      label: 'Heroic Resolve',
+      label: 'Heroic Resolve (Mahabali)',
       browInnerY: -0.28,
       browOuterY: 0.16,
       browTilt: -0.34,
@@ -85,7 +123,7 @@
       allowBlink: true
     },
     fierce: {
-      label: 'Fierce Tej / Rudra',
+      label: 'Fierce Pativrata Tej / Challenge',
       browInnerY: -0.62,
       browOuterY: 0.34,
       browTilt: -0.72,
@@ -102,8 +140,26 @@
       eyeGlow: 0.65,
       allowBlink: true
     },
+    rudra_wrath: {
+      label: 'Cosmic Rudra Wrath (Kupit Vayudev)',
+      browInnerY: -0.82,
+      browOuterY: 0.46,
+      browTilt: -0.88,
+      eyeOpen: 1.04,
+      upperLidDrop: 0.08,
+      lowerLidLift: 0.40,
+      pupilScale: 0.84,
+      mouthCurve: -0.38,
+      mouthOpen: 0.42,
+      mouthWide: 1.16,
+      lipRound: 0.08,
+      teethShow: 0.72,
+      cheekWarmth: 0.18,
+      eyeGlow: 0.92,
+      allowBlink: true
+    },
     sorrow: {
-      label: 'Sorrow & Compassion',
+      label: 'Sorrow & Karuna (Shraap)',
       browInnerY: 0.52,
       browOuterY: -0.26,
       browTilt: 0.62,
@@ -121,7 +177,7 @@
       allowBlink: true
     },
     awe: {
-      label: 'Divine Awe / Wonder',
+      label: 'Divine Awe & Wonder',
       browInnerY: 0.58,
       browOuterY: 0.42,
       browTilt: 0.12,
@@ -136,6 +192,24 @@
       teethShow: 0.08,
       cheekWarmth: 0.22,
       eyeGlow: 0.35,
+      allowBlink: true
+    },
+    playful_mischief: {
+      label: 'Playful Child Wonder (Bal Hanuman)',
+      browInnerY: 0.42,
+      browOuterY: 0.36,
+      browTilt: 0.08,
+      eyeOpen: 1.08,
+      upperLidDrop: 0.0,
+      lowerLidLift: 0.36,
+      pupilScale: 1.14,
+      mouthCurve: 0.82,
+      mouthOpen: 0.18,
+      mouthWide: 1.14,
+      lipRound: 0.05,
+      teethShow: 0.45,
+      cheekWarmth: 0.48,
+      eyeGlow: 0.32,
       allowBlink: true
     },
     smile: {
@@ -175,7 +249,7 @@
       allowBlink: true
     },
     eyes_closed: {
-      label: 'Yogic Eyes Closed',
+      label: 'Yogic Eyes Closed (Dhyana)',
       browInnerY: 0.06,
       browOuterY: 0.02,
       browTilt: 0.04,
@@ -211,7 +285,7 @@
       allowBlink: true
     },
     blessing: {
-      label: 'Vardaan Blessing',
+      label: 'Vardaan Blessing (Vayudev)',
       browInnerY: 0.18,
       browOuterY: 0.14,
       browTilt: 0.06,
@@ -231,25 +305,85 @@
   };
 
   // ==========================================================================
-  // 2. DETERMINISTIC LIP-SYNC SIMULATOR (LAB QC & VOICEOVER FALLBACK)
+  // 2. AUTOMATIC SMOOTH ACTION & EXPRESSION TRANSITION TRACKER
   // ==========================================================================
-  // Produces natural Hindi-cadence syllable rhythm with realistic pauses purely
-  // from `timeSec` — ZERO Math.random()!
+  var _actorTransitions = Object.create(null);
+  var _exprTransitions = Object.create(null);
+  var _pausedTransitionRaf = 0;
+
+  function isFloorOrAerialAction(actKey) {
+    var s = String(actKey || '').toLowerCase();
+    return (
+      s.indexOf('kneel') !== -1 ||
+      s.indexOf('meditat') !== -1 ||
+      s.indexOf('padmasana') !== -1 ||
+      s.indexOf('seat') !== -1 ||
+      s.indexOf('fly') !== -1 ||
+      s.indexOf('hover') !== -1
+    );
+  }
+
+  function getRecommendedBlendDuration(fromKey, toKey) {
+    if (isFloorOrAerialAction(fromKey) || isFloorOrAerialAction(toKey)) {
+      return 0.72; // Weighted natural human sit/kneel/launch transition
+    }
+    return 0.52;   // Silky upper-body gesture / stance transition
+  }
+
+  /**
+   * When the user switches an action or expression while Studio Lab is PAUSED,
+   * this drives a clean 60 FPS live preview transition loop until alpha === 1.0!
+   */
+  function schedulePausedPreviewTick() {
+    var eng = STUDIO.activeEngine;
+    if (!eng || !eng.state || !eng.state.initialized || eng.state.playing || eng.state.exportMode) return;
+    if (_pausedTransitionRaf) return;
+
+    function step() {
+      _pausedTransitionRaf = 0;
+      var activeEng = STUDIO.activeEngine;
+      if (!activeEng || activeEng.state.playing || activeEng.state.exportMode) return;
+
+      var now = performance.now();
+      var anyActive = false;
+
+      Object.keys(_actorTransitions).forEach(function (k) {
+        var tr = _actorTransitions[k];
+        if (tr && tr.active && (now - tr.startWallMs) < tr.durationSec * 1000 + 32) {
+          anyActive = true;
+        }
+      });
+      Object.keys(_exprTransitions).forEach(function (k) {
+        var tr = _exprTransitions[k];
+        if (tr && tr.active && (now - tr.startWallMs) < tr.durationSec * 1000 + 32) {
+          anyActive = true;
+        }
+      });
+
+      activeEng.renderAt(activeEng.state.time, { forceRedraw: true });
+      if (anyActive) {
+        _pausedTransitionRaf = global.requestAnimationFrame(step);
+      }
+    }
+
+    _pausedTransitionRaf = global.requestAnimationFrame(step);
+  }
+
+  // ==========================================================================
+  // 3. DETERMINISTIC LIP-SYNC SIMULATOR (LAB QC & VOICEOVER FALLBACK)
+  // ==========================================================================
   function computeTestLipSync(timeSec, seed) {
     var s = (seed | 0) || 108;
     var t = Math.max(0, timeSec || 0);
 
-    // Sentence phrase gate (~2.2s speaking, ~0.55s breath pause)
     var phraseWave = M.valueNoise1D(t * 0.65, s + 13) + 0.35 * Math.sin(t * 1.15);
     var phraseGate = M.smoothstep(-0.22, 0.28, phraseWave);
 
-    // Syllable cadence (~4.5 - 6.5 syllables/sec)
     var sylA = Math.sin(t * 14.5 + M.valueNoise1D(t * 1.4, s + 31) * 2.4);
     var sylB = Math.sin(t * 21.3 + 1.1);
     var rawOpen = Math.max(0, (sylA * 0.62 + sylB * 0.38 + 0.36) * 0.72);
     var open = M.clamp(rawOpen * phraseGate, 0, 0.92);
 
-    // Vowel shape variation (wide 'aa/ee' vs rounded 'oo/oh')
     var vowelNoise = M.valueNoise1D(t * 4.2, s + 79);
     var round = M.clamp((vowelNoise * 0.5 + 0.5) * open * 0.95, 0, 0.85);
     var wide = M.clamp(1.0 + (-vowelNoise * 0.22) * open, 0.72, 1.24);
@@ -265,7 +399,7 @@
   }
 
   // ==========================================================================
-  // 3. SOLVE DECOUPLED EXPRESSION + BLINK + LIP-SYNC
+  // 4. SOLVE DECOUPLED EXPRESSION + AUTO CROSS-FADE + BLINK + LIP-SYNC
   // ==========================================================================
   function getExprBase(name) {
     return EXPRESSIONS[name] || EXPRESSIONS.calm;
@@ -297,17 +431,50 @@
     var o = opts || {};
     var t = Math.max(0, timeSec || 0);
     var seed = (o.seed | 0) || 108;
+    var eng = STUDIO.activeEngine;
+    var isExport = !!(eng && eng.state && eng.state.exportMode);
 
     var base;
     var exprId = 'calm';
     if (typeof exprInput === 'string') {
       exprId = EXPRESSIONS[exprInput] ? exprInput : 'calm';
       base = Object.assign({ id: exprId }, getExprBase(exprId));
+
+      // Automatic smooth 0.38s expression cross-fade when switching in live preview!
+      if (!isExport) {
+        var trKey = 'expr_' + seed;
+        var tr = _exprTransitions[trKey];
+        var nowMs = performance.now();
+        if (!tr) {
+          _exprTransitions[trKey] = { currentId: exprId, prevSpec: base, startWallMs: 0, durationSec: 0.38, active: false };
+        } else if (tr.currentId !== exprId) {
+          tr.prevSpec = tr.lastBlended || Object.assign({ id: tr.currentId }, getExprBase(tr.currentId));
+          tr.currentId = exprId;
+          tr.startWallMs = nowMs;
+          tr.durationSec = 0.38;
+          tr.active = true;
+          schedulePausedPreviewTick();
+        }
+        tr = _exprTransitions[trKey];
+        if (tr && tr.active) {
+          var elapsed = (nowMs - tr.startWallMs) / 1000;
+          if (elapsed >= tr.durationSec) {
+            tr.active = false;
+            tr.lastBlended = base;
+          } else {
+            var eAlpha = M.smootherstep(0, 1, elapsed / tr.durationSec);
+            base = lerpExprSpec(tr.prevSpec, base, eAlpha);
+            tr.lastBlended = base;
+          }
+        } else if (tr) {
+          tr.lastBlended = base;
+        }
+      }
     } else if (exprInput && typeof exprInput === 'object') {
       if (exprInput.from && exprInput.to) {
         var eA = Object.assign({ id: exprInput.from }, getExprBase(exprInput.from));
         var eB = Object.assign({ id: exprInput.to }, getExprBase(exprInput.to));
-        base = lerpExprSpec(eA, eB, M.easeInOutCubic(M.clamp(exprInput.alpha || 0, 0, 1)));
+        base = lerpExprSpec(eA, eB, M.smootherstep(0, 1, M.clamp(exprInput.alpha || 0, 0, 1)));
         exprId = base.id;
       } else {
         exprId = exprInput.id && EXPRESSIONS[exprInput.id] ? exprInput.id : 'calm';
@@ -317,19 +484,16 @@
       base = Object.assign({ id: 'calm' }, EXPRESSIONS.calm);
     }
 
-    // Deterministic natural blinking (respecting `eyes_closed`!)
     var blinkVal = 0;
     if (base.allowBlink && o.disableBlink !== true) {
       blinkVal = M.deterministicBlink(t, seed + 511, o.blinkPeriod || 3.9, 0.14);
     }
     var finalEyeOpen = M.clamp(base.eyeOpen * (1 - blinkVal), 0, 1.18);
 
-    // Subtle living micro-brow movement
     var microBrow = M.valueNoise1D(t * 0.45, seed + 83) * 0.04;
+    var microGazeX = M.valueNoise1D(t * 0.38, seed + 193) * 0.06;
+    var microGazeY = M.valueNoise1D(t * 0.32, seed + 257) * 0.04;
 
-    // Lip-Sync Integration:
-    // Priority 1: Explicit real audio lipSync payload `{ open, wide, round, energy }` from Phase 4 audio_sync.js
-    // Priority 2: Simulated deterministic Lab lip-sync when `opts.testLipSync === true` or `exprId === 'speaking'`
     var lip = null;
     if (o.lipSync && typeof o.lipSync === 'object') {
       lip = o.lipSync;
@@ -365,8 +529,8 @@
       upperLidDrop: M.clamp(base.upperLidDrop + blinkVal * 0.9, 0, 1),
       lowerLidLift: M.clamp(base.lowerLidLift, 0, 0.75),
       pupilScale: M.clamp(base.pupilScale, 0.72, 1.22),
-      gazeX: M.clamp(o.gazeX !== undefined ? o.gazeX : 0, -1, 1),
-      gazeY: M.clamp(o.gazeY !== undefined ? o.gazeY : 0, -1, 1),
+      gazeX: M.clamp((o.gazeX !== undefined ? o.gazeX : 0) + microGazeX, -1, 1),
+      gazeY: M.clamp((o.gazeY !== undefined ? o.gazeY : 0) + microGazeY, -1, 1),
       mouthCurve: M.clamp(base.mouthCurve, -1, 1),
       mouthOpen: mouthOpen,
       mouthWide: mouthWide,
@@ -380,10 +544,8 @@
   }
 
   // ==========================================================================
-  // 4. BUILT-IN 4-VIEW HAND-CRAFTED FALLBACK IDLE (`__default_idle`)
+  // 5. BUILT-IN 4-VIEW FALLBACK IDLE (`__default_idle` — v6.4 HIP SYNCED!)
   // ==========================================================================
-  // Ensures Phase 1 Studio Lab stands tall & noble in ALL 4 views even before
-  // Phase 2's 10 dedicated `actions/act_*.js` files are loaded!
   var DEFAULT_IDLE_ACTION = {
     id: '__default_idle',
     label: 'Neutral Noble Standing (Core Fallback)',
@@ -391,142 +553,33 @@
     views: {
       hero: function (t) {
         var br = Math.sin(t * 1.85) * 0.5 + 0.5;
-        var sway = Math.sin(t * 0.95) * 0.014;
+        var sway = Math.sin(t * 0.95) * 0.012;
         return {
           view: 'hero',
-          rootX: Math.sin(t * 0.95) * 2.0,
-          rootY: 3.5 + (1 - br) * 1.2,
+          rootX: Math.sin(t * 0.95) * 1.8,
+          rootY: 3.0 + (1 - br) * 1.1,
           airLiftY: 0,
           pelvisAngle: sway * 0.5,
           spineAngle: sway,
           chestAngle: -0.015 + br * 0.018,
-          headAngle: Math.sin(t * 0.7) * 0.022,
+          headAngle: Math.sin(t * 0.7) * 0.018,
           breath: br,
           armLFront: false,
           armRFront: true,
           tailMode: 'heroic_up',
-          // Relaxed natural arms cleanly OUTSIDE chest/hip silhouette (0% chicken wing!)
-          armL: {
-            mode: 'fk',
-            upperAngle: 0.22 + br * 0.025,
-            lowerAngle: 0.34 + br * 0.03,
-            handGesture: 'relaxed'
-          },
-          armR: {
-            mode: 'fk',
-            upperAngle: -0.18 - br * 0.02,
-            lowerAngle: -0.04 + br * 0.02,
-            handGesture: 'relaxed'
-          },
-          // Tall noble 99% straight standing legs
-          legL: {
-            mode: 'fk',
-            upperAngle: 0.11,
-            lowerAngle: 0.06,
-            grounded: true
-          },
-          legR: {
-            mode: 'fk',
-            upperAngle: -0.09,
-            lowerAngle: -0.11,
-            grounded: true
-          }
+          armL: { mode: 'fk', upperAngle: 0.16 + br * 0.022, lowerAngle: 0.27 + br * 0.026, handGesture: 'relaxed' },
+          armR: { mode: 'fk', upperAngle: -0.15 - br * 0.018, lowerAngle: -0.02 + br * 0.016, handGesture: 'relaxed' },
+          legL: { mode: 'fk', upperAngle: 0.07, lowerAngle: 0.04, grounded: true },
+          legR: { mode: 'fk', upperAngle: -0.07, lowerAngle: -0.04, grounded: true }
         };
       },
-
       front: function (t) {
         var br = Math.sin(t * 1.85) * 0.5 + 0.5;
         var sway = Math.sin(t * 0.9) * 0.010;
         return {
           view: 'front',
-          rootX: Math.sin(t * 0.9) * 1.5,
-          rootY: 3.5 + (1 - br) * 1.2,
-          airLiftY: 0,
-          pelvisAngle: sway * 0.4,
-          spineAngle: sway,
-          chestAngle: 0,
-          headAngle: Math.sin(t * 0.65) * 0.018,
-          breath: br,
-          armLFront: false,
-          armRFront: false,
-          tailMode: 'heroic_up',
-          // Viewer's right (+X = armL) & Viewer's left (-X = armR) cleanly outside hips
-          armL: {
-            mode: 'fk',
-            upperAngle: 0.17 + br * 0.02,
-            lowerAngle: 0.09 + br * 0.015,
-            handGesture: 'relaxed'
-          },
-          armR: {
-            mode: 'fk',
-            upperAngle: -0.17 - br * 0.02,
-            lowerAngle: -0.09 - br * 0.015,
-            handGesture: 'relaxed'
-          },
-          legL: {
-            mode: 'fk',
-            upperAngle: 0.06,
-            lowerAngle: 0.03,
-            grounded: true
-          },
-          legR: {
-            mode: 'fk',
-            upperAngle: -0.06,
-            lowerAngle: -0.03,
-            grounded: true
-          }
-        };
-      },
-
-      side: function (t) {
-        var br = Math.sin(t * 1.85) * 0.5 + 0.5;
-        return {
-          view: 'side',
-          rootX: 0,
-          rootY: 3.5 + (1 - br) * 1.2,
-          airLiftY: 0,
-          pelvisAngle: 0,
-          spineAngle: 0.01,
-          chestAngle: -0.01 + br * 0.02,
-          headAngle: Math.sin(t * 0.75) * 0.02,
-          breath: br,
-          armLFront: false,
-          armRFront: true,
-          tailMode: 'heroic_up',
-          armL: {
-            mode: 'fk',
-            upperAngle: 0.10 + br * 0.02,
-            lowerAngle: 0.24 + br * 0.02,
-            handGesture: 'relaxed'
-          },
-          armR: {
-            mode: 'fk',
-            upperAngle: -0.06 - br * 0.015,
-            lowerAngle: 0.08 + br * 0.02,
-            handGesture: 'relaxed'
-          },
-          legL: {
-            mode: 'fk',
-            upperAngle: 0.09,
-            lowerAngle: 0.05,
-            grounded: true
-          },
-          legR: {
-            mode: 'fk',
-            upperAngle: -0.07,
-            lowerAngle: -0.09,
-            grounded: true
-          }
-        };
-      },
-
-      back: function (t) {
-        var br = Math.sin(t * 1.85) * 0.5 + 0.5;
-        var sway = Math.sin(t * 0.9) * 0.010;
-        return {
-          view: 'back',
-          rootX: Math.sin(t * 0.9) * 1.5,
-          rootY: 3.5 + (1 - br) * 1.2,
+          rootX: Math.sin(t * 0.9) * 1.4,
+          rootY: 3.0 + (1 - br) * 1.1,
           airLiftY: 0,
           pelvisAngle: sway * 0.4,
           spineAngle: sway,
@@ -535,41 +588,63 @@
           breath: br,
           armLFront: false,
           armRFront: false,
+          tailMode: 'heroic_up',
+          armL: { mode: 'fk', upperAngle: 0.14 + br * 0.018, lowerAngle: 0.07 + br * 0.012, handGesture: 'relaxed' },
+          armR: { mode: 'fk', upperAngle: -0.14 - br * 0.018, lowerAngle: -0.07 - br * 0.012, handGesture: 'relaxed' },
+          legL: { mode: 'fk', upperAngle: 0.04, lowerAngle: 0.02, grounded: true },
+          legR: { mode: 'fk', upperAngle: -0.04, lowerAngle: -0.02, grounded: true }
+        };
+      },
+      side: function (t) {
+        var br = Math.sin(t * 1.85) * 0.5 + 0.5;
+        return {
+          view: 'side',
+          rootX: 0,
+          rootY: 3.0 + (1 - br) * 1.1,
+          airLiftY: 0,
+          pelvisAngle: 0,
+          spineAngle: 0.01,
+          chestAngle: -0.01 + br * 0.02,
+          headAngle: Math.sin(t * 0.75) * 0.018,
+          breath: br,
+          armLFront: false,
+          armRFront: true,
+          tailMode: 'heroic_up',
+          armL: { mode: 'fk', upperAngle: 0.08 + br * 0.018, lowerAngle: 0.21 + br * 0.020, handGesture: 'relaxed' },
+          armR: { mode: 'fk', upperAngle: -0.05 - br * 0.015, lowerAngle: 0.09 + br * 0.016, handGesture: 'relaxed' },
+          legL: { mode: 'fk', upperAngle: 0.07, lowerAngle: 0.04, grounded: true },
+          legR: { mode: 'fk', upperAngle: -0.07, lowerAngle: -0.04, grounded: true }
+        };
+      },
+      back: function (t) {
+        var br = Math.sin(t * 1.85) * 0.5 + 0.5;
+        var sway = Math.sin(t * 0.9) * 0.010;
+        return {
+          view: 'back',
+          rootX: Math.sin(t * 0.9) * 1.4,
+          rootY: 3.0 + (1 - br) * 1.1,
+          airLiftY: 0,
+          pelvisAngle: sway * 0.4,
+          spineAngle: sway,
+          chestAngle: 0,
+          headAngle: Math.sin(t * 0.65) * 0.014,
+          breath: br,
+          armLFront: false,
+          armRFront: false,
           hairOverBack: true,
           tailOverBack: true,
           tailMode: 'heroic_up',
-          // In back view: armL is viewer's LEFT (-X), armR is viewer's RIGHT (+X)
-          armL: {
-            mode: 'fk',
-            upperAngle: -0.17 - br * 0.02,
-            lowerAngle: -0.09 - br * 0.015,
-            handGesture: 'relaxed'
-          },
-          armR: {
-            mode: 'fk',
-            upperAngle: 0.17 + br * 0.02,
-            lowerAngle: 0.09 + br * 0.015,
-            handGesture: 'relaxed'
-          },
-          legL: {
-            mode: 'fk',
-            upperAngle: -0.06,
-            lowerAngle: -0.03,
-            grounded: true
-          },
-          legR: {
-            mode: 'fk',
-            upperAngle: 0.06,
-            lowerAngle: 0.03,
-            grounded: true
-          }
+          armL: { mode: 'fk', upperAngle: -0.14 - br * 0.018, lowerAngle: -0.07 - br * 0.012, handGesture: 'relaxed' },
+          armR: { mode: 'fk', upperAngle: 0.14 + br * 0.018, lowerAngle: 0.07 + br * 0.012, handGesture: 'relaxed' },
+          legL: { mode: 'fk', upperAngle: -0.04, lowerAngle: -0.02, grounded: true },
+          legR: { mode: 'fk', upperAngle: 0.04, lowerAngle: 0.02, grounded: true }
         };
       }
     }
   };
 
   // ==========================================================================
-  // 5. ACTION LOOKUP & STRICT 4-VIEW DISPATCH
+  // 6. ACTION LOOKUP & STRICT 4-VIEW DISPATCH
   // ==========================================================================
   var _missingWarned = Object.create(null);
 
@@ -578,7 +653,6 @@
       return { def: DEFAULT_IDLE_ACTION, variant: null };
     }
 
-    // Support 'actionId:variantName' shorthand
     var baseId = actionId;
     var variant = null;
     var colonIdx = String(actionId).indexOf(':');
@@ -591,7 +665,6 @@
       return { def: STUDIO.actions[baseId], variant: variant };
     }
 
-    // Search variants/aliases across all registered actions
     var keys = Object.keys(STUDIO.actions);
     for (var i = 0; i < keys.length; i++) {
       var candidate = STUDIO.actions[keys[i]];
@@ -633,7 +706,6 @@
 
     var rawPose = null;
     try {
-      // Priority 1: Variant-specific 4-view map
       if (variant && def.variants && def.variants[variant]) {
         var vDef = def.variants[variant];
         if (vDef.views && typeof vDef.views[v] === 'function') {
@@ -644,11 +716,9 @@
           rawPose = vDef.evaluate(effT, v, evalCtx);
         }
       }
-      // Priority 2: Action's explicit 4-view map (`views.hero`, `views.front`, `views.side`, `views.back`)
       if (!rawPose && def.views && typeof def.views[v] === 'function') {
         rawPose = def.views[v](effT, evalCtx);
       }
-      // Priority 3: Action's `evaluate(t, view, ctx)`
       if (!rawPose && typeof def.evaluate === 'function') {
         rawPose = def.evaluate(effT, v, evalCtx);
       }
@@ -668,13 +738,12 @@
   }
 
   // ==========================================================================
-  // 6. SEAMLESS HYBRID POSE BLENDER (FK <-> FK, IK <-> IK, & MIXED FK <-> IK!)
+  // 7. NATURAL BIOMECHANICAL POSE BLENDER (WITH TORSO ANTICIPATION & ARCS!)
   // ==========================================================================
   function blendLimb(limbSpecA, limbSpecB, solvedA, solvedB, t) {
     var modeA = limbSpecA.mode === 'ik' || limbSpecA.targetX !== undefined || limbSpecA.targetAnchor ? 'ik' : 'fk';
     var modeB = limbSpecB.mode === 'ik' || limbSpecB.targetX !== undefined || limbSpecB.targetAnchor ? 'ik' : 'fk';
 
-    // Shared metadata
     var pickB = t >= 0.45;
     var out = {
       handGesture: pickB ? limbSpecB.handGesture : limbSpecA.handGesture,
@@ -686,25 +755,23 @@
       grounded: pickB ? !!limbSpecB.grounded : !!limbSpecA.grounded
     };
 
-    // Case 1: Both FK -> pure angle & foreshortening lerp
-    if (modeA === 'fk' && modeB === 'fk') {
-      out.mode = 'fk';
-      out.upperAngle = M.lerpAngle(limbSpecA.upperAngle || 0, limbSpecB.upperAngle || 0, t);
-      out.lowerAngle = M.lerpAngle(limbSpecA.lowerAngle || 0, limbSpecB.lowerAngle || 0, t);
-      out.upperScale = M.lerp(
-        limbSpecA.upperScale !== undefined ? limbSpecA.upperScale : (limbSpecA.thighScale || 1),
-        limbSpecB.upperScale !== undefined ? limbSpecB.upperScale : (limbSpecB.thighScale || 1),
-        t
-      );
-      out.lowerScale = M.lerp(
-        limbSpecA.lowerScale !== undefined ? limbSpecA.lowerScale : (limbSpecA.shinScale || 1),
-        limbSpecB.lowerScale !== undefined ? limbSpecB.lowerScale : (limbSpecB.shinScale || 1),
-        t
-      );
+    // Same-anchor IK -> smooth relative target lerp!
+    if (
+      modeA === 'ik' && modeB === 'ik' &&
+      limbSpecA.targetAnchor && limbSpecA.targetAnchor === limbSpecB.targetAnchor &&
+      (limbSpecA.bendDir || 1) === (limbSpecB.bendDir || 1)
+    ) {
+      out.mode = 'ik';
+      out.targetAnchor = limbSpecB.targetAnchor;
+      out.targetRelX = M.lerp(limbSpecA.targetRelX || 0, limbSpecB.targetRelX || 0, t);
+      out.targetRelY = M.lerp(limbSpecA.targetRelY || 0, limbSpecB.targetRelY || 0, t);
+      out.bendDir = limbSpecB.bendDir !== undefined ? limbSpecB.bendDir : 1;
+      out.upperScale = M.lerp(solvedA.upperScale, solvedB.upperScale, t);
+      out.lowerScale = M.lerp(solvedA.lowerScale, solvedB.lowerScale, t);
       return out;
     }
 
-    // Case 2: Both direct-coordinate IK with matching bend polarity -> smooth target lerp
+    // Direct coordinate IK -> smooth coordinate lerp
     if (
       modeA === 'ik' && modeB === 'ik' &&
       !limbSpecA.targetAnchor && !limbSpecB.targetAnchor &&
@@ -715,36 +782,35 @@
       out.targetX = M.lerp(limbSpecA.targetX, limbSpecB.targetX, t);
       out.targetY = M.lerp(limbSpecA.targetY, limbSpecB.targetY, t);
       out.bendDir = limbSpecB.bendDir !== undefined ? limbSpecB.bendDir : 1;
-      out.upperScale = M.lerp(
-        limbSpecA.upperScale !== undefined ? limbSpecA.upperScale : (limbSpecA.thighScale || 1),
-        limbSpecB.upperScale !== undefined ? limbSpecB.upperScale : (limbSpecB.thighScale || 1),
-        t
-      );
-      out.lowerScale = M.lerp(
-        limbSpecA.lowerScale !== undefined ? limbSpecA.lowerScale : (limbSpecA.shinScale || 1),
-        limbSpecB.lowerScale !== undefined ? limbSpecB.lowerScale : (limbSpecB.shinScale || 1),
-        t
-      );
+      out.upperScale = M.lerp(solvedA.upperScale, solvedB.upperScale, t);
+      out.lowerScale = M.lerp(solvedA.lowerScale, solvedB.lowerScale, t);
       return out;
     }
 
-    // Case 3: Mixed FK <-> IK (or Anchor-IK) -> Convert via Solved Angles! ZERO SNAP!
+    // FK <-> FK or Mixed FK <-> IK: Smooth solved-angle interpolation with subtle
+    // mid-transition elbow-softness arc so hands travel naturally near the body!
+    var angleDelta = Math.abs(M.wrapAngle(solvedB.lowerAngle - solvedA.lowerAngle));
+    var wristArcBoost = angleDelta > 0.7 ? Math.sin(t * Math.PI) * 0.14 : 0;
+
     out.mode = 'fk';
     out.upperAngle = M.lerpAngle(solvedA.upperAngle, solvedB.upperAngle, t);
-    out.lowerAngle = M.lerpAngle(solvedA.lowerAngle, solvedB.lowerAngle, t);
+    out.lowerAngle = M.lerpAngle(solvedA.lowerAngle, solvedB.lowerAngle, M.clamp(t + wristArcBoost * 0.35, 0, 1));
     out.upperScale = M.lerp(solvedA.upperScale, solvedB.upperScale, t);
-    out.lowerScale = M.lerp(solvedA.lowerScale, solvedB.lowerScale, t);
+    out.lowerScale = M.lerp(solvedA.lowerScale, solvedB.lowerScale, t) * (1 - wristArcBoost * 0.18);
     return out;
   }
 
   function blendPoses(poseA, poseB, alpha, profileOrName, env) {
-    var t = M.easeInOutCubic(M.clamp(alpha, 0, 1));
+    var t = M.smootherstep(0, 1, M.clamp(alpha, 0, 1));
     if (t <= 0.001) return poseA;
     if (t >= 0.999) return poseB;
 
-    // Solve both endpoints cleanly so mixed FK<->IK transitions never snap!
     var rigA = Rig.solve(profileOrName || 'hero_male_muscular', poseA, env || {});
     var rigB = Rig.solve(profileOrName || 'hero_male_muscular', poseB, env || {});
+
+    // Natural human center-of-gravity torso lean anticipation when descending/rising from floor!
+    var rootYDelta = (poseB.rootY || 0) - (poseA.rootY || 0);
+    var floorLeanAnticipation = Math.abs(rootYDelta) > 55 ? Math.sin(t * Math.PI) * 0.085 : 0;
 
     var pickB = t >= 0.45;
     return {
@@ -752,11 +818,11 @@
       rootX: M.lerp(poseA.rootX || 0, poseB.rootX || 0, t),
       rootY: M.lerp(poseA.rootY || 0, poseB.rootY || 0, t),
       airLiftY: M.lerp(poseA.airLiftY || 0, poseB.airLiftY || 0, t),
-      pelvisAngle: M.lerpAngle(poseA.pelvisAngle || 0, poseB.pelvisAngle || 0, t),
-      spineAngle: M.lerpAngle(poseA.spineAngle || 0, poseB.spineAngle || 0, t),
-      chestAngle: M.lerpAngle(poseA.chestAngle || 0, poseB.chestAngle || 0, t),
-      neckAngle: M.lerpAngle(poseA.neckAngle || 0, poseB.neckAngle || 0, t),
-      headAngle: M.lerpAngle(poseA.headAngle || 0, poseB.headAngle || 0, t),
+      pelvisAngle: M.lerpAngle(poseA.pelvisAngle || 0, poseB.pelvisAngle || 0, t) + floorLeanAnticipation * 0.35,
+      spineAngle: M.lerpAngle(poseA.spineAngle || 0, poseB.spineAngle || 0, t) + floorLeanAnticipation,
+      chestAngle: M.lerpAngle(poseA.chestAngle || 0, poseB.chestAngle || 0, t) + floorLeanAnticipation * 0.45,
+      neckAngle: M.lerpAngle(poseA.neckAngle || 0, poseB.neckAngle || 0, t) - floorLeanAnticipation * 0.40,
+      headAngle: M.lerpAngle(poseA.headAngle || 0, poseB.headAngle || 0, t) - floorLeanAnticipation * 0.35,
       headOffsetX: M.lerp(poseA.headOffsetX || 0, poseB.headOffsetX || 0, t),
       headOffsetY: M.lerp(poseA.headOffsetY || 0, poseB.headOffsetY || 0, t),
       breath: M.lerp(poseA.breath || 0, poseB.breath || 0, t),
@@ -769,6 +835,7 @@
       tailOverBack: pickB ? poseB.tailOverBack : poseA.tailOverBack,
       padmasanaView: pickB ? poseB.padmasanaView : poseA.padmasanaView,
       tailMode: pickB ? poseB.tailMode : poseA.tailMode,
+      wingMode: pickB ? poseB.wingMode : poseA.wingMode,
       propMode: pickB ? poseB.propMode : poseA.propMode,
 
       armL: blendLimb(poseA.armL, poseB.armL, rigA.armL, rigB.armL, t),
@@ -779,7 +846,7 @@
   }
 
   // ==========================================================================
-  // 7. HIGH-LEVEL SOLVE CALL (ACTION + OPTIONAL BLEND -> SOLVED RIG!)
+  // 8. HIGH-LEVEL SOLVE CALL WITH AUTOMATIC SMOOTH ACTION TRANSITION!
   // ==========================================================================
   function solveActionRig(spec, timeSec, env) {
     var s = spec || {};
@@ -795,30 +862,103 @@
       intensity: s.intensity !== undefined ? s.intensity : 1.0
     };
 
-    var finalPose;
+    var targetAction = s.action || '__default_idle';
+    var targetKey = targetAction + ':' + (s.variant || '');
+    var eng = STUDIO.activeEngine;
+    var isExport = !!(eng && eng.state && eng.state.exportMode);
+
+    // Case A: Explicit timeline/director blendFrom + blendAlpha (< 0.999)
     if (s.blendFrom && s.blendAlpha !== undefined && s.blendAlpha < 0.999) {
       var poseA = evaluatePose(s.blendFrom, timeSec, view, Object.assign({}, evalOpts, {
         variant: s.blendFromVariant || null
       }));
-      var poseB = evaluatePose(s.action || '__default_idle', timeSec, view, evalOpts);
-      finalPose = blendPoses(poseA, poseB, s.blendAlpha, profile, env);
-    } else {
-      finalPose = evaluatePose(s.action || '__default_idle', timeSec, view, evalOpts);
+      var poseB = evaluatePose(targetAction, timeSec, view, evalOpts);
+      var manualBlended = blendPoses(poseA, poseB, s.blendAlpha, profile, env);
+      if (s.poseOverrides && typeof s.poseOverrides === 'object') {
+        Object.assign(manualBlended, s.poseOverrides);
+      }
+      var manualRig = Rig.solve(profile, manualBlended, env);
+      manualRig.actionId = targetAction;
+      manualRig.actionVariant = s.variant || null;
+      return manualRig;
     }
 
-    // Optional per-instance pose tweaks (e.g. director nudging headAngle or airLiftY)
+    // Evaluate current target pose & solve target rig
+    var currentPose = evaluatePose(targetAction, timeSec, view, evalOpts);
     if (s.poseOverrides && typeof s.poseOverrides === 'object') {
-      Object.assign(finalPose, s.poseOverrides);
+      Object.assign(currentPose, s.poseOverrides);
+    }
+    var targetRig = Rig.solve(profile, currentPose, env);
+    targetRig.actionId = targetAction;
+    targetRig.actionVariant = s.variant || null;
+
+    // Case B: Automatic Smooth Live Action Transition State Machine!
+    // Whenever action or variant switches in Studio Lab / live preview, smoothly
+    // cross-fade from the previous action/pose into the new action over 0.52s-0.72s!
+    if (!isExport) {
+      var actorKey = String(s.actorId || (env && env.seed) || 'default') + '_' + profile;
+      var tr = _actorTransitions[actorKey];
+      var nowMs = performance.now();
+
+      if (!tr) {
+        _actorTransitions[actorKey] = {
+          currentKey: targetKey,
+          currentAction: targetAction,
+          currentVariant: s.variant || null,
+          fromAction: null,
+          fromVariant: null,
+          snapshotRig: targetRig,
+          startWallMs: 0,
+          durationSec: 0.52,
+          active: false
+        };
+      } else if (tr.currentKey !== targetKey) {
+        tr.fromAction = tr.currentAction;
+        tr.fromVariant = tr.currentVariant;
+        tr.snapshotRig = tr.lastOutputRig || targetRig;
+        tr.currentKey = targetKey;
+        tr.currentAction = targetAction;
+        tr.currentVariant = s.variant || null;
+        tr.startWallMs = nowMs;
+        tr.durationSec = getRecommendedBlendDuration(tr.fromAction + ':' + (tr.fromVariant || ''), targetKey);
+        tr.active = true;
+        schedulePausedPreviewTick();
+      }
+
+      tr = _actorTransitions[actorKey];
+      if (tr && tr.active) {
+        var elapsedSec = (nowMs - tr.startWallMs) / 1000;
+        if (elapsedSec >= tr.durationSec) {
+          tr.active = false;
+          tr.lastOutputRig = targetRig;
+        } else {
+          var rawAlpha = M.clamp(elapsedSec / tr.durationSec, 0, 1);
+          // Blend live-evaluated fromAction pose with live targetAction pose AND solved rig!
+          var fromPose = evaluatePose(tr.fromAction, timeSec, view, Object.assign({}, evalOpts, {
+            variant: tr.fromVariant
+          }));
+          var blendedPose = blendPoses(fromPose, currentPose, rawAlpha, profile, env);
+          var poseBlendedRig = Rig.solve(profile, blendedPose, env);
+
+          // Also blend with snapshotRig during first half so even paused switches start from exact last frame!
+          var finalRig = typeof Rig.blendSolvedRigs === 'function'
+            ? Rig.blendSolvedRigs(tr.snapshotRig, poseBlendedRig, M.smootherstep(0, 1, rawAlpha))
+            : poseBlendedRig;
+          finalRig.actionId = targetAction;
+          finalRig.actionVariant = s.variant || null;
+          tr.lastOutputRig = finalRig;
+          return finalRig;
+        }
+      } else if (tr) {
+        tr.lastOutputRig = targetRig;
+      }
     }
 
-    var rig = Rig.solve(profile, finalPose, env);
-    rig.actionId = s.action || '__default_idle';
-    rig.actionVariant = s.variant || null;
-    return rig;
+    return targetRig;
   }
 
   // ==========================================================================
-  // 8. CATALOG LISTING HELPERS (FOR STUDIO LAB & EPISODE INSPECTOR UI)
+  // 9. CATALOG LISTING HELPERS (FOR STUDIO LAB & EPISODE INSPECTOR UI)
   // ==========================================================================
   function listAllActions() {
     var items = [];
@@ -870,7 +1010,7 @@
   }
 
   // ==========================================================================
-  // 9. EXPORT & REGISTER MODULE ON `window.UNTOLD_STUDIO`
+  // 10. EXPORT & REGISTER MODULE ON `window.UNTOLD_STUDIO`
   // ==========================================================================
   var ActionManagerAPI = {
     EXPRESSIONS: EXPRESSIONS,
@@ -883,11 +1023,12 @@
     solveActionRig: solveActionRig,
     solveExpression: solveExpression,
     computeTestLipSync: computeTestLipSync,
+    getRecommendedBlendDuration: getRecommendedBlendDuration,
     listAllActions: listAllActions,
     listAllExpressions: listAllExpressions
   };
 
   STUDIO.ActionManager = ActionManagerAPI;
   STUDIO.EXPRESSIONS = EXPRESSIONS;
-  STUDIO.registerModule('action_manager', ActionManagerAPI, { version: '6.0.0', phase: 1 });
+  STUDIO.registerModule('action_manager', ActionManagerAPI, { version: '6.4.0', phase: 1 });
 })(window);
