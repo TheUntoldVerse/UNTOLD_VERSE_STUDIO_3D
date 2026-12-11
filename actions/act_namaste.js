@@ -1,20 +1,25 @@
 /**
  * ============================================================================
- * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.3 Sync)
- * PHASE 2 — ACTION #3: actions/act_namaste.js (v4.0)
+ * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.4 / v6.6 Sync)
+ * PHASE 2 — ACTION #3: actions/act_namaste.js (v5.0 — True 3/4 Praying Diamond)
  * ----------------------------------------------------------------------------
  * Hand-Crafted 4-View Pranam / Namaste Action Pack (`hero`, `front`, `side`, `back`):
  *  2 Devotional Real-Life Variants (100% Smooth Breathing, ZERO Sudden Motion):
  *   1. `namaste_pranam`   — Graceful Standing Heart-Level Anjali Mudra
  *   2. `namaste_deep_bow` — Deep Bhakti Shraddha Pranam (Reverent Bow)
  *
- * v4.0 Visual Anatomy Fix (`hero` 3/4):
- *  - Eliminates hairpin bicep-fold on far `armL`! Both forearms now angle
- *    cleanly FORWARD & UPWARD (+X, -Y) ahead of the chest with crisp negative
- *    space between sternum & praying palms — classic Ramayana 3/4 Pranam!
- *  - Keeps `armLFront: false` (EXACT same layer as Standing & Walking -> 0% pop).
- *  - Zero IK singularity, zero twitch, 100% flush palm-to-palm join across ALL
- *    7 proportion profiles!
+ * v5.0 Deep-Analysis Surgical Upgrades:
+ *  1. True 3/4 Perspective Praying Diamond (`hero` view):
+ *     - `armL` (`armLFront: true`) uses `upperAngle: +0.24` (`elbowL` cleanly
+ *       outside right chest edge) and NEGATIVE `lowerAngle: -2.48` (pointing
+ *       UP-LEFT `-X, -Y` inward to the 3/4 Heart Center `x ~ +28px`)!
+ *     - Eliminates overhead transition swing: `lerpAngle(+0.17 -> -2.48)` swings
+ *       smoothly INWARD across the front of the waist straight up to the heart!
+ *     - Eliminates hairpin bicep fold: forms a wide 51° open triangle (`>`)
+ *       mirroring `armR` (`<`) right over the 3/4 sternum!
+ *  2. Vertical Pillar Legs synced to `rig_skeleton.js` v6.4 tucked hip sockets
+ *     (ZERO `/ \` A-frame splay in Front/Back, ZERO scissor split in Hero/Side!).
+ *  3. Anatomically exact Back-View elbow poise (`armLFront: false, armRFront: false`).
  * ============================================================================
  */
 (function (global) {
@@ -28,24 +33,24 @@
   var Rig = STUDIO.RigSkeleton;
 
   // ==========================================================================
-  // SHARED REAL-LIFE DEVOTIONAL BREATHING & GROUNDING HELPERS
+  // SHARED REAL-LIFE DEVOTIONAL BREATHING & VERTICAL PILLAR GROUNDING
   // ==========================================================================
-  function computeStraightRootY(profile, maxFootDx, straightRatio) {
+  function computeStraightRootY(profile, maxFootDxFromHip, straightRatio) {
     var L = profile.thighLen + profile.shinLen;
     var targetReach = L * (straightRatio || 0.994);
-    var dx = Math.min(Math.abs(maxFootDx || 0), targetReach * 0.40);
+    var dx = Math.min(Math.abs(maxFootDxFromHip || 0), targetReach * 0.35);
     var dyNeed = Math.sqrt(Math.max(1, targetReach * targetReach - dx * dx));
-    return Math.max(1.2, (L * 0.992) - dyNeed);
+    return Math.max(1.5, (L * 0.992) - dyNeed);
   }
 
   function sampleDevotionalBreath(t, rate, intensity) {
     var k = M.clamp(intensity !== undefined ? intensity : 1.0, 0.25, 1.4);
-    var ph = t * (rate || 1.40);            // ~4.5s serene devotional breath cycle
+    var ph = t * (rate || 1.38);            // ~4.55s serene devotional breath cycle
     var raw = Math.sin(ph) * 0.5 + 0.5;
     var breath = raw * raw * (3 - 2 * raw); // smooth natural inhale/exhale pause
     var follow = Math.sin(ph - 0.55) * 0.5 + 0.5;
-    var sway = Math.sin(t * 0.62) * k;
-    return { breath: breath, follow: follow, sway: sway, k: k };
+    var poise = Math.sin(t * 0.62) * k;
+    return { breath: breath, follow: follow, poise: poise, k: k };
   }
 
   function groundedLegIK(footX, profile, bendDir) {
@@ -63,8 +68,8 @@
 
   /**
    * Computes exact `handL` position relative to `chest` for `hero` view FK `armL`
-   * (honoring `rig_skeleton.js` v6.3 `chestAngle`, `collarDrop`, `shoulderDrop`),
-   * so near `armR` meets `armL` palm-to-palm with 0.0px drift on ALL 7 profiles!
+   * (honoring `rig_skeleton.js` v6.4 `chestAngle`, `collarDrop`, `shoulderDrop`),
+   * so `armR` meets `armL` palm-to-palm at the 3/4 Heart Center with 0.0px drift!
    */
   function computeHeroArmLPalmRelChest(p, totalChestAngle, uAngL, lAngL, uScaleL, lScaleL) {
     var vg = Rig.VIEW_GEOMETRY.hero;
@@ -98,54 +103,56 @@
       label: cfg.label,
       views: {
         // --------------------------------------------------------------------
-        // VIEW 1: HERO 3/4 VIEW (OPEN FORWARD PRAYING SILHOUETTE, ZERO FOLD!)
+        // VIEW 1: HERO 3/4 VIEW (TRUE 3/4 PRAYING DIAMOND `< >` OVER HEART!)
         // --------------------------------------------------------------------
         hero: function (t, ctx) {
           var p = ctx.profile;
           var b = sampleDevotionalBreath(t, cfg.breathRate, ctx.intensity);
 
-          // Tall noble legs aligned cleanly with v6.3 tucked hip sockets (0% knee crouch!)
-          var footLX = p.hipW * 0.34;
-          var footRX = -p.hipW * 0.32;
-          var baseRootY = computeStraightRootY(p, p.hipW * 0.14, 0.994);
+          // Vertical pillar legs aligned directly beneath v6.4 Hero hip sockets!
+          var footLX = p.hipW * 0.245;
+          var footRX = -p.hipW * 0.245;
+          var baseRootY = computeStraightRootY(p, p.hipW * 0.04, 0.994);
 
-          var pelvisAng = cfg.bowPelvis + b.sway * 0.005;
-          var spineAng = cfg.bowSpine + b.sway * 0.007 + (b.breath - 0.5) * 0.010;
+          var pelvisAng = cfg.bowPelvis;
+          var spineAng = cfg.bowSpine + (b.breath - 0.5) * 0.010;
           var chestAng = cfg.bowChest + (b.breath - 0.5) * 0.012;
-          var baseHunch = p.baseHunch || 0;
-          var totalChestAng = pelvisAng + spineAng + baseHunch + chestAng;
+          var totalChestAng = pelvisAng + spineAng + (p.baseHunch || 0) + chestAng;
 
-          // Far `armL`: hangs naturally straight down behind front chest line,
-          // then forearm reaches FORWARD & UP (+X, -Y) cleanly ahead of chest!
-          var breathMicro = (b.follow - 0.5) * 0.016 * b.k;
-          var uScaleL = 0.84;
+          // Subtle devotional prayer-breath micro-rise
+          var breathMicro = (b.follow - 0.5) * 0.022 * b.k;
+          var uScaleL = cfg.heroUScaleL;
           var lScaleL = cfg.heroLScaleL;
-          var uAngL = cfg.heroUAngL + breathMicro * 0.6;
+          var uAngL = cfg.heroUAngL + breathMicro * 0.4;
+          // CRITICAL: Negative `lAngL` (-2.48 rad) angles forearm UP-LEFT (-X, -Y)
+          // from outer elbow (+85px) inward to 3/4 heart center (+28px)!
           var lAngL = cfg.heroLAngL - breathMicro;
 
           var palmL = computeHeroArmLPalmRelChest(p, totalChestAng, uAngL, lAngL, uScaleL, lScaleL);
 
           return {
             view: 'hero',
-            rootX: cfg.heroRootX + b.sway * 1.2,
-            rootY: baseRootY + cfg.bowRootDrop + (1 - b.breath) * 0.8,
+            rootX: cfg.heroRootX + b.poise * 0.30,
+            rootY: baseRootY + cfg.bowRootDrop + (1 - b.breath) * 0.85,
             airLiftY: 0,
             pelvisAngle: pelvisAng,
             spineAngle: spineAng,
             chestAngle: chestAng,
             neckAngle: cfg.bowNeck,
-            headAngle: cfg.bowHead + (b.follow - 0.5) * 0.018,
+            headAngle: cfg.bowHead + (0.5 - b.follow) * 0.018,
             breath: b.breath,
 
-            // TRUE 3/4 ANATOMICAL DEPTH LAW (matches Standing & Walking -> 0% layer pop!):
-            armLFront: false,
+            // BOTH forearms sit IN FRONT of chest forming the 3/4 Praying Diamond `< >`
+            // (just like Front view rotated 30° into 3/4 perspective!)
+            armLFront: true,
             armRFront: true,
             legLFront: false,
             legRFront: true,
             tailMode: 'calm_curve',
             propMode: 'hidden',
 
-            // Far Left Arm (`armL`): smooth zero-singularity FK emerging forward ahead of chest!
+            // Right-side arm (`armL`): elbow drops cleanly outside right rib (+85px),
+            // forearm angles UP-LEFT (-2.48 rad) inward to 3/4 heart center (+28px)!
             armL: {
               mode: 'fk',
               upperAngle: uAngL,
@@ -153,20 +160,21 @@
               upperScale: uScaleL,
               lowerScale: lScaleL,
               handGesture: 'namaste',
-              handAngleOffset: 0.26
+              handAngleOffset: -0.52
             },
 
-            // Near Right Arm (`armR`): classic open ~85° elbow sweeping across chest to meet `armL` flush!
+            // Left-side arm (`armR`): elbow drops outside left rib (-48px),
+            // forearm angles UP-RIGHT (+2.33 rad) meeting `armL` palm-to-palm!
             armR: {
               mode: 'ik',
               targetAnchor: 'chest',
-              targetRelX: palmL.x - 4.5,
-              targetRelY: palmL.y + 0.5,
+              targetRelX: palmL.x - 5.0,
+              targetRelY: palmL.y,
               bendDir: -1,
-              upperScale: 0.98,
-              lowerScale: 0.98,
+              upperScale: 0.94,
+              lowerScale: 0.92,
               handGesture: 'namaste',
-              handAngleOffset: 0.61
+              handAngleOffset: 0.66
             },
 
             legL: groundedLegIK(footLX, p, 1),
@@ -175,29 +183,31 @@
         },
 
         // --------------------------------------------------------------------
-        // VIEW 2: FRONT VIEW (LOCKED — BOTH ARMS IN FRONT MEETING DEAD-CENTER!)
+        // VIEW 2: FRONT 0° VIEW (SYMMETRICAL PRAYING DIAMOND + PILLAR LEGS!)
         // --------------------------------------------------------------------
         front: function (t, ctx) {
           var p = ctx.profile;
           var b = sampleDevotionalBreath(t, cfg.breathRate, ctx.intensity);
-          var footLX = p.hipW * 0.31;
-          var footRX = -p.hipW * 0.31;
-          var baseRootY = computeStraightRootY(p, p.hipW * 0.05, 0.993);
 
-          var palmBreathY = (0.5 - b.follow) * 3.6 * b.k;
+          // Vertical pillar legs under v6.4 Front hip sockets (ZERO `/ \` A-frame!)
+          var footLX = p.hipW * 0.305;
+          var footRX = -p.hipW * 0.305;
+          var baseRootY = computeStraightRootY(p, p.hipW * 0.02, 0.994);
+
+          var palmBreathY = (0.5 - b.follow) * 3.0 * b.k;
           var palmY = cfg.palmRelY + palmBreathY;
 
           return {
             view: 'front',
-            rootX: b.sway * 1.2,
-            rootY: baseRootY + cfg.bowRootDrop * 0.7 + (1 - b.breath) * 0.9,
+            rootX: b.poise * 0.25,
+            rootY: baseRootY + cfg.bowRootDrop * 0.7 + (1 - b.breath) * 0.85,
             airLiftY: 0,
-            pelvisAngle: b.sway * 0.005,
-            spineAngle: b.sway * 0.006,
-            chestAngle: b.sway * 0.005,
+            pelvisAngle: 0,
+            spineAngle: 0,
+            chestAngle: 0,
             neckAngle: 0,
-            headAngle: b.sway * 0.010,
-            headOffsetY: cfg.frontHeadDrop + (0.5 - b.follow) * 1.6,
+            headAngle: b.poise * 0.006,
+            headOffsetY: cfg.frontHeadDrop + (0.5 - b.follow) * 1.5,
             breath: b.breath,
 
             armLFront: true,
@@ -236,29 +246,31 @@
         },
 
         // --------------------------------------------------------------------
-        // VIEW 3: SIDE 90° PROFILE VIEW (CLASSIC RAMAYANA SIDE PRANAM!)
+        // VIEW 3: SIDE 90° PROFILE VIEW (UNIFIED PROFILE LEGS + SIDE PRANAM!)
         // --------------------------------------------------------------------
         side: function (t, ctx) {
           var p = ctx.profile;
           var b = sampleDevotionalBreath(t, cfg.breathRate, ctx.intensity);
-          var footLX = p.hipW * 0.24;
-          var footRX = -p.hipW * 0.22;
-          var baseRootY = computeStraightRootY(p, p.hipW * 0.16, 0.994);
 
-          var palmBreathY = (0.5 - b.follow) * 3.8 * b.k;
+          // Unified vertical side-profile legs (ZERO scissor split!)
+          var footLX = p.hipW * 0.08;
+          var footRX = -p.hipW * 0.03;
+          var baseRootY = computeStraightRootY(p, p.hipW * 0.04, 0.994);
+
+          var palmBreathY = (0.5 - b.follow) * 3.2 * b.k;
           var palmX = p.chestW * cfg.sidePalmXFrac;
           var palmY = (cfg.palmRelY - 4) + palmBreathY;
 
           return {
             view: 'side',
-            rootX: cfg.heroRootX + b.sway * 1.0,
-            rootY: baseRootY + cfg.bowRootDrop + (1 - b.breath) * 0.9,
+            rootX: cfg.heroRootX + b.poise * 0.30,
+            rootY: baseRootY + cfg.bowRootDrop + (1 - b.breath) * 0.85,
             airLiftY: 0,
             pelvisAngle: cfg.bowPelvis * 1.05,
-            spineAngle: cfg.bowSpine * 1.08 + (b.breath - 0.5) * 0.014,
-            chestAngle: cfg.bowChest * 1.08 + (b.breath - 0.5) * 0.016,
+            spineAngle: cfg.bowSpine * 1.08 + (b.breath - 0.5) * 0.012,
+            chestAngle: cfg.bowChest * 1.08 + (b.breath - 0.5) * 0.014,
             neckAngle: cfg.bowNeck * 1.05,
-            headAngle: cfg.bowHead * 1.10 + (b.follow - 0.5) * 0.022,
+            headAngle: cfg.bowHead * 1.10 + (0.5 - b.follow) * 0.020,
             breath: b.breath,
 
             armLFront: false,
@@ -268,14 +280,15 @@
             tailMode: 'calm_curve',
             propMode: 'hidden',
 
+            // Twin forward-praying arms trigger `hideSideTwinArmL` cleanly for crisp profile!
             armL: {
               mode: 'ik',
               targetAnchor: 'chest',
-              targetRelX: palmX + 4.0,
-              targetRelY: palmY - 1.5,
+              targetRelX: palmX + 3.0,
+              targetRelY: palmY - 1.0,
               bendDir: -1,
-              upperScale: 0.94,
-              lowerScale: 0.94,
+              upperScale: 0.95,
+              lowerScale: 0.95,
               handGesture: 'namaste',
               handAngleOffset: 0.34
             },
@@ -297,30 +310,32 @@
         },
 
         // --------------------------------------------------------------------
-        // VIEW 4: BACK VIEW (STRICT DEPTH LAW: HANDS 100% BEHIND TORSO!)
+        // VIEW 4: BACK 180° VIEW (HANDS 100% BEHIND TORSO + SHORTEST ARC!)
         // --------------------------------------------------------------------
         back: function (t, ctx) {
           var p = ctx.profile;
           var b = sampleDevotionalBreath(t, cfg.breathRate, ctx.intensity);
-          var footLX = -p.hipW * 0.31;
-          var footRX = p.hipW * 0.31;
-          var baseRootY = computeStraightRootY(p, p.hipW * 0.05, 0.993);
 
-          var armBreath = (b.follow - 0.5) * 0.03 * b.k;
+          var footLX = -p.hipW * 0.305;
+          var footRX = p.hipW * 0.305;
+          var baseRootY = computeStraightRootY(p, p.hipW * 0.02, 0.994);
+
+          var armBreath = (b.follow - 0.5) * 0.024 * b.k;
 
           return {
             view: 'back',
-            rootX: b.sway * 1.2,
-            rootY: baseRootY + cfg.bowRootDrop * 0.7 + (1 - b.breath) * 0.9,
+            rootX: -b.poise * 0.25,
+            rootY: baseRootY + cfg.bowRootDrop * 0.7 + (1 - b.breath) * 0.85,
             airLiftY: 0,
-            pelvisAngle: b.sway * 0.005,
-            spineAngle: b.sway * 0.006,
-            chestAngle: b.sway * 0.005,
+            pelvisAngle: 0,
+            spineAngle: 0,
+            chestAngle: 0,
             neckAngle: 0,
-            headAngle: b.sway * 0.008,
-            headOffsetY: cfg.frontHeadDrop + (0.5 - b.follow) * 1.5,
+            headAngle: -b.poise * 0.006,
+            headOffsetY: cfg.frontHeadDrop + (0.5 - b.follow) * 1.4,
             breath: b.breath,
 
+            // STRICT BACK DEPTH LAW: Praying hands hidden 100% BEHIND front chest!
             armLFront: false,
             armRFront: false,
             legLFront: false,
@@ -330,18 +345,22 @@
             tailMode: 'calm_curve',
             propMode: 'hidden',
 
+            // Viewer's left (`armL`, -X): elbow softly outside left waist (-0.20),
+            // forearm folds INWARD (+2.36) behind chest!
             armL: {
               mode: 'fk',
-              upperAngle: 0.16 + armBreath,
-              lowerAngle: 2.38 + armBreath,
+              upperAngle: -0.20 - armBreath * 0.5,
+              lowerAngle: 2.36 + armBreath,
               upperScale: 0.84,
               lowerScale: 0.68,
               handGesture: 'namaste'
             },
+            // Viewer's right (`armR`, +X): elbow softly outside right waist (+0.20),
+            // forearm folds INWARD (-2.36) behind chest!
             armR: {
               mode: 'fk',
-              upperAngle: -0.16 - armBreath,
-              lowerAngle: -2.38 - armBreath,
+              upperAngle: 0.20 + armBreath * 0.5,
+              lowerAngle: -2.36 - armBreath,
               upperScale: 0.84,
               lowerScale: 0.68,
               handGesture: 'namaste'
@@ -360,38 +379,40 @@
   // ==========================================================================
   var NAMASTE_PRANAM = createNamasteVariant({
     label: 'Pranam Namaste (Heart Level)',
-    breathRate: 1.40,
-    heroRootX: 1.5,
+    breathRate: 1.38,
+    heroRootX: 1.0,
     bowRootDrop: 0.4,
-    bowPelvis: 0.008,
-    bowSpine: 0.030,
-    bowChest: 0.018,
-    bowNeck: 0.024,
-    bowHead: 0.065,
+    bowPelvis: 0.006,
+    bowSpine: 0.024,
+    bowChest: 0.016,
+    bowNeck: 0.022,
+    bowHead: 0.060,
     frontHeadDrop: 2.5,
-    heroUAngL: -0.02,         // Hangs naturally straight behind chest edge (ZERO outer knot!)
-    heroLAngL: 2.62,          // Forearm opens FORWARD & UP (+X, -Y) ahead of chest!
-    heroLScaleL: 0.74,
-    sidePalmXFrac: 0.66,
+    heroUAngL: 0.24,          // Elbow drops cleanly outside right chest edge (+85px)
+    heroLAngL: -2.48,         // Forearm angles UP-LEFT (-X, -Y) inward to 3/4 Heart Center (+28px)!
+    heroUScaleL: 0.88,
+    heroLScaleL: 0.76,
+    sidePalmXFrac: 0.64,
     palmRelY: 16
   });
 
   var NAMASTE_DEEP_BOW = createNamasteVariant({
     label: 'Deep Bhakti Shraddha Pranam',
-    breathRate: 1.22,
-    heroRootX: 4.5,
-    bowRootDrop: 2.0,
-    bowPelvis: 0.030,
-    bowSpine: 0.100,
-    bowChest: 0.068,
-    bowNeck: 0.046,
-    bowHead: 0.140,
-    frontHeadDrop: 9.0,
-    heroUAngL: 0.06,
-    heroLAngL: 2.56,
+    breathRate: 1.20,
+    heroRootX: 3.5,
+    bowRootDrop: 1.8,
+    bowPelvis: 0.026,
+    bowSpine: 0.092,
+    bowChest: 0.062,
+    bowNeck: 0.044,
+    bowHead: 0.135,
+    frontHeadDrop: 8.5,
+    heroUAngL: 0.26,
+    heroLAngL: -2.54,
+    heroUScaleL: 0.88,
     heroLScaleL: 0.78,
-    sidePalmXFrac: 0.70,
-    palmRelY: 2
+    sidePalmXFrac: 0.68,
+    palmRelY: 4
   });
 
   // ==========================================================================

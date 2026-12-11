@@ -1,7 +1,7 @@
 /**
  * ============================================================================
- * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.3 Sync)
- * PHASE 2 — ACTION #10 (FINAL): actions/act_apsara_grace.js
+ * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.4 / v6.6.1 Sync)
+ * PHASE 2 — ACTION #10 (FINAL): actions/act_apsara_grace.js (v2.0 — True Nritya Grace)
  * ----------------------------------------------------------------------------
  * Hand-Crafted 4-View Classical Grace & Mountain Serenity Pack (`hero`, `front`, `side`, `back`):
  *  2 Poetic Mythological Variants (Episode 1 Part 1, Part 3 & Part 4 Ready!):
@@ -11,13 +11,15 @@
  *                                 (Mata Anjana on dark monsoon Megh-Shikhar,
  *                                  delicately steadying her yellow-red silk pallu!)
  *
- * Technical & Anatomical Guarantees:
- *  - Authentic Tribhanga 3-fold S-curve (`pelvis` <-> `chest` <-> `head`) with
- *    silky phase-lagged wrist & arm flow (ZERO robotic snapping!).
- *  - Tall grounded stance aligned to `rig_skeleton.js` v6.3 tucked hip sockets
- *    (`bendDir: 0` in Front & Back -> ZERO crab/frog knees!).
- *  - Strict Back-View Depth Law: `armLFront: false, armRFront: false`,
- *    `hairOverBack: true`, `tailOverBack: true`!
+ * v2.0 Deep-Analysis Surgical Upgrades:
+ *  1. Close-Footed Classical Stance & Vertical Pillar Legs Synced to v6.4 Hips:
+ *     Eliminates 82–98px scissor-split shins in `hero` & `side` views!
+ *  2. Continuous Blooming Alapadma Lotus Curve on `armR` in `apsara_tribhanga_dance`:
+ *     Eliminates the sharp 93° `<` chicken-wing elbow & belly-crossing forearm;
+ *     both angles share sign in `front`/`back` for silky outward-blooming transitions!
+ *  3. Pure 3D-Foreshortened Anatomical FK in `peak_serenity_breeze`:
+ *     Replaces 2-Bone IK chest target so `armR` holds the shoulder pallu with a
+ *     relaxed low elbow and zero hairpin bicep fold!
  * ============================================================================
  */
 (function (global) {
@@ -32,10 +34,10 @@
   // ==========================================================================
   // SHARED CLASSICAL GRACE & GROUNDING HELPERS
   // ==========================================================================
-  function computeStraightRootY(profile, maxFootDx, straightRatio) {
+  function computeStraightRootY(profile, maxFootDxFromHip, straightRatio) {
     var L = profile.thighLen + profile.shinLen;
-    var targetReach = L * (straightRatio || 0.991);
-    var dx = Math.min(Math.abs(maxFootDx || 0), targetReach * 0.40);
+    var targetReach = L * (straightRatio || 0.993);
+    var dx = Math.min(Math.abs(maxFootDxFromHip || 0), targetReach * 0.35);
     var dyNeed = Math.sqrt(Math.max(1, targetReach * targetReach - dx * dx));
     return Math.max(1.5, (L * 0.992) - dyNeed);
   }
@@ -62,12 +64,12 @@
    */
   function sampleNrityaFlow(t, rate, intensity) {
     var k = M.clamp(intensity !== undefined ? intensity : 1.0, 0.25, 1.4);
-    var ph = t * (rate || 1.32);              // ~4.75s silky classical flow cycle
+    var ph = t * (rate || 1.28);              // ~4.9s silky classical flow cycle
     var hipWave = Math.sin(ph) * k;
     var chestWave = Math.sin(ph - 0.45) * k;
     var armWave = Math.sin(ph - 0.85) * k;
     var wristWave = Math.sin(ph - 1.25) * k;
-    var breath = Math.sin(t * 1.48) * 0.5 + 0.5;
+    var breath = Math.sin(t * 1.45) * 0.5 + 0.5;
     return {
       hip: hipWave,
       chest: chestWave,
@@ -85,27 +87,28 @@
     label: 'Apsara Classical Tribhanga Dance (Swarglok)',
     views: {
       // ----------------------------------------------------------------------
-      // VIEW 1: HERO 3/4 VIEW (AJANTA CELESTIAL LOTUS ARC!)
+      // VIEW 1: HERO 3/4 VIEW (CLOSE-FOOTED ODISSI TRIBHANGA & LOTUS ARCS!)
       // ----------------------------------------------------------------------
       hero: function (t, ctx) {
         var p = ctx.profile;
-        var w = sampleNrityaFlow(t, 1.32, ctx.intensity);
+        var w = sampleNrityaFlow(t, 1.28, ctx.intensity);
 
-        var footLX = p.hipW * 0.62;
-        var footRX = -p.hipW * 0.34;
-        var baseRootY = computeStraightRootY(p, p.hipW * 0.28, 0.986);
+        // Close-footed classical dance stance aligned under v6.4 Hero hip sockets!
+        var footLX = p.hipW * 0.29;    // poised front half-toe
+        var footRX = -p.hipW * 0.23;   // grounded supporting leg
+        var baseRootY = computeStraightRootY(p, p.hipW * 0.08, 0.992);
 
         return {
           view: 'hero',
-          rootX: -6 + w.hip * 4.5,
-          rootY: baseRootY + 2.5 + (0.5 - w.hip * 0.5) * 3.5,
+          rootX: -3.0 + w.hip * 2.2,
+          rootY: baseRootY + 1.5 + (0.5 - w.hip * 0.5) * 2.0,
           airLiftY: 0,
-          // Classic Tribhanga 3-fold S-curve: Pelvis <-> Spine/Chest <-> Head!
-          pelvisAngle: -0.075 + w.hip * 0.032,
-          spineAngle: 0.105 + w.chest * 0.030,
-          chestAngle: 0.045 + w.breath * 0.020,
-          neckAngle: -0.045,
-          headAngle: -0.095 + w.wrist * 0.038,
+          // Authentic Tribhanga 3-fold S-curve: Pelvis <-> Spine/Chest <-> Head!
+          pelvisAngle: -0.065 + w.hip * 0.024,
+          spineAngle: 0.090 + w.chest * 0.022,
+          chestAngle: 0.036 + w.breath * 0.016,
+          neckAngle: -0.040,
+          headAngle: -0.085 + w.wrist * 0.028,
           breath: w.breath,
 
           armLFront: false,
@@ -115,30 +118,30 @@
           tailMode: 'calm_curve',
           propMode: 'hidden',
 
-          // Leading far arm (`armL`): Heavenly arched overhead-forward Nritya lotus crescent!
+          // Leading arm (`armL`): Heavenly arched overhead-forward Nritya lotus crescent!
           armL: {
             mode: 'fk',
-            upperAngle: 1.90 + w.arm * 0.11,
-            lowerAngle: 2.56 + w.wrist * 0.14,
-            upperScale: 0.95,
-            lowerScale: 0.92,
+            upperAngle: 1.72 + w.arm * 0.09,
+            lowerAngle: 2.48 + w.wrist * 0.12,
+            upperScale: 0.94,
+            lowerScale: 0.90,
             handGesture: 'open_grace',
-            handAngleOffset: -0.34 + w.wrist * 0.10
+            handAngleOffset: -0.32 + w.wrist * 0.08
           },
-          // Near foreground arm (`armR`): Flowing graceful Alapadma sweep across waist/rib!
+          // Near foreground arm (`armR`): Graceful lower lotus poise beside hip/thigh
+          // (leaves chest, waist & Kamarbandh 100% unobstructed!)
           armR: {
             mode: 'fk',
-            upperAngle: -0.34 + w.arm * 0.09,
-            lowerAngle: 1.18 + w.wrist * 0.15,
-            upperScale: 0.96,
-            lowerScale: 0.94,
+            upperAngle: -0.16 + w.arm * 0.06,
+            lowerAngle: 0.48 + w.wrist * 0.11,
+            upperScale: 0.94,
+            lowerScale: 0.82,
             handGesture: 'open_grace',
-            handAngleOffset: 0.24 - w.wrist * 0.10
+            handAngleOffset: 0.22 - w.wrist * 0.08
           },
 
-          // Poised dancer's front foot (gentle raised heel!) + grounded back support foot
           legL: groundedLegIK(footLX, p, 1, {
-            liftY: 4.5 + (0.5 + 0.5 * w.hip) * 3.5,
+            liftY: 5.5 + (0.5 + 0.5 * w.hip) * 2.5,
             footAngle: 0.22,
             heelLift: 0.65
           }),
@@ -147,28 +150,26 @@
       },
 
       // ----------------------------------------------------------------------
-      // VIEW 2: FRONT VIEW (ICONIC TEMPLE SCULPTURE TRIBHANGA S-CURVE!)
+      // VIEW 2: FRONT 0° VIEW (ICONIC AJANTA / ODISSI TRIBHANGA SCULPTURE!)
       // ----------------------------------------------------------------------
       front: function (t, ctx) {
         var p = ctx.profile;
-        var w = sampleNrityaFlow(t, 1.32, ctx.intensity);
+        var w = sampleNrityaFlow(t, 1.28, ctx.intensity);
 
-        // Aligned neatly beneath v6.3 tucked hips (`bendDir: 0` -> ZERO crab knees!)
-        var footLX = p.hipW * 0.36;    // poised front half-toe (viewer's right +X)
-        var footRX = -p.hipW * 0.28;   // graceful grounded weight leg (viewer's left -X)
-        var baseRootY = computeStraightRootY(p, p.hipW * 0.12, 0.988);
+        var footLX = p.hipW * 0.33;    // poised half-toe (viewer's right +X)
+        var footRX = -p.hipW * 0.28;   // grounded support leg (viewer's left -X)
+        var baseRootY = computeStraightRootY(p, p.hipW * 0.06, 0.992);
 
         return {
           view: 'front',
-          rootX: -7 + w.hip * 4.5,
-          rootY: baseRootY + 2.0 + (0.5 - w.hip * 0.5) * 3.0,
+          rootX: -3.5 + w.hip * 2.2,
+          rootY: baseRootY + 1.5 + (0.5 - w.hip * 0.5) * 2.0,
           airLiftY: 0,
-          // Authentic Front-View Tribhanga hip-sway & opposite head grace!
-          pelvisAngle: -0.085 + w.hip * 0.036,
-          spineAngle: 0.110 + w.chest * 0.032,
-          chestAngle: 0.045 + w.chest * 0.020,
-          neckAngle: -0.055,
-          headAngle: -0.105 + w.wrist * 0.035,
+          pelvisAngle: -0.072 + w.hip * 0.026,
+          spineAngle: 0.095 + w.chest * 0.024,
+          chestAngle: 0.038 + w.chest * 0.016,
+          neckAngle: -0.048,
+          headAngle: -0.092 + w.wrist * 0.028,
           breath: w.breath,
 
           armLFront: true,
@@ -179,32 +180,33 @@
           propMode: 'hidden',
 
           // Viewer's right (`armL`): Classical Odissi overhead lotus-halo arc clear of face!
+          // Same-sign positive angles (`+1.52 -> +2.54`) -> lifts smoothly outward-up!
           armL: {
             mode: 'fk',
-            upperAngle: 1.66 + w.arm * 0.10,
-            lowerAngle: 2.62 + w.wrist * 0.13,
-            upperScale: 0.92,
-            lowerScale: 0.88,
-            handGesture: 'open_grace',
-            handAngleOffset: -0.36 + w.wrist * 0.10
-          },
-          // Viewer's left (`armR`): Flowing graceful waist-level dance mudra!
-          armR: {
-            mode: 'fk',
-            upperAngle: -0.50 + w.arm * 0.08,
-            lowerAngle: 1.12 + w.wrist * 0.14,
+            upperAngle: 1.52 + w.arm * 0.08,
+            lowerAngle: 2.54 + w.wrist * 0.11,
             upperScale: 0.90,
             lowerScale: 0.86,
             handGesture: 'open_grace',
-            handAngleOffset: 0.26 - w.wrist * 0.10
+            handAngleOffset: -0.34 + w.wrist * 0.08
+          },
+          // Viewer's left (`armR`): Continuous outward-blooming Alapadma lotus curve!
+          // Same-sign negative angles (`-0.22 -> -0.72`) -> ZERO `<` chicken-wing & ZERO belly crossing!
+          armR: {
+            mode: 'fk',
+            upperAngle: -0.22 - w.arm * 0.06,
+            lowerAngle: -0.72 - w.wrist * 0.11,
+            upperScale: 0.92,
+            lowerScale: 0.84,
+            handGesture: 'open_grace',
+            handAngleOffset: -0.36 - w.wrist * 0.08
           },
 
-          // Strictly bendDir: 0 -> graceful poised front foot with 0.00% crab knees!
           legL: groundedLegIK(footLX, p, 0, {
-            liftY: 4.0 + (0.5 + 0.5 * w.hip) * 3.0,
-            thighScale: 0.95,
-            shinScale: 0.94,
-            footScale: 1.08,
+            liftY: 5.0 + (0.5 + 0.5 * w.hip) * 2.5,
+            thighScale: 0.96,
+            shinScale: 0.95,
+            footScale: 1.07,
             heelLift: 0.60
           }),
           legR: groundedLegIK(footRX, p, 0, { footScale: 0.98 })
@@ -212,26 +214,26 @@
       },
 
       // ----------------------------------------------------------------------
-      // VIEW 3: SIDE 90° PROFILE DANCE SILHOUETTE
+      // VIEW 3: SIDE 90° PROFILE DANCE SILHOUETTE (ZERO SCISSOR SPLIT!)
       // ----------------------------------------------------------------------
       side: function (t, ctx) {
         var p = ctx.profile;
-        var w = sampleNrityaFlow(t, 1.32, ctx.intensity);
+        var w = sampleNrityaFlow(t, 1.28, ctx.intensity);
 
-        var footLX = p.hipW * 0.58;
-        var footRX = -p.hipW * 0.28;
-        var baseRootY = computeStraightRootY(p, p.hipW * 0.30, 0.986);
+        var footLX = p.hipW * 0.15;
+        var footRX = -p.hipW * 0.04;
+        var baseRootY = computeStraightRootY(p, p.hipW * 0.09, 0.992);
 
         return {
           view: 'side',
-          rootX: -4 + w.hip * 4.0,
-          rootY: baseRootY + 2.5 + (0.5 - w.hip * 0.5) * 3.0,
+          rootX: -2.0 + w.hip * 1.8,
+          rootY: baseRootY + 1.5 + (0.5 - w.hip * 0.5) * 2.0,
           airLiftY: 0,
-          pelvisAngle: -0.055 + w.hip * 0.028,
-          spineAngle: 0.080 + w.chest * 0.026,
-          chestAngle: -0.045 + w.breath * 0.022,
-          neckAngle: -0.030,
-          headAngle: -0.065 + w.wrist * 0.036,
+          pelvisAngle: -0.045 + w.hip * 0.020,
+          spineAngle: 0.065 + w.chest * 0.020,
+          chestAngle: -0.038 + w.breath * 0.018,
+          neckAngle: -0.025,
+          headAngle: -0.055 + w.wrist * 0.028,
           breath: w.breath,
 
           armLFront: false,
@@ -244,27 +246,27 @@
           // Leading arm lifted in celestial lotus curve forward-up
           armL: {
             mode: 'fk',
-            upperAngle: 1.82 + w.arm * 0.11,
-            lowerAngle: 2.48 + w.wrist * 0.14,
-            upperScale: 0.96,
-            lowerScale: 0.94,
+            upperAngle: 1.76 + w.arm * 0.09,
+            lowerAngle: 2.44 + w.wrist * 0.12,
+            upperScale: 0.94,
+            lowerScale: 0.92,
             handGesture: 'open_grace',
-            handAngleOffset: -0.30 + w.wrist * 0.10
+            handAngleOffset: -0.28 + w.wrist * 0.08
           },
-          // Near arm trailing poetically low-curved beside waist
+          // Near arm trailing poetically in graceful lower lotus curve
           armR: {
             mode: 'fk',
-            upperAngle: -0.46 + w.arm * 0.09,
-            lowerAngle: 0.82 + w.wrist * 0.14,
-            upperScale: 0.96,
-            lowerScale: 0.94,
+            upperAngle: -0.32 + w.arm * 0.07,
+            lowerAngle: 0.62 + w.wrist * 0.12,
+            upperScale: 0.94,
+            lowerScale: 0.90,
             handGesture: 'open_grace',
-            handAngleOffset: 0.22 - w.wrist * 0.10
+            handAngleOffset: 0.20 - w.wrist * 0.08
           },
 
           legL: groundedLegIK(footLX, p, 1, {
-            liftY: 4.5 + (0.5 + 0.5 * w.hip) * 3.5,
-            footAngle: 0.24,
+            liftY: 5.5 + (0.5 + 0.5 * w.hip) * 2.5,
+            footAngle: 0.22,
             heelLift: 0.65
           }),
           legR: groundedLegIK(footRX, p, 1, { footAngle: 0 })
@@ -272,29 +274,28 @@
       },
 
       // ----------------------------------------------------------------------
-      // VIEW 4: BACK VIEW (GRACEFUL SWARGLOK BACK SILHOUETTE — STRICT DEPTH!)
+      // VIEW 4: BACK 180° VIEW (GRACEFUL SWARGLOK BACK SILHOUETTE!)
       // ----------------------------------------------------------------------
       back: function (t, ctx) {
         var p = ctx.profile;
-        var w = sampleNrityaFlow(t, 1.32, ctx.intensity);
+        var w = sampleNrityaFlow(t, 1.28, ctx.intensity);
 
-        var footLX = -p.hipW * 0.36;   // viewer's left (-X) poised foot
+        var footLX = -p.hipW * 0.33;   // viewer's left (-X) poised foot
         var footRX = p.hipW * 0.28;    // viewer's right (+X) grounded support foot
-        var baseRootY = computeStraightRootY(p, p.hipW * 0.12, 0.988);
+        var baseRootY = computeStraightRootY(p, p.hipW * 0.06, 0.992);
 
         return {
           view: 'back',
-          rootX: 7 - w.hip * 4.5,
-          rootY: baseRootY + 2.0 + (0.5 - w.hip * 0.5) * 3.0,
+          rootX: 3.5 - w.hip * 2.2,
+          rootY: baseRootY + 1.5 + (0.5 - w.hip * 0.5) * 2.0,
           airLiftY: 0,
-          pelvisAngle: 0.085 - w.hip * 0.036,
-          spineAngle: -0.110 - w.chest * 0.032,
-          chestAngle: -0.045 - w.chest * 0.020,
-          neckAngle: 0.055,
-          headAngle: 0.105 - w.wrist * 0.032,
+          pelvisAngle: 0.072 - w.hip * 0.026,
+          spineAngle: -0.095 - w.chest * 0.024,
+          chestAngle: -0.038 - w.chest * 0.016,
+          neckAngle: 0.048,
+          headAngle: 0.092 - w.wrist * 0.026,
           breath: w.breath,
 
-          // STRICT BACK DEPTH LAW + Silky hair sweeping across back!
           armLFront: false,
           armRFront: false,
           legLFront: false,
@@ -304,30 +305,31 @@
           tailMode: 'calm_curve',
           propMode: 'hidden',
 
-          // Viewer's left (`armL`): Classical curved overhead arc clear outside left shoulder!
+          // Viewer's left (`armL`, -X): Same-sign negative angles (`-1.52 -> -2.54`)
           armL: {
             mode: 'fk',
-            upperAngle: -1.66 - w.arm * 0.10,
-            lowerAngle: -2.62 - w.wrist * 0.13,
-            upperScale: 0.92,
-            lowerScale: 0.88,
+            upperAngle: -1.52 - w.arm * 0.08,
+            lowerAngle: -2.54 - w.wrist * 0.11,
+            upperScale: 0.90,
+            lowerScale: 0.86,
             handGesture: 'open_grace',
             handAngleOffset: 0.34
           },
-          // Viewer's right (`armR`): Graceful waist-front sweep hidden cleanly BEHIND torso!
+          // Viewer's right (`armR`, +X): Same-sign positive blooming lotus curve (`+0.22 -> +0.72`)
           armR: {
             mode: 'fk',
-            upperAngle: 0.46 - w.arm * 0.08,
-            lowerAngle: -1.04 - w.wrist * 0.12,
-            upperScale: 0.86,
-            lowerScale: 0.72,
-            handGesture: 'open_grace'
+            upperAngle: 0.22 + w.arm * 0.06,
+            lowerAngle: 0.72 + w.wrist * 0.11,
+            upperScale: 0.92,
+            lowerScale: 0.84,
+            handGesture: 'open_grace',
+            handAngleOffset: 0.36
           },
 
           legL: groundedLegIK(footLX, p, 0, {
-            liftY: 4.0 + (0.5 + 0.5 * w.hip) * 3.0,
-            thighScale: 0.95,
-            shinScale: 0.94,
+            liftY: 5.0 + (0.5 + 0.5 * w.hip) * 2.5,
+            thighScale: 0.96,
+            shinScale: 0.95,
             footScale: 0.94
           }),
           legR: groundedLegIK(footRX, p, 0, { footScale: 1.02 })
@@ -344,23 +346,23 @@
     views: {
       hero: function (t, ctx) {
         var p = ctx.profile;
-        // Ultra-calm poetic mountain-breeze breathing (~5.3s cycle)
-        var w = sampleNrityaFlow(t, 1.18, ctx.intensity);
-        var footLX = p.hipW * 0.52;
-        var footRX = -p.hipW * 0.42;
-        var baseRootY = computeStraightRootY(p, p.hipW * 0.22, 0.990);
+        var w = sampleNrityaFlow(t, 1.15, ctx.intensity);
+
+        // Tall vertical pillar legs directly beneath v6.4 Hero hip sockets!
+        var footLX = p.hipW * 0.255;
+        var footRX = -p.hipW * 0.245;
+        var baseRootY = computeStraightRootY(p, p.hipW * 0.05, 0.994);
 
         return {
           view: 'hero',
-          rootX: 3.0 + w.hip * 2.0,
-          rootY: baseRootY + (1 - w.breath) * 1.1,
+          rootX: 1.5 + w.hip * 0.6,
+          rootY: baseRootY + (1 - w.breath) * 0.9,
           airLiftY: 0,
-          pelvisAngle: -0.02 + w.hip * 0.012,
-          spineAngle: 0.02 + w.chest * 0.014,
-          chestAngle: -0.025 + w.breath * 0.020,
-          neckAngle: -0.020,
-          // Gently lifted chin & serene gaze toward cool sky & valley breeze!
-          headAngle: -0.062 + w.wrist * 0.020,
+          pelvisAngle: -0.012 + w.hip * 0.008,
+          spineAngle: 0.016 + w.chest * 0.010,
+          chestAngle: -0.022 + w.breath * 0.016,
+          neckAngle: -0.018,
+          headAngle: -0.055 + w.wrist * 0.016,  // serene gaze lifted toward mountain breeze!
           breath: w.breath,
 
           armLFront: false,
@@ -370,25 +372,26 @@
           tailMode: 'calm_curve',
           propMode: 'hidden',
 
-          // Far arm (`armL`): relaxed graceful palm lightly catching cool mountain air
+          // Leading arm (`armL`): relaxed graceful palm lightly catching cool mountain air
           armL: {
             mode: 'fk',
-            upperAngle: 0.24 + w.arm * 0.04,
-            lowerAngle: 0.46 + w.wrist * 0.05,
-            handGesture: 'open_grace',
-            handAngleOffset: -0.08
-          },
-          // Near right arm (`armR`): delicately steadying fluttering yellow-red silk pallu near shoulder!
-          armR: {
-            mode: 'ik',
-            targetAnchor: 'chest',
-            targetRelX: p.chestW * 0.10,
-            targetRelY: -12 + w.wrist * 3.0,
-            bendDir: -1,
-            upperScale: 0.95,
+            upperAngle: 0.22 + w.arm * 0.035,
+            lowerAngle: 0.48 + w.wrist * 0.045,
+            upperScale: 0.96,
             lowerScale: 0.94,
+            handGesture: 'open_grace',
+            handAngleOffset: -0.10
+          },
+          // Near arm (`armR`): Pure 3D-foreshortened FK with relaxed low elbow (-78, -412)
+          // and forearm rising gracefully to steady her yellow-red silk pallu near shoulder!
+          armR: {
+            mode: 'fk',
+            upperAngle: -0.10 - w.arm * 0.018,
+            lowerAngle: 2.22 + w.wrist * 0.028,
+            upperScale: 0.88,
+            lowerScale: 0.80,
             handGesture: 'hold_cloth',
-            handAngleOffset: 0.22
+            handAngleOffset: 0.45
           },
 
           legL: groundedLegIK(footLX, p, 1),
@@ -398,22 +401,22 @@
 
       front: function (t, ctx) {
         var p = ctx.profile;
-        var w = sampleNrityaFlow(t, 1.18, ctx.intensity);
-        var footLX = p.hipW * 0.32;
-        var footRX = -p.hipW * 0.30;
-        var baseRootY = computeStraightRootY(p, p.hipW * 0.06, 0.992);
+        var w = sampleNrityaFlow(t, 1.15, ctx.intensity);
+        var footLX = p.hipW * 0.305;
+        var footRX = -p.hipW * 0.305;
+        var baseRootY = computeStraightRootY(p, p.hipW * 0.03, 0.994);
 
         return {
           view: 'front',
-          rootX: w.hip * 1.8,
-          rootY: baseRootY + (1 - w.breath) * 1.1,
+          rootX: w.hip * 0.5,
+          rootY: baseRootY + (1 - w.breath) * 0.9,
           airLiftY: 0,
-          pelvisAngle: -0.025 + w.hip * 0.012,
-          spineAngle: 0.025 + w.chest * 0.012,
-          chestAngle: 0.012 + w.chest * 0.008,
-          neckAngle: -0.012,
-          headAngle: -0.028 + w.wrist * 0.018,
-          headOffsetY: -2.2 - w.breath * 1.0,
+          pelvisAngle: -0.015 + w.hip * 0.008,
+          spineAngle: 0.018 + w.chest * 0.008,
+          chestAngle: 0.008 + w.chest * 0.006,
+          neckAngle: -0.010,
+          headAngle: -0.022 + w.wrist * 0.014,
+          headOffsetY: -2.0 - w.breath * 1.0,
           breath: w.breath,
 
           armLFront: false,
@@ -423,24 +426,25 @@
           tailMode: 'calm_curve',
           propMode: 'hidden',
 
-          // Viewer's right (`armL`): relaxed open palm gently feeling breeze
+          // Viewer's right (`armL`): open palm feeling the cool mountain breeze (+0.16 -> +0.34)
           armL: {
             mode: 'fk',
-            upperAngle: 0.20 + w.arm * 0.032,
-            lowerAngle: 0.28 + w.wrist * 0.038,
-            handGesture: 'open_grace'
+            upperAngle: 0.16 + w.arm * 0.028,
+            lowerAngle: 0.34 + w.wrist * 0.036,
+            upperScale: 0.94,
+            lowerScale: 0.90,
+            handGesture: 'open_grace',
+            handAngleOffset: 0.14
           },
-          // Viewer's left (`armR`): gracefully holding silk pallu over left collarbone/shoulder
+          // Viewer's left (`armR`): Pure FK holding silk pallu over left collarbone/shoulder!
           armR: {
-            mode: 'ik',
-            targetAnchor: 'chest',
-            targetRelX: -p.chestW * 0.22,
-            targetRelY: -14 + w.wrist * 2.8,
-            bendDir: -1,
-            upperScale: 0.88,
-            lowerScale: 0.84,
+            mode: 'fk',
+            upperAngle: -0.16 - w.arm * 0.018,
+            lowerAngle: 2.26 + w.wrist * 0.026,
+            upperScale: 0.86,
+            lowerScale: 0.76,
             handGesture: 'hold_cloth',
-            handAngleOffset: 0.30
+            handAngleOffset: 0.48
           },
 
           legL: groundedLegIK(footLX, p, 0),
@@ -450,21 +454,21 @@
 
       side: function (t, ctx) {
         var p = ctx.profile;
-        var w = sampleNrityaFlow(t, 1.18, ctx.intensity);
-        var footLX = p.hipW * 0.44;
-        var footRX = -p.hipW * 0.36;
-        var baseRootY = computeStraightRootY(p, p.hipW * 0.24, 0.990);
+        var w = sampleNrityaFlow(t, 1.15, ctx.intensity);
+        var footLX = p.hipW * 0.09;
+        var footRX = -p.hipW * 0.04;
+        var baseRootY = computeStraightRootY(p, p.hipW * 0.05, 0.994);
 
         return {
           view: 'side',
-          rootX: 2.5 + w.hip * 1.8,
-          rootY: baseRootY + (1 - w.breath) * 1.1,
+          rootX: 1.5 + w.hip * 0.5,
+          rootY: baseRootY + (1 - w.breath) * 0.9,
           airLiftY: 0,
-          pelvisAngle: -0.015,
-          spineAngle: 0.022 + w.chest * 0.014,
-          chestAngle: -0.028 + w.breath * 0.022,
-          neckAngle: -0.022,
-          headAngle: -0.072 + w.wrist * 0.022,
+          pelvisAngle: -0.010,
+          spineAngle: 0.018 + w.chest * 0.010,
+          chestAngle: -0.024 + w.breath * 0.018,
+          neckAngle: -0.020,
+          headAngle: -0.064 + w.wrist * 0.018,
           breath: w.breath,
 
           armLFront: false,
@@ -476,20 +480,20 @@
 
           armL: {
             mode: 'fk',
-            upperAngle: 0.16 + w.arm * 0.036,
-            lowerAngle: 0.38 + w.wrist * 0.044,
+            upperAngle: 0.22 + w.arm * 0.032,
+            lowerAngle: 0.52 + w.wrist * 0.040,
+            upperScale: 0.96,
+            lowerScale: 0.94,
             handGesture: 'open_grace'
           },
           armR: {
-            mode: 'ik',
-            targetAnchor: 'chest',
-            targetRelX: p.chestW * 0.32,
-            targetRelY: -12 + w.wrist * 2.8,
-            bendDir: -1,
-            upperScale: 0.95,
-            lowerScale: 0.94,
+            mode: 'fk',
+            upperAngle: -0.06 - w.arm * 0.016,
+            lowerAngle: 2.16 + w.wrist * 0.026,
+            upperScale: 0.88,
+            lowerScale: 0.82,
             handGesture: 'hold_cloth',
-            handAngleOffset: 0.26
+            handAngleOffset: 0.45
           },
 
           legL: groundedLegIK(footLX, p, 1),
@@ -499,25 +503,24 @@
 
       back: function (t, ctx) {
         var p = ctx.profile;
-        var w = sampleNrityaFlow(t, 1.18, ctx.intensity);
-        var footLX = -p.hipW * 0.32;
-        var footRX = p.hipW * 0.30;
-        var baseRootY = computeStraightRootY(p, p.hipW * 0.06, 0.992);
+        var w = sampleNrityaFlow(t, 1.15, ctx.intensity);
+        var footLX = -p.hipW * 0.305;
+        var footRX = p.hipW * 0.305;
+        var baseRootY = computeStraightRootY(p, p.hipW * 0.03, 0.994);
 
         return {
           view: 'back',
-          rootX: -w.hip * 1.8,
-          rootY: baseRootY + (1 - w.breath) * 1.1,
+          rootX: -w.hip * 0.5,
+          rootY: baseRootY + (1 - w.breath) * 0.9,
           airLiftY: 0,
-          pelvisAngle: 0.025 - w.hip * 0.012,
-          spineAngle: -0.025 - w.chest * 0.012,
-          chestAngle: -0.012 - w.chest * 0.008,
-          neckAngle: 0.012,
-          headAngle: 0.025 - w.wrist * 0.016,
-          headOffsetY: -2.2 - w.breath * 1.0,
+          pelvisAngle: 0.015 - w.hip * 0.008,
+          spineAngle: -0.018 - w.chest * 0.008,
+          chestAngle: -0.008 - w.chest * 0.006,
+          neckAngle: 0.010,
+          headAngle: 0.020 - w.wrist * 0.012,
+          headOffsetY: -2.0 - w.breath * 1.0,
           breath: w.breath,
 
-          // STRICT BACK DEPTH LAW: Pallu-holding hand cleanly BEHIND shoulder/torso!
           armLFront: false,
           armRFront: false,
           legLFront: false,
@@ -527,20 +530,22 @@
           tailMode: 'calm_curve',
           propMode: 'hidden',
 
-          // Viewer's left (`armL`): open graceful breeze-catching arm
+          // Viewer's left (`armL`, -X): open graceful breeze-catching arm (-0.16 -> -0.34)
           armL: {
             mode: 'fk',
-            upperAngle: -0.20 - w.arm * 0.032,
-            lowerAngle: -0.28 - w.wrist * 0.038,
+            upperAngle: -0.16 - w.arm * 0.028,
+            lowerAngle: -0.34 - w.wrist * 0.036,
+            upperScale: 0.94,
+            lowerScale: 0.90,
             handGesture: 'open_grace'
           },
-          // Viewer's right (`armR`): outer elbow hint of pallu-holding arm BEHIND torso!
+          // Viewer's right (`armR`, +X): pallu-holding arm folded cleanly BEHIND right shoulder!
           armR: {
             mode: 'fk',
-            upperAngle: 0.24 + w.arm * 0.024,
-            lowerAngle: -2.42,
+            upperAngle: 0.16 + w.arm * 0.018,
+            lowerAngle: -2.26 - w.wrist * 0.024,
             upperScale: 0.84,
-            lowerScale: 0.66,
+            lowerScale: 0.68,
             handGesture: 'hold_cloth'
           },
 

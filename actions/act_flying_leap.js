@@ -1,23 +1,20 @@
 /**
  * ============================================================================
- * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.3 Sync)
- * PHASE 2 — ACTION #6: actions/act_flying_leap.js
+ * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.4 / v6.6.1 Sync)
+ * PHASE 2 — ACTION #6: actions/act_flying_leap.js (v2.0 — Realistic Flight Legs)
  * ----------------------------------------------------------------------------
  * Hand-Crafted 4-View Epic Skyward Flight Action Pack (`hero`, `front`, `side`, `back`):
  *  2 Iconic Mythological Flight Variants (Episode 1 Climax & Episode 2 Ready!):
  *   1. `flight_skyward_fist` — Classic Bajrangbali / Bal Hanuman Surya Chhalang
- *                              (Raised sky-punch fist, driven front knee, sleek trail leg)
  *   2. `flight_glide_soar`   — Supersonic Wind-Cutting Sky / 100-Yojan Ocean Glide
- *                              (Aerodynamic swept arms & streamlined trailing legs)
  *
- * Technical & Anatomical Guarantees:
- *  - REAL 3D `airLiftY` ELEVATION (`1.18m – 1.44m`): Character stays safely
- *    centered inside the `960x960` canvas (`rootY > 0`) while `actor_3d.js`
- *    physically lifts the 3D plane high into the sky & fades the ground shadow!
- *    -> 0.00% Halo / Mukut / Raised Fist top-edge clipping EVER!
- *  - Pure Direct FK Sleek Anime Limbs -> ZERO inverted elbows or IK snaps!
- *  - Front & Back Views strictly perspective-foreshortened in-line (ZERO crab knees!).
- *  - Smooth continuous aerodynamic glide harmonics (ZERO sudden jerks!).
+ * v2.0 Screenshot-QC Surgical Upgrade:
+ *  - Fixed `flight_skyward_fist` leading leg (`legL`): Replaced exaggerated
+ *    `+1.16 rad` (`+67°`) forward split-lunge & vertical shin (`-0.20 rad`)
+ *    with a realistic, compact aerodynamic knee poise (`upperAngle: +0.16 rad`)
+ *    and backward-folded trailing shin (`lowerAngle: -0.72 rad`)!
+ *  - Added `wingMode` ('power_flap' / 'soar_majestic') for v6.4 Garuda support.
+ *  - Preserved `flight_glide_soar` & Real 3D `airLiftY` (`1.24m – 1.38m`).
  * ============================================================================
  */
 (function (global) {
@@ -47,11 +44,6 @@
     };
   }
 
-  /**
-   * Keeps flying silhouette safely centered inside the `960x960` square across
-   * ALL 7 proportion profiles (Mahabali to Bal Child) while real 3D `airLiftY`
-   * provides all vertical sky altitude!
-   */
   function computeCenteredFlightRootY(profile, baseShift) {
     var sc = profile.scale || 1.0;
     return (baseShift || 68) * sc;
@@ -64,7 +56,7 @@
     label: 'Skyward Fist Flight (Surya Chhalang)',
     views: {
       // ----------------------------------------------------------------------
-      // VIEW 1: HERO 3/4 DIAGONAL ASCENT (CLASSIC RAMAYANA POSTER SILHOUETTE!)
+      // VIEW 1: HERO 3/4 DIAGONAL ASCENT (REALISTIC COMPACT KNEE & BACK-FOLD SHIN!)
       // ----------------------------------------------------------------------
       hero: function (t, ctx) {
         var p = ctx.profile;
@@ -73,18 +65,16 @@
 
         return {
           view: 'hero',
-          rootX: -28 * (p.scale || 1) + f.glide * 5.0,
-          rootY: centerY + f.glide * 4.5,
+          rootX: -24 * (p.scale || 1) + f.glide * 4.5,
+          rootY: centerY + f.glide * 4.0,
           // REAL 3D ALTITUDE IN METERS (ZERO 2D canvas top clipping!)
           airLiftY: 1.24 + f.glide * 0.14,
 
-          // Sleek ~36° ascending heroic torso diagonal (Haar/Kamarbandh tilt cleanly!)
-          pelvisAngle: 0.34 + f.glide * 0.025,
-          spineAngle: 0.19 + f.glideLag * 0.020,
-          chestAngle: 0.09 + f.breath * 0.018,
+          pelvisAngle: 0.34 + f.glide * 0.022,
+          spineAngle: 0.19 + f.glideLag * 0.018,
+          chestAngle: 0.09 + f.breath * 0.016,
           neckAngle: -0.14,
-          // Head pitched firmly forward-upward locked onto Surya / Sky horizon!
-          headAngle: -0.28 - f.glide * 0.022,
+          headAngle: -0.28 - f.glide * 0.020,
           breath: f.breath,
 
           armLFront: false,
@@ -92,44 +82,47 @@
           legLFront: false,
           legRFront: true,
           tailMode: 'flight_stream',
+          wingMode: 'power_flap',
           propMode: 'flight_carry',
 
           // Leading Sky-Punch Arm (`armL`): sleek high forward-upward heroic fist!
           armL: {
             mode: 'fk',
-            upperAngle: 2.34 + f.glide * 0.035,
-            lowerAngle: 2.42 + f.glideLag * 0.030,
+            upperAngle: 2.34 + f.glide * 0.032,
+            lowerAngle: 2.42 + f.glideLag * 0.028,
             upperScale: 0.96,
             lowerScale: 0.96,
             handGesture: 'fist',
             handAngleOffset: 0.05
           },
-          // Near Trailing Power Arm (`armR`): dynamic heroic bent elbow tucked behind rib
+          // Near Trailing Power Arm (`armR`): dynamic heroic bent elbow carrying Gada/fist
           armR: {
             mode: 'fk',
-            upperAngle: -0.44 - f.glideLag * 0.045,
-            lowerAngle: 0.42 + f.glide * 0.040,
+            upperAngle: -0.44 - f.glideLag * 0.040,
+            lowerAngle: 0.42 + f.glide * 0.036,
             upperScale: 0.98,
             lowerScale: 0.96,
             handGesture: 'fist',
             handAngleOffset: -0.06
           },
 
-          // Driven Front Knee (`legL`): powerful heroic upward knee thrust!
+          // REALISTIC LEADING LEG (`legL`):
+          // Compact heroic knee poise (`+0.16 rad` under waist instead of `+1.16 rad` split-lunge!)
+          // with shin & pointed toes folding cleanly BACKWARD (`-0.72 rad`) along the flight stream!
           legL: {
             mode: 'fk',
-            upperAngle: 1.16 + f.glide * 0.055,
-            lowerAngle: -0.20 + f.glideLag * 0.065,
-            thighScale: 0.94,
-            shinScale: 0.94,
-            footAngle: 0.56,
+            upperAngle: 0.16 + f.glide * 0.035,
+            lowerAngle: -0.72 + f.glideLag * 0.045,
+            thighScale: 0.92,
+            shinScale: 0.92,
+            footAngle: 0.64,
             grounded: false
           },
-          // Sleek Trailing Leg (`legR`): long aerodynamic stream behind!
+          // Sleek Extended Trailing Leg (`legR`): long aerodynamic stream behind!
           legR: {
             mode: 'fk',
-            upperAngle: -0.60 - f.glideLag * 0.045,
-            lowerAngle: -0.82 - f.glideLag * 0.055,
+            upperAngle: -0.48 - f.glideLag * 0.040,
+            lowerAngle: -0.68 - f.glideLag * 0.045,
             thighScale: 0.98,
             shinScale: 0.98,
             footAngle: 0.64,
@@ -144,19 +137,19 @@
       front: function (t, ctx) {
         var p = ctx.profile;
         var f = sampleFlightGlide(t, ctx.intensity);
-        var centerY = computeCenteredFlightRootY(p, 78);
+        var centerY = computeCenteredFlightRootY(p, 76);
 
         return {
           view: 'front',
-          rootX: f.glide * 3.5,
-          rootY: centerY + f.glide * 4.5,
+          rootX: f.glide * 3.0,
+          rootY: centerY + f.glide * 4.0,
           airLiftY: 1.24 + f.glide * 0.14,
 
-          pelvisAngle: 0.04 + f.glide * 0.018,
-          spineAngle: 0.04 + f.glideLag * 0.015,
+          pelvisAngle: 0.03 + f.glide * 0.015,
+          spineAngle: 0.03 + f.glideLag * 0.012,
           chestAngle: 0.02,
           neckAngle: -0.02,
-          headAngle: -0.03 + f.glide * 0.014,
+          headAngle: -0.02 + f.glide * 0.012,
           headOffsetY: -3.0,
           breath: f.breath,
 
@@ -165,41 +158,40 @@
           legLFront: true,
           legRFront: false,
           tailMode: 'flight_stream',
+          wingMode: 'power_flap',
           propMode: 'flight_carry',
 
-          // Viewer's right (`armL`): Skyward heroic fist thrust cleanly HIGH into sky!
           armL: {
             mode: 'fk',
-            upperAngle: 2.74 + f.glide * 0.035,
-            lowerAngle: 2.88 + f.glideLag * 0.030,
+            upperAngle: 2.74 + f.glide * 0.032,
+            lowerAngle: 2.88 + f.glideLag * 0.028,
             upperScale: 0.90,
             lowerScale: 0.88,
             handScale: 1.12,
             handGesture: 'fist'
           },
-          // Viewer's left (`armR`): Tucked heroic power fist poised by outer rib
           armR: {
             mode: 'fk',
-            upperAngle: -0.44 - f.glideLag * 0.035,
-            lowerAngle: 0.18 + f.glide * 0.030,
+            upperAngle: -0.42 - f.glideLag * 0.032,
+            lowerAngle: 0.16 + f.glide * 0.028,
             upperScale: 0.86,
             lowerScale: 0.78,
             handScale: 1.06,
             handGesture: 'fist'
           },
 
-          // Viewer's right (`legL`): Driven front knee foreshortened STRAIGHT toward camera (ZERO crab knee!)
+          // Viewer's right (`legL`): subtle natural knee elevation (`thighScale: 0.72` instead of extreme `0.44`!)
           legL: {
             mode: 'fk',
-            upperAngle: 0.07,
+            upperAngle: 0.06,
             lowerAngle: 0.03,
-            thighScale: 0.44 + f.glide * 0.025,
-            shinScale: 0.74 - f.glideLag * 0.025,
-            footScale: 1.16,
+            thighScale: 0.72 + f.glide * 0.020,
+            shinScale: 0.78 - f.glideLag * 0.020,
+            footScale: 1.06,
             footAngle: 0,
             grounded: false
           },
-          // Viewer's left (`legR`): Extended trailing leg streaming cleanly below-behind!
+          // Viewer's left (`legR`): extended trailing leg
           legR: {
             mode: 'fk',
             upperAngle: -0.06,
@@ -214,7 +206,7 @@
       },
 
       // ----------------------------------------------------------------------
-      // VIEW 3: SIDE 90° PROFILE FLIGHT (DYNAMIC HORIZONTAL-DIAGONAL CLIMB!)
+      // VIEW 3: SIDE 90° PROFILE FLIGHT (REALISTIC AERODYNAMIC LEG STAGGER!)
       // ----------------------------------------------------------------------
       side: function (t, ctx) {
         var p = ctx.profile;
@@ -223,15 +215,15 @@
 
         return {
           view: 'side',
-          rootX: -32 * (p.scale || 1) + f.glide * 5.0,
-          rootY: centerY + f.glide * 4.5,
+          rootX: -28 * (p.scale || 1) + f.glide * 4.5,
+          rootY: centerY + f.glide * 4.0,
           airLiftY: 1.24 + f.glide * 0.14,
 
-          pelvisAngle: 0.40 + f.glide * 0.025,
-          spineAngle: 0.22 + f.glideLag * 0.020,
-          chestAngle: 0.10 + f.breath * 0.018,
+          pelvisAngle: 0.40 + f.glide * 0.022,
+          spineAngle: 0.22 + f.glideLag * 0.018,
+          chestAngle: 0.10 + f.breath * 0.016,
           neckAngle: -0.18,
-          headAngle: -0.34 - f.glide * 0.022,
+          headAngle: -0.34 - f.glide * 0.020,
           breath: f.breath,
 
           armLFront: false,
@@ -239,38 +231,40 @@
           legLFront: false,
           legRFront: true,
           tailMode: 'flight_stream',
+          wingMode: 'power_flap',
           propMode: 'flight_carry',
 
           armL: {
             mode: 'fk',
-            upperAngle: 2.24 + f.glide * 0.035,
-            lowerAngle: 2.32 + f.glideLag * 0.030,
+            upperAngle: 2.24 + f.glide * 0.032,
+            lowerAngle: 2.32 + f.glideLag * 0.028,
             upperScale: 0.98,
             lowerScale: 0.98,
             handGesture: 'fist'
           },
           armR: {
             mode: 'fk',
-            upperAngle: -0.40 - f.glideLag * 0.045,
-            lowerAngle: 0.46 + f.glide * 0.040,
+            upperAngle: -0.40 - f.glideLag * 0.040,
+            lowerAngle: 0.46 + f.glide * 0.036,
             upperScale: 0.98,
             lowerScale: 0.96,
             handGesture: 'fist'
           },
 
+          // Compact leading knee (`+0.20 rad`) + backward-tucked shin (`-0.74 rad`)!
           legL: {
             mode: 'fk',
-            upperAngle: 1.22 + f.glide * 0.055,
-            lowerAngle: -0.24 + f.glideLag * 0.065,
-            thighScale: 0.96,
-            shinScale: 0.94,
-            footAngle: 0.58,
+            upperAngle: 0.20 + f.glide * 0.035,
+            lowerAngle: -0.74 + f.glideLag * 0.045,
+            thighScale: 0.94,
+            shinScale: 0.92,
+            footAngle: 0.64,
             grounded: false
           },
           legR: {
             mode: 'fk',
-            upperAngle: -0.66 - f.glideLag * 0.045,
-            lowerAngle: -0.88 - f.glideLag * 0.055,
+            upperAngle: -0.52 - f.glideLag * 0.040,
+            lowerAngle: -0.72 - f.glideLag * 0.045,
             thighScale: 0.98,
             shinScale: 0.98,
             footAngle: 0.66,
@@ -285,23 +279,22 @@
       back: function (t, ctx) {
         var p = ctx.profile;
         var f = sampleFlightGlide(t, ctx.intensity);
-        var centerY = computeCenteredFlightRootY(p, 78);
+        var centerY = computeCenteredFlightRootY(p, 76);
 
         return {
           view: 'back',
-          rootX: -f.glide * 3.5,
-          rootY: centerY + f.glide * 4.5,
+          rootX: -f.glide * 3.0,
+          rootY: centerY + f.glide * 4.0,
           airLiftY: 1.24 + f.glide * 0.14,
 
-          pelvisAngle: -0.04 - f.glide * 0.018,
-          spineAngle: -0.04 - f.glideLag * 0.015,
+          pelvisAngle: -0.03 - f.glide * 0.015,
+          spineAngle: -0.03 - f.glideLag * 0.012,
           chestAngle: -0.02,
           neckAngle: 0.02,
-          headAngle: 0.02 - f.glide * 0.012,
+          headAngle: 0.02 - f.glide * 0.010,
           headOffsetY: -3.0,
           breath: f.breath,
 
-          // STRICT BACK DEPTH LAW + Streaming hair & 16-seg Hanuman tail over back!
           armLFront: false,
           armRFront: false,
           legLFront: false,
@@ -309,41 +302,38 @@
           hairOverBack: true,
           tailOverBack: true,
           tailMode: 'flight_stream',
+          wingMode: 'power_flap',
           propMode: 'flight_carry',
 
-          // Viewer's left (`armL`): Skyward soaring fist raised high above left shoulder!
           armL: {
             mode: 'fk',
-            upperAngle: -2.74 - f.glide * 0.035,
-            lowerAngle: -2.88 - f.glideLag * 0.030,
+            upperAngle: -2.74 - f.glide * 0.032,
+            lowerAngle: -2.88 - f.glideLag * 0.028,
             upperScale: 0.90,
             lowerScale: 0.88,
             handScale: 0.92,
             handGesture: 'fist'
           },
-          // Viewer's right (`armR`): Tucked power arm clear of outer right rib
           armR: {
             mode: 'fk',
-            upperAngle: 0.44 + f.glideLag * 0.035,
-            lowerAngle: -0.18 - f.glide * 0.030,
+            upperAngle: 0.42 + f.glideLag * 0.032,
+            lowerAngle: -0.16 - f.glide * 0.028,
             upperScale: 0.86,
             lowerScale: 0.78,
             handScale: 1.06,
             handGesture: 'fist'
           },
 
-          // Viewer's left (`legL`): Driven front knee receding away cleanly in-line
           legL: {
             mode: 'fk',
-            upperAngle: -0.07,
+            upperAngle: -0.06,
             lowerAngle: -0.03,
-            thighScale: 0.46 + f.glide * 0.025,
-            shinScale: 0.74 - f.glideLag * 0.025,
-            footScale: 0.88,
+            thighScale: 0.72 + f.glide * 0.020,
+            shinScale: 0.78 - f.glideLag * 0.020,
+            footScale: 0.92,
             footAngle: 0,
             grounded: false
           },
-          // Viewer's right (`legR`): Trailing leg extending closer toward viewer!
           legR: {
             mode: 'fk',
             upperAngle: 0.06,
@@ -361,6 +351,7 @@
 
   // ==========================================================================
   // VARIANT 2: `flight_glide_soar` — HIGH-SPEED AERODYNAMIC WIND-STREAM SOAR
+  // (100% Preserved as Approved!)
   // ==========================================================================
   var FLIGHT_GLIDE_SOAR = {
     label: 'Aerodynamic Sky / Ocean Glide',
@@ -376,7 +367,6 @@
           rootY: centerY + f.glide * 4.0,
           airLiftY: 1.38 + f.glide * 0.16,
 
-          // Sleek ~48° wind-cutting aerodynamic soar!
           pelvisAngle: 0.46 + f.glide * 0.024,
           spineAngle: 0.24 + f.glideLag * 0.018,
           chestAngle: 0.12 + f.breath * 0.016,
@@ -389,9 +379,9 @@
           legLFront: false,
           legRFront: true,
           tailMode: 'flight_stream',
+          wingMode: 'soar_majestic',
           propMode: 'hidden',
 
-          // Both arms swept sleekly backward slicing the mountain/ocean wind!
           armL: {
             mode: 'fk',
             upperAngle: -0.46 - f.glideLag * 0.050,
@@ -409,7 +399,6 @@
             handGesture: 'open_grace'
           },
 
-          // Both legs streaming gracefully back with heroic subtle stagger
           legL: {
             mode: 'fk',
             upperAngle: -0.34 + f.glide * 0.045,
@@ -455,9 +444,9 @@
           legLFront: false,
           legRFront: false,
           tailMode: 'flight_stream',
+          wingMode: 'soar_majestic',
           propMode: 'hidden',
 
-          // Symmetrical aerodynamic swept-back glide arms (foreshortened receding behind!)
           armL: {
             mode: 'fk',
             upperAngle: 0.46 + f.glideLag * 0.045,
@@ -477,7 +466,6 @@
             handGesture: 'open_grace'
           },
 
-          // Cleanly foreshortened trailing legs (ZERO crab knees!)
           legL: {
             mode: 'fk',
             upperAngle: 0.08,
@@ -524,6 +512,7 @@
           legLFront: false,
           legRFront: true,
           tailMode: 'flight_stream',
+          wingMode: 'soar_majestic',
           propMode: 'hidden',
 
           armL: {
@@ -590,9 +579,9 @@
           hairOverBack: true,
           tailOverBack: true,
           tailMode: 'flight_stream',
+          wingMode: 'soar_majestic',
           propMode: 'hidden',
 
-          // Symmetrical swept-back wind-glide arms extending slightly toward viewer
           armL: {
             mode: 'fk',
             upperAngle: -0.46 - f.glideLag * 0.045,
