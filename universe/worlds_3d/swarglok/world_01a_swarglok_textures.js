@@ -1,26 +1,16 @@
 /**
  * ============================================================================
- * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.4 Cinema Pro)
- * SWARGLOK REDESIGN — MODULE 1 OF 5: universe/worlds_3d/world_01a_swarglok_textures.js
- * (v5.0 — TRUE CELESTIAL DEVLOK PALETTE, 100% CHARACTER POP & BRAND ENGRAVING)
+ * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.5 Cinema Pro)
+ * SWARGLOK MODULE 1 OF 5: universe/worlds_3d/swarglok/world_01a_swarglok_textures.js
+ * (v5.1 — FINAL LOCK: ORGANIC DOMAIN-WARPED LIQUID WATER + ZERO POLKA-DOTS)
  * ----------------------------------------------------------------------------
- * Eliminates the Earthly Brown-White Fort Palette & Introduces Ethereal Heaven:
- *  1. 2K (2048x2048) Moon-Pearl Marble & Champagne-Gold/Sapphire Ashtadala
- *     Mandala Floor (Cool pearlescent tone makes warm-skinned heroes POP 100%!)
- *     with subtle curved rear-rim gold engraving ("THE UNTOLD VERSE").
- *  2. 2K (2048x512) Chiseled Royal Temple Architrave Branding Plaque
- *     ("✦  THE  UNTOLD  VERSE  ✦") — Albedo + Chisel Bump + Subtle Gold Gleam!
- *  3. 1K Pearlescent Moonstone Marble PBR + 1K Luminous Champagne-Gold Filigree
- *     PBR (ZERO dark brown crates! Refined gold + sapphire & pearl inlays!).
- *  4. 1K Celestial Shikhara Carving PBR + Astral Cyan-Gold Jharokha Jali PBR.
- *  5. 1K Soft-Feathered Celestial Parijata / Kalpavriksha Blossom Foliage
- *     (Rose-pink, pearl-ivory & golden blossoms — NO stiff square green cards!)
- *     + Smooth Silver-Gold Tree Bark + Veined Lotus Pad & Rose-Ivory Petals.
- *  6. 1K Cool Silver-Slate & Azure-Quartz Celestial Cliff Rock PBR.
- *  7. 2K (2048x1024) Deep Astral Sapphire-Cyan Heaven Sky Panorama with
- *     Akash-Ganga Aurora Ribbons, 900 Stars & Rose-Pearl Sunlit Heaven Clouds!
- *  8. 3 Custom GLSL Shaders: Deep Luminous Sapphire-Cyan Caustic Sarovar Water,
- *     Silver-Cyan Glowing Celestial Waterfalls, and Soft Starlight God-Rays!
+ * Audit Fixes over v5.0:
+ *  - Replaces `sin(x)*cos(y)` checkerboard polka-dot water shader with a
+ *    true 2-step Domain-Warped, 5-Direction Golden-Angle Organic Liquid Water
+ *    GLSL Shader featuring interconnected caustic webs, real analytical surface
+ *    normals, Fresnel sky reflections & soft directional specular sun glints!
+ *  - Locks `transparent: false, alphaTest: 0.35/0.36` directly on `lotusPadMat`
+ *    and `kalpavrikshaFoliageMat` for zero WebGL2 shader recompiles & peak FPS!
  * ============================================================================
  */
 (function (global) {
@@ -57,7 +47,6 @@
     rCan.height = SIZE;
     var rctx = rCan.getContext('2d');
 
-    // Cool luminous moon-pearl marble base (gives warm golden/red actors crisp pop!)
     var baseG = ctx.createRadialGradient(CX, CY, 32, CX, CY, 1024);
     baseG.addColorStop(0.00, '#e8eff7');
     baseG.addColorStop(0.45, '#dce6f2');
@@ -70,11 +59,9 @@
     bctx.fillStyle = '#808080';
     bctx.fillRect(0, 0, SIZE, SIZE);
 
-    // Polished marble roughness (~0.32)
     rctx.fillStyle = '#565656';
     rctx.fillRect(0, 0, SIZE, SIZE);
 
-    // Soft iridescent moonstone clouding
     var rng = M.mulberry32(5052048);
     for (var mc = 0; mc < 90; mc++) {
       var mcx = rng() * SIZE;
@@ -97,7 +84,6 @@
       ctx.fill();
     }
 
-    // Fine silver-azure & pale champagne-gold celestial marble veins
     for (var v = 0; v < 210; v++) {
       var vx = rng() * SIZE;
       var vy = rng() * SIZE;
@@ -125,7 +111,6 @@
     rctx.save();
     rctx.translate(CX, CY);
 
-    // Radial Polished Moonstone Tile Masonry Joints
     var tileRadii = [195, 355, 535, 640, 770, 885, 965];
     for (var mr = 0; mr < tileRadii.length - 1; mr++) {
       var r0 = tileRadii[mr];
@@ -152,7 +137,6 @@
       }
     }
 
-    // Helper: Refined Champagne-Gold Inlaid Ring (ZERO muddy dark brown!)
     function paintCelestialGoldRing(rad, width, withSapphires) {
       ctx.strokeStyle = 'rgba(130, 104, 58, 0.45)';
       ctx.lineWidth = width + 4;
@@ -196,7 +180,6 @@
       }
     }
 
-    // Deep Celestial Sapphire Inlay Band (`r = 885..955`) framing the outer rim!
     ctx.strokeStyle = 'rgba(22, 62, 114, 0.72)';
     ctx.lineWidth = 62;
     ctx.beginPath();
@@ -211,7 +194,6 @@
     paintCelestialGoldRing(195, 10, false);
     paintCelestialGoldRing(82, 8, false);
 
-    // Subtle Royal Floor Rim Engraving along Rear & Front Sapphire Band: "✦ THE UNTOLD VERSE ✦"
     function drawCurvedFloorText(text, radius, centerAngle, flipped) {
       ctx.save();
       ctx.font = 'bold 30px Georgia, "Times New Roman", serif';
@@ -234,7 +216,6 @@
     drawCurvedFloorText('✦   THE   UNTOLD   VERSE   ✦', 920, 0, false);
     drawCurvedFloorText('✦   THE   UNTOLD   VERSE   ✦', 920, Math.PI, true);
 
-    // 32 Delicate Champagne-Gold & Pale-Cyan Lotus Garland Petals (`r = 640..770`)
     for (var p32 = 0; p32 < 32; p32++) {
       var a32 = (p32 / 32) * M.TAU;
       ctx.save();
@@ -262,7 +243,6 @@
       ctx.restore();
     }
 
-    // 16 Sculpted Celestial Lotus Mandala Petals (`r = 358..530`)
     for (var p16 = 0; p16 < 16; p16++) {
       var a16 = (p16 / 16) * M.TAU;
       ctx.save();
@@ -304,7 +284,6 @@
       bctx.restore();
     }
 
-    // 12 Interlocking Celestial Petals (`r = 198..350`)
     for (var p12 = 0; p12 < 12; p12++) {
       var a12 = (p12 / 12) * M.TAU + Math.PI / 12;
       ctx.save();
@@ -326,7 +305,6 @@
       ctx.restore();
     }
 
-    // 8 Central Ashtadala Champagne-Gold Petals (`r = 84..192`)
     for (var p8 = 0; p8 < 8; p8++) {
       var a8 = (p8 / 8) * M.TAU;
       ctx.save();
@@ -354,7 +332,6 @@
       ctx.restore();
     }
 
-    // Center Luminous Golden-Sapphire Medallion
     var cGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 80);
     cGrad.addColorStop(0.00, '#fff9d8');
     cGrad.addColorStop(0.58, '#e8c46a');
@@ -386,7 +363,6 @@
 
   // ==========================================================================
   // 2. 2048x512 CHISELED ROYAL TEMPLE BRAND ENGRAVING ("THE UNTOLD VERSE")
-  //    (Smart architectural marble & 24K gold inlay frieze for rear architrave!)
   // ==========================================================================
   function createEngravedBrandPlaquePBR(THREE) {
     var W = 2048;
@@ -407,7 +383,6 @@
     eCan.height = H;
     var ectx = eCan.getContext('2d');
 
-    // Deep royal celestial sapphire-slate carved marble tablet base (high contrast!)
     var bgG = actx.createLinearGradient(0, 0, 0, H);
     bgG.addColorStop(0.00, '#12284d');
     bgG.addColorStop(0.50, '#1b3b6e');
@@ -421,7 +396,6 @@
     ectx.fillStyle = '#000000';
     ectx.fillRect(0, 0, W, H);
 
-    // Subtle starlight marble veining inside tablet
     var rng = M.mulberry32(88412);
     for (var v = 0; v < 45; v++) {
       actx.strokeStyle = 'rgba(130, 185, 240, 0.10)';
@@ -434,7 +408,6 @@
       actx.stroke();
     }
 
-    // Double Beveled Champagne-Gold Ornamental Border Frame
     actx.strokeStyle = '#f2d072';
     actx.lineWidth = 18;
     actx.strokeRect(24, 24, W - 48, H - 48);
@@ -451,7 +424,6 @@
     ectx.lineWidth = 8;
     ectx.strokeRect(48, 48, W - 96, H - 96);
 
-    // Left & Right Symmetrical Carved Golden Lotus Medallions flanking the Engraving
     [168, W - 168].forEach(function (mx) {
       actx.save();
       actx.translate(mx, H * 0.5);
@@ -482,18 +454,15 @@
       ectx.restore();
     });
 
-    // CHISELED 24K GOLD ROYAL ENGRAVING: "THE UNTOLD VERSE"
     var titleText = 'THE  UNTOLD  VERSE';
     var fontSpec = '700 124px Georgia, "Palatino Linotype", "Times New Roman", serif';
 
-    // 1. Engraved Chisel Drop Shadow on Albedo
     actx.font = fontSpec;
     actx.textAlign = 'center';
     actx.textBaseline = 'middle';
     actx.fillStyle = 'rgba(4, 10, 24, 0.85)';
     actx.fillText(titleText, W * 0.5 + 4, H * 0.5 + 8);
 
-    // 2. Luminous 24K Champagne-Gold Gradient Lettering
     var txtGrad = actx.createLinearGradient(0, H * 0.30, 0, H * 0.72);
     txtGrad.addColorStop(0.00, '#fffbe0');
     txtGrad.addColorStop(0.35, '#fae08c');
@@ -506,7 +475,6 @@
     actx.lineWidth = 2.5;
     actx.strokeText(titleText, W * 0.5, H * 0.5);
 
-    // 3. Subtle Decorative Underscore Filigree Line below Text
     actx.strokeStyle = '#f2cc6a';
     actx.lineWidth = 4;
     actx.beginPath();
@@ -514,14 +482,12 @@
     actx.lineTo(W - 460, H * 0.74);
     actx.stroke();
 
-    // 4. Deep Chisel Emboss on Bump Map
     bctx.font = fontSpec;
     bctx.textAlign = 'center';
     bctx.textBaseline = 'middle';
     bctx.fillStyle = '#ffffff';
     bctx.fillText(titleText, W * 0.5, H * 0.5);
 
-    // 5. Dignified Soft Gold Gleam on Emissive Map (catches subtle bloom without neon glare!)
     ectx.font = fontSpec;
     ectx.textAlign = 'center';
     ectx.textBaseline = 'middle';
@@ -541,20 +507,13 @@
     brandEmissive.colorSpace = THREE.SRGBColorSpace;
     brandEmissive.__studioShared = true;
 
-    return {
-      brandMap: brandMap,
-      brandBump: brandBump,
-      brandEmissive: brandEmissive
-    };
+    return { brandMap: brandMap, brandBump: brandBump, brandEmissive: brandEmissive };
   }
 
   // ==========================================================================
-  // 3. MOONSTONE MARBLE & LUMINOUS CHAMPAGNE-GOLD FILIGREE (ZERO DARK BROWN!)
+  // 3. MOONSTONE MARBLE & LUMINOUS CHAMPAGNE-GOLD FILIGREE
   // ==========================================================================
   function createMoonMarbleAndChampagneGoldPBR(THREE) {
-    // ------------------------------------------------------------------------
-    // A. 1024x1024 Pearlescent Moonstone-White Marble (Cool Silver-Blue Veins)
-    // ------------------------------------------------------------------------
     var mCan = document.createElement('canvas');
     mCan.width = 1024;
     mCan.height = 1024;
@@ -621,10 +580,6 @@
     whiteMarbleBump.anisotropy = 4;
     whiteMarbleBump.__studioShared = true;
 
-    // ------------------------------------------------------------------------
-    // B. 1024x1024 Refined Luminous Champagne-Gold Filigree & Sapphire Trim
-    //    (ZERO dark brown crates! Soft luminous antique gold + pearl/sapphire!)
-    // ------------------------------------------------------------------------
     var gCan = document.createElement('canvas');
     gCan.width = 1024;
     gCan.height = 1024;
@@ -647,7 +602,6 @@
     gbctx.fillStyle = '#707070';
     gbctx.fillRect(0, 0, 1024, 1024);
 
-    // Subtle delicate fluted gold sheen (soft amber shadow, NEVER black-brown!)
     for (var fl = 0; fl < 32; fl++) {
       var fx = (fl / 32) * 1024;
       var fw = 1024 / 32;
@@ -666,16 +620,11 @@
       gbctx.fillRect(fx, 0, fw, 1024);
     }
 
-    // 4 Refined Celestial Sapphire & Champagne-Gold Lotus Filigree Bands
     var bandYs = [150, 410, 660, 900];
     for (var fy = 0; fy < bandYs.length; fy++) {
       var yC = bandYs[fy];
-
-      // Royal celestial sapphire enamel backing strip (replaces muddy brown!)
       gctx.fillStyle = '#1b4278';
       gctx.fillRect(0, yC - 34, 1024, 68);
-
-      // Luminous pale-gold beaded framing rails
       gctx.fillStyle = '#fae08e';
       gctx.fillRect(0, yC - 42, 1024, 12);
       gctx.fillRect(0, yC + 30, 1024, 12);
@@ -691,7 +640,6 @@
         gctx.arc(sx, yC, 18, 0.15, Math.PI * 1.8);
         gctx.stroke();
 
-        // Luminous pearl & lotus-rose cabochons
         gctx.fillStyle = ((sx / 64) % 2 === 0) ? '#fff8eb' : '#f280ae';
         gctx.beginPath();
         gctx.arc(sx, yC, 7.5, 0, M.TAU);
@@ -729,7 +677,6 @@
   // 4. CELESTIAL SHIKHARA & ASTRAL CYAN-GOLD JHAROKHA JALI PBR
   // ==========================================================================
   function createCelestialShikharaAndJharokhaPBR(THREE) {
-    // A. Luminous Champagne-Gold & Moon-Pearl Carved Shikhara Texture
     var shCan = document.createElement('canvas');
     shCan.width = 1024;
     shCan.height = 1024;
@@ -789,7 +736,6 @@
     shikharaBump.anisotropy = 4;
     shikharaBump.__studioShared = true;
 
-    // B. Ethereal Astral Cyan & Warm Gold Glowing Jharokha Jali Lattice
     var jCan = document.createElement('canvas');
     jCan.width = 512;
     jCan.height = 1024;
@@ -823,20 +769,13 @@
     jharokhaMap.anisotropy = 4;
     jharokhaMap.__studioShared = true;
 
-    return {
-      shikharaMap: shikharaMap,
-      shikharaBump: shikharaBump,
-      jharokhaMap: jharokhaMap
-    };
+    return { shikharaMap: shikharaMap, shikharaBump: shikharaBump, jharokhaMap: jharokhaMap };
   }
 
   // ==========================================================================
   // 5. CELESTIAL PARIJATA BLOSSOM FOLIAGE, PEARL BARK, LOTUS & AZURE ROCK PBR
   // ==========================================================================
   function createCelestialBotanicalAndRockPBR(THREE) {
-    // ------------------------------------------------------------------------
-    // A. 512x512 Veined Emerald-Teal Botanical Lotus Lily Pad (`Padma-Patra`)
-    // ------------------------------------------------------------------------
     var padCan = document.createElement('canvas');
     padCan.width = 512;
     padCan.height = 512;
@@ -879,19 +818,16 @@
     lotusPadMap.anisotropy = 4;
     lotusPadMap.__studioShared = true;
 
-    // ------------------------------------------------------------------------
-    // B. 256x256 Glowing Rose-Pink & Pearl-Gold Lotus Petal Texture
-    // ------------------------------------------------------------------------
     var petCan = document.createElement('canvas');
     petCan.width = 256;
     petCan.height = 256;
     var petCtx = petCan.getContext('2d');
 
     var petG = petCtx.createLinearGradient(0, 256, 0, 0);
-    petG.addColorStop(0.00, '#ffcf70');   // Luminous golden-nectar base
-    petG.addColorStop(0.28, '#ffb8d6');   // Soft celestial lotus-pink body
-    petG.addColorStop(0.74, '#ffe6f2');   // Pearlescent rose-ivory mid
-    petG.addColorStop(1.00, '#ff7ab2');   // Glowing vibrant lotus-pink tip!
+    petG.addColorStop(0.00, '#ffcf70');
+    petG.addColorStop(0.28, '#ffb8d6');
+    petG.addColorStop(0.74, '#ffe6f2');
+    petG.addColorStop(1.00, '#ff7ab2');
     petCtx.fillStyle = petG;
     petCtx.fillRect(0, 0, 256, 256);
 
@@ -908,18 +844,12 @@
     lotusPetalMap.colorSpace = THREE.SRGBColorSpace;
     lotusPetalMap.__studioShared = true;
 
-    // ------------------------------------------------------------------------
-    // C. 1024x1024 Ethereal Celestial Parijata / Kalpavriksha Blossom Canopy
-    //    (Luminous Lotus-Pink, Lavender-Pearl & Champagne-Gold Blossoms —
-    //     Circular soft cluster boundary so edges NEVER look like square cards!)
-    // ------------------------------------------------------------------------
     var folCan = document.createElement('canvas');
     folCan.width = 1024;
     folCan.height = 1024;
     var fCtx = folCan.getContext('2d');
     var fRng = M.mulberry32(99412);
 
-    // Subtle soft glowing pink-gold canopy ambient halo inside cluster center
     var coreH = fCtx.createRadialGradient(512, 512, 30, 512, 512, 420);
     coreH.addColorStop(0.00, 'rgba(255, 210, 232, 0.48)');
     coreH.addColorStop(0.55, 'rgba(218, 185, 240, 0.25)');
@@ -929,7 +859,6 @@
     fCtx.arc(512, 512, 420, 0, M.TAU);
     fCtx.fill();
 
-    // 180 Delicate Silver-Teal & Jade Celestial Leaves (kept strictly within circular cluster r < 430)
     for (var lf = 0; lf < 180; lf++) {
       var lRad = Math.sqrt(fRng()) * 410;
       var lAng = fRng() * M.TAU;
@@ -950,7 +879,6 @@
       fCtx.restore();
     }
 
-    // 260 Abundant Luminous Celestial Parijata Blossoms (Rose-Pink, Lavender-Pearl & Pale Gold!)
     for (var bl = 0; bl < 260; bl++) {
       var bRad = Math.sqrt(fRng()) * 430;
       var bAng = fRng() * M.TAU;
@@ -987,10 +915,6 @@
     foliageCutoutMap.anisotropy = 4;
     foliageCutoutMap.__studioShared = true;
 
-    // ------------------------------------------------------------------------
-    // D. 512x512 Smooth Pearlescent Silver-Gold Celestial Tree Bark PBR
-    //    (Replaces striped brown pillar texture on Kalpavriksha trunks!)
-    // ------------------------------------------------------------------------
     var bkCan = document.createElement('canvas');
     bkCan.width = 512;
     bkCan.height = 512;
@@ -1020,9 +944,6 @@
     pearlBarkMap.wrapT = THREE.RepeatWrapping;
     pearlBarkMap.__studioShared = true;
 
-    // ------------------------------------------------------------------------
-    // E. 1024x1024 Cool Celestial Silver-Slate & Azure-Quartz Cliff Rock PBR
-    // ------------------------------------------------------------------------
     var rkCan = document.createElement('canvas');
     rkCan.width = 1024;
     rkCan.height = 1024;
@@ -1095,7 +1016,6 @@
 
   // ==========================================================================
   // 6. 2048x1024 DEEP ASTRAL SAPPHIRE-CYAN DEVLOK SKY PANORAMA & AURORA
-  //    (Provides breathtaking cool celestial contrast so Warm Heroes POP 1000%!)
   // ==========================================================================
   function createAstralDevlokSkyPanorama(THREE) {
     var sCan = document.createElement('canvas');
@@ -1103,20 +1023,18 @@
     sCan.height = 1024;
     var sctx = sCan.getContext('2d');
 
-    // Deep Astral Sapphire Zenith -> Luminous Cyan-Azure Mid-Sky -> Rose-Pearl Celestial Horizon!
     var skyG = sctx.createLinearGradient(0, 0, 0, 1024);
-    skyG.addColorStop(0.00, '#07132c');   // Deep cosmic sapphire zenith
-    skyG.addColorStop(0.18, '#0f2754');   // Royal Indra-Neela sapphire sky
-    skyG.addColorStop(0.35, '#1d4c85');   // Luminous astral azure
-    skyG.addColorStop(0.47, '#3b7eb0');   // Ethereal cyan-cerulean
-    skyG.addColorStop(0.55, '#8bb5d4');   // Pearlescent mist horizon
-    skyG.addColorStop(0.62, '#e2cbe0');   // Soft celestial rose-lavender cloud glow
-    skyG.addColorStop(0.74, '#9288b5');   // Dreamy twilight cloud-sea depth
-    skyG.addColorStop(1.00, '#1c2345');   // Lower astral vault
+    skyG.addColorStop(0.00, '#07132c');
+    skyG.addColorStop(0.18, '#0f2754');
+    skyG.addColorStop(0.35, '#1d4c85');
+    skyG.addColorStop(0.47, '#3b7eb0');
+    skyG.addColorStop(0.55, '#8bb5d4');
+    skyG.addColorStop(0.62, '#e2cbe0');
+    skyG.addColorStop(0.74, '#9288b5');
+    skyG.addColorStop(1.00, '#1c2345');
     sctx.fillStyle = skyG;
     sctx.fillRect(0, 0, 2048, 1024);
 
-    // Sweeping Celestial Akash-Ganga (Milky Way) & Cyan-Rose-Gold Aurora Ribbons!
     for (var au = 0; au < 9; au++) {
       var colA = (au % 3 === 0)
         ? 'rgba(92, 232, 224, 0.13)'
@@ -1132,7 +1050,6 @@
       sctx.stroke();
     }
 
-    // Soft Upper-Left Golden Celestial Solar Glow (illuminates clouds from upper-left)
     var sunG = sctx.createRadialGradient(690, 240, 12, 690, 240, 480);
     sunG.addColorStop(0.00, 'rgba(255, 253, 236, 0.90)');
     sunG.addColorStop(0.22, 'rgba(255, 232, 175, 0.56)');
@@ -1141,7 +1058,6 @@
     sctx.fillStyle = sunG;
     sctx.fillRect(0, 0, 2048, 1024);
 
-    // 900 Crisp Twinkling Nakshatra Stars across the Sapphire Heaven Vault
     var stRng = M.mulberry32(99007);
     for (var st = 0; st < 900; st++) {
       var sx = stRng() * 2048;
@@ -1155,7 +1071,6 @@
     }
     sctx.globalAlpha = 1.0;
 
-    // Sculpted Pearlescent Rose-Lavender & Silver-Blue Horizon Cloud Ranges (`y = 435..740`)
     var cRng = M.mulberry32(33449);
     for (var layer = 0; layer < 4; layer++) {
       var yBase = 455 + layer * 54;
@@ -1165,7 +1080,6 @@
         var cr = 50 + cRng() * 84;
         var cy = yBase + Math.sin((cx / 2048) * M.TAU * 4 + layer * 1.4) * 32 + (cRng() - 0.5) * 24;
 
-        // Cool lavender-sapphire cloud underbelly shadow
         var shG = sctx.createRadialGradient(cx + cr * 0.10, cy + cr * 0.24, 6, cx, cy, cr * 1.04);
         shG.addColorStop(0.00, 'rgba(72, 86, 138, 0.56)');
         shG.addColorStop(0.65, 'rgba(98, 102, 152, 0.30)');
@@ -1175,7 +1089,6 @@
         sctx.arc(cx, cy, cr * 1.04, 0, M.TAU);
         sctx.fill();
 
-        // Pearlescent ivory-rose-gold sunlit cloud top!
         var hiG = sctx.createRadialGradient(cx - cr * 0.24, cy - cr * 0.32, 4, cx - cr * 0.08, cy - cr * 0.10, cr * 0.88);
         hiG.addColorStop(0.00, 'rgba(255, 248, 245, 0.88)');
         hiG.addColorStop(0.48, 'rgba(235, 214, 238, 0.60)');
@@ -1193,7 +1106,6 @@
     skyMap.mapping = THREE.EquirectangularReflectionMapping;
     skyMap.__studioShared = true;
 
-    // 512x512 Iridescent Pearl-Lavender-Gold Celestial Cloud Puff Billboard
     var clCan = document.createElement('canvas');
     clCan.width = 512;
     clCan.height = 512;
@@ -1234,7 +1146,6 @@
     cloudMap.colorSpace = THREE.SRGBColorSpace;
     cloudMap.__studioShared = true;
 
-    // 256x256 Radiant Sacred Flame Sprite
     var flCan = document.createElement('canvas');
     flCan.width = 256;
     flCan.height = 256;
@@ -1261,24 +1172,20 @@
     flameMap.colorSpace = THREE.SRGBColorSpace;
     flameMap.__studioShared = true;
 
-    return {
-      skyMap: skyMap,
-      cloudMap: cloudMap,
-      flameMap: flameMap
-    };
+    return { skyMap: skyMap, cloudMap: cloudMap, flameMap: flameMap };
   }
 
   // ==========================================================================
-  // 7. THREE CUSTOM CELESTIAL GLSL SHADERS (SAPPHIRE-CYAN WATER, WATERFALL, GOD-RAYS)
+  // 7. FIXED v5.1: ORGANIC DOMAIN-WARPED LIQUID WATER SHADER (ZERO POLKA-DOTS!)
   // ==========================================================================
   function createCelestialSarovarWaterShader(THREE) {
     return new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
-        uDeepSapphire: { value: new THREE.Color(0x051c36) },
-        uLuminousCyan: { value: new THREE.Color(0x136d91) },
-        uCausticAqua: { value: new THREE.Color(0x7ef3ff) },
-        uGoldGlint: { value: new THREE.Color(0xffe69c) },
+        uDeepSapphire: { value: new THREE.Color(0x041830) },
+        uLuminousCyan: { value: new THREE.Color(0x0f5d80) },
+        uCausticAqua: { value: new THREE.Color(0x7aefff) },
+        uGoldGlint: { value: new THREE.Color(0xffe8a6) },
         uEclipseMix: { value: 0.0 }
       },
       vertexShader: [
@@ -1288,7 +1195,8 @@
         'void main() {',
         '  vUv = uv;',
         '  vec4 wp = modelMatrix * vec4(position, 1.0);',
-        '  wp.y += sin(wp.x * 2.5 + wp.z * 2.1 - uTime * 1.9) * 0.015;',
+        '  wp.y += sin(dot(wp.xz, vec2(1.4, 0.9)) - uTime * 1.7) * 0.012',
+        '        + cos(dot(wp.xz, vec2(-1.1, 1.6)) + uTime * 1.4) * 0.010;',
         '  vWorldPos = wp.xyz;',
         '  gl_Position = projectionMatrix * viewMatrix * wp;',
         '}'
@@ -1305,20 +1213,46 @@
         'void main() {',
         '  vec2 p = vWorldPos.xz;',
         '  float dist = length(p);',
-        '  float c1 = sin(p.x * 3.8 + p.y * 3.2 + uTime * 2.2);',
-        '  float c2 = sin(p.x * 3.5 - p.y * 4.1 - uTime * 1.8);',
-        '  float c3 = cos(p.x * 5.2 + p.y * 1.6 - uTime * 2.5);',
-        '  float caustic = pow(clamp((c1 + c2 + c3) / 3.0 * 0.5 + 0.5, 0.0, 1.0), 4.2);',
-        '  float radialGlow = 1.0 - smoothstep(5.4, 22.0, dist);',
-        '  vec3 baseCol = mix(uDeepSapphire, uLuminousCyan, 0.35 + radialGlow * 0.55);',
+        '  // 2-Step Organic Domain Warp -> 100% eliminates checkerboard polka-dot grids!',
+        '  vec2 warp1 = vec2(',
+        '    sin(p.y * 0.58 + uTime * 0.65) + cos(p.x * 0.42 - uTime * 0.52),',
+        '    cos(p.x * 0.55 - uTime * 0.60) + sin(p.y * 0.46 + uTime * 0.48)',
+        '  ) * 0.68;',
+        '  vec2 q = p + warp1;',
+        '  // 5 Golden-Angle Non-Orthogonal Liquid Wave Filaments',
+        '  float w1 = sin(dot(q, vec2(1.65, 0.92)) - uTime * 1.65);',
+        '  float w2 = sin(dot(q, vec2(-1.12, 1.48)) + uTime * 1.38);',
+        '  float w3 = sin(dot(q, vec2(0.52, -1.86)) - uTime * 1.85);',
+        '  float w4 = sin(dot(q, vec2(-1.74, -0.58)) + uTime * 1.24);',
+        '  float w5 = sin(dot(q, vec2(1.04, 1.56)) + uTime * 1.52);',
+        '  // Sharp liquid caustic filament web (bright ridges where wave zeros cross!)',
+        '  float ridgeA = 1.0 - abs(w1 + w2) * 0.5;',
+        '  float ridgeB = 1.0 - abs(w3 + w4) * 0.5;',
+        '  float causticWeb = pow(clamp(ridgeA * ridgeB, 0.0, 1.0), 3.4);',
+        '  // Analytical water surface normal for Fresnel sky reflection & sun specular glint',
+        '  vec2 grad = vec2(',
+        '    1.65 * cos(dot(q, vec2(1.65, 0.92)) - uTime * 1.65) - 1.12 * cos(dot(q, vec2(-1.12, 1.48)) + uTime * 1.38),',
+        '    0.92 * cos(dot(q, vec2(1.65, 0.92)) - uTime * 1.65) + 1.48 * cos(dot(q, vec2(-1.12, 1.48)) + uTime * 1.38)',
+        '  ) * 0.085;',
+        '  vec3 N = normalize(vec3(-grad.x, 1.0, -grad.y));',
+        '  vec3 V = normalize(cameraPosition - vWorldPos);',
+        '  float fresnel = pow(1.0 - max(0.0, dot(N, V)), 3.0);',
+        '  vec3 L = normalize(vec3(-0.45, 0.78, 0.42));',
+        '  vec3 H = normalize(L + V);',
+        '  float specGlint = pow(max(0.0, dot(N, H)), 56.0) * (0.55 + 0.45 * (w5 * 0.5 + 0.5));',
+        '  // Depth gradient: deeper royal sapphire farther out, luminous turquoise closer to stage',
+        '  float radialGlow = 1.0 - smoothstep(5.4, 21.0, dist);',
+        '  vec3 baseCol = mix(uDeepSapphire, uLuminousCyan, 0.28 + radialGlow * 0.52);',
         '  baseCol = mix(baseCol, vec3(0.14, 0.04, 0.22), uEclipseMix * 0.80);',
-        '  // Subtle celestial starlight & gold reflections dancing across the sapphire mirror',
-        '  float shimmer = pow(clamp(sin(p.x * 6.5 - uTime * 2.1) * cos(p.y * 5.8 + uTime * 1.7) * 0.5 + 0.5, 0.0, 1.0), 7.0);',
-        '  vec3 col = baseCol + uCausticAqua * (caustic * 0.42) + uGoldGlint * (shimmer * 0.52);',
-        '  // Delicate glowing cyan-white ripple ring hugging the center stage perimeter (r ~ 5.5m)',
-        '  float shoreRim = smoothstep(6.4, 5.45, dist) * (0.45 + 0.55 * sin(dist * 16.0 - uTime * 3.0));',
-        '  col += uCausticAqua * clamp(shoreRim * 0.38, 0.0, 0.55);',
-        '  gl_FragColor = vec4(col, 0.94);',
+        '  // Mirror sky reflection blend + flowing aquatic caustic webs + crisp golden glints',
+        '  vec3 skyTint = mix(vec3(0.42, 0.72, 0.92), vec3(0.55, 0.22, 0.40), uEclipseMix);',
+        '  vec3 col = mix(baseCol, skyTint, clamp(fresnel * 0.52, 0.0, 0.55));',
+        '  col += uCausticAqua * (causticWeb * 0.34);',
+        '  col += uGoldGlint * (specGlint * 0.75);',
+        '  // Subtle organic rippling water-edge halo hugging the Center Stage rim (r ~ 5.5m)',
+        '  float shoreEdge = smoothstep(6.25, 5.46, dist) * (0.45 + 0.55 * sin(dist * 12.0 - uTime * 2.6 + w1));',
+        '  col += uCausticAqua * clamp(shoreEdge * 0.32, 0.0, 0.48);',
+        '  gl_FragColor = vec4(col, 0.93);',
         '}'
       ].join('\n'),
       transparent: true
@@ -1422,7 +1356,6 @@
         metalness: 0.18
       }),
 
-      // Chiseled "THE UNTOLD VERSE" Royal Architrave Plaque Material!
       brandEngravingMat: new THREE.MeshStandardMaterial({
         map: brandPBR.brandMap,
         bumpMap: brandPBR.brandBump,
@@ -1434,7 +1367,6 @@
         metalness: 0.55
       }),
 
-      // Pearlescent Moonstone-White Marble
       whiteMarbleMat: new THREE.MeshStandardMaterial({
         map: archPBR.whiteMarbleMap,
         bumpMap: archPBR.whiteMarbleBump,
@@ -1444,7 +1376,6 @@
         metalness: 0.08
       }),
 
-      // Luminous Champagne 24K Gold & Sapphire Trim (ZERO dark brown mud!)
       goldFiligreeMat: new THREE.MeshStandardMaterial({
         map: archPBR.goldFiligreeMap,
         bumpMap: archPBR.goldFiligreeBump,
@@ -1503,7 +1434,6 @@
         metalness: 0.10
       }),
 
-      // Glowing Rose-Pink & Pearl-Gold 3D Lotus Petals!
       ivoryLotusPetalMat: new THREE.MeshStandardMaterial({
         map: botRockPBR.lotusPetalMap,
         emissiveMap: botRockPBR.lotusPetalMap,
@@ -1513,27 +1443,26 @@
         side: THREE.DoubleSide
       }),
 
+      // Zero-overdraw crisp alphaTest cutout locked directly for peak mobile FPS!
       lotusPadMat: new THREE.MeshStandardMaterial({
         map: botRockPBR.lotusPadMap,
         alphaTest: 0.35,
-        transparent: true,
+        transparent: false,
         roughness: 0.44,
         side: THREE.DoubleSide
       }),
 
-      // Ethereal Celestial Parijata Blossom Canopy (Rose-Pink, Pearl & Gold!)
       kalpavrikshaFoliageMat: new THREE.MeshStandardMaterial({
         map: botRockPBR.foliageCutoutMap,
         emissiveMap: botRockPBR.foliageCutoutMap,
         emissive: new THREE.Color(0xffc2df),
         emissiveIntensity: 0.18,
-        alphaTest: 0.32,
-        transparent: true,
+        alphaTest: 0.36,
+        transparent: false,
         roughness: 0.42,
         side: THREE.DoubleSide
       }),
 
-      // Smooth Pearlescent Silver-Gold Tree Bark (ZERO striped brown pipes!)
       kalpavrikshaBarkMat: new THREE.MeshStandardMaterial({
         map: botRockPBR.pearlBarkMap,
         color: 0xe8e4f2,
@@ -1592,5 +1521,5 @@
     getSwarglokAtelier: getSwarglokAtelier
   };
   STUDIO._SwarglokTextures = SwarglokTexturesAPI;
-  STUDIO.registerModule('world_01a_swarglok_textures', SwarglokTexturesAPI, { version: '5.0.0', phase: 3 });
+  STUDIO.registerModule('world_01a_swarglok_textures', SwarglokTexturesAPI, { version: '5.1.0', phase: 3 });
 })(window);
