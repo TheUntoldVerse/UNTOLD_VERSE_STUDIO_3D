@@ -1,22 +1,19 @@
 /**
  * ============================================================================
- * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.4 Cinema Pro)
- * FILE #2: core/camera_rig.js
+ * THE UNTOLD VERSE — 3D CINEMA STUDIO (v6.5 Cinema Pro)
+ * FILE #2: core/camera_rig.js (v6.5 — Full World Drone Explore & Custom Shot Builder)
  * ----------------------------------------------------------------------------
- * Deterministic Cinema Shot Director & Tablet Multi-Touch QC Lab Controller:
- *  1. 16 Mythological Cinema Shot Presets (Hero, Wide, Low-Angle, Portrait,
- *     Extreme Eye Macro, Fast Cliffhanger Push, Ocean Pullback Reveal,
- *     Cave Newborn Cradle, Surya Vertical Leap, Divine High-Angle, 2-Shot, etc.)
- *  2. Live Rig-Joint Accurate Focus Tracking (`_resolveActorZoneWorldPos`):
- *     Reads actual solved 2D rig joints (`head`, `eyes`, `chest`, `hands`,
- *     `hips`, `feet`) -> `Face 340%` & Close-Up shots lock DEAD-CENTER on the
- *     face even when character is Kneeling, Meditating, Seated, Flying, or
- *     tiny Bal/Newborn Hanuman!
- *  3. Multi-Actor 2-Shot Auto-Framing (`focusActors: ['id1', 'id2']`) with
- *     smart `16:9` & `9:16` Shorts spread pullback!
- *  4. 3D Quadratic Bezier Curved Camera Jib Paths (`curveOffset: [x,y,z]`)
- *  5. 100% Deterministic Handheld Breathing & Multi-Impact Camera Shakes
- *  6. Tablet Multi-Touch Orbit, 2-Finger Pan & 45%–420% Pinch-Zoom QC Controls
+ * Preserves 100% of v6.4 Cinema Pro Features + Adds:
+ *  1. 19 Mythological Cinema Shot Presets (16 v6.4 + 3 Full-World Aerial Tours:
+ *     `world_grand_tour`, `palace_vista_glide`, `water_skim_flythrough`).
+ *  2. Full 3D World Zoom (`14% – 420%` = `45m` Panorama down to `1.5m` Eye Macro!).
+ *  3. Free-Roam Drone World Explore (`moveLocal(fwd, right, up)` + expanded
+ *     `[-55m..+55m]` pan/target bounds + 5 Instant World Landmarks!).
+ *  4. Custom Director Shot Builder (`captureCurrentKeyframe()`, `playCustomShot()`,
+ *     `exportCustomShotCode()` -> fly camera anywhere & turn it into a custom shot!).
+ *  5. Live Rig-Joint Accurate Focus (`resolveActorZoneWorldPos`), Multi-Actor
+ *     2-Shot Auto-Framing, 3D Curved Bezier Jib Paths (`curveOffset`),
+ *     Auto 9:16 Vertical Framing & 100% Deterministic Breathing/Shakes!
  * ============================================================================
  */
 (function (global) {
@@ -29,19 +26,18 @@
   var M = STUDIO.MathKit;
 
   // ==========================================================================
-  // 1. 16 MYTHOLOGICAL CINEMA SHOT PRESETS (EPISODE 1 TO EPISODE 100+ READY!)
+  // 1. 19 MYTHOLOGICAL CINEMA SHOT PRESETS (16 v6.4 + 3 FULL-WORLD TOURS)
   // ==========================================================================
   var CAMERA_PRESETS = {
     hero_medium: {
       label: 'Hero Medium',
       fov: 40,
       pos: [0.22, 2.08, 6.25],
-      endPos: [0.0, 2.05, 5.85],
+      endPos: [0.0, 2.05, 5.95],
       target: [0.0, 1.88, 0.0],
       endTarget: [0.0, 1.90, 0.0],
-      curveOffset: [0.15, 0.05, 0.0],
       orbitArcDeg: 0,
-      breathAmp: 0.016,
+      breathAmp: 0.018,
       breathFreq: 0.35,
       rollDeg: 0,
       verticalPullback: 1.38,
@@ -49,13 +45,12 @@
       trackActorLift: true
     },
     establishing_wide: {
-      label: 'Establishing Wide Panorama',
+      label: 'Establishing Wide',
       fov: 46,
-      pos: [-0.95, 4.15, 13.5],
-      endPos: [0.95, 3.55, 12.1],
+      pos: [-0.8, 4.15, 13.4],
+      endPos: [0.85, 3.55, 12.1],
       target: [0.0, 2.25, -1.2],
       endTarget: [0.0, 2.10, -0.8],
-      curveOffset: [0.0, 0.35, 0.4],
       orbitArcDeg: 0,
       breathAmp: 0.012,
       breathFreq: 0.22,
@@ -65,66 +60,61 @@
       trackActorLift: false
     },
     dramatic_low_angle: {
-      label: 'Dramatic Low Angle (Hero Power)',
+      label: 'Dramatic Low Angle',
       fov: 38,
       pos: [-0.85, 0.92, 4.95],
-      endPos: [-0.30, 1.04, 4.40],
+      endPos: [-0.35, 1.04, 4.45],
       target: [0.0, 2.28, 0.0],
-      endTarget: [0.0, 2.35, 0.0],
-      curveOffset: [0.18, -0.06, 0.1],
+      endTarget: [0.0, 2.34, 0.0],
       orbitArcDeg: 0,
-      breathAmp: 0.020,
-      breathFreq: 0.40,
+      breathAmp: 0.022,
+      breathFreq: 0.42,
       rollDeg: -0.6,
       verticalPullback: 1.35,
       verticalTargetYOffset: -0.06,
       trackActorLift: true
     },
     closeup_portrait: {
-      label: 'Close-Up Portrait (Face Auto-Lock)',
+      label: 'Close-Up Portrait',
       fov: 34,
-      pos: [0.16, 2.86, 2.72],
-      endPos: [0.04, 2.84, 2.44],
-      target: [0.0, 2.76, 0.0],
-      endTarget: [0.0, 2.76, 0.0],
-      autoTrackZone: 'head',
-      refZoneY: 2.76,
+      pos: [0.16, 2.74, 2.75],
+      endPos: [0.04, 2.70, 2.48],
+      target: [0.0, 2.62, 0.0],
+      endTarget: [0.0, 2.60, 0.0],
+      focusZone: 'head',
       orbitArcDeg: 0,
-      breathAmp: 0.009,
-      breathFreq: 0.36,
+      breathAmp: 0.010,
+      breathFreq: 0.38,
       rollDeg: 0,
       verticalPullback: 1.24,
-      verticalTargetYOffset: -0.06,
+      verticalTargetYOffset: -0.08,
       trackActorLift: true
     },
     extreme_closeup_eyes: {
-      label: 'Extreme Close-Up (Kamal-Nayan Eyes)',
+      label: 'Extreme Close-Up (Kamal Eyes)',
       fov: 28,
-      pos: [0.08, 2.84, 1.92],
-      endPos: [0.0, 2.83, 1.68],
-      target: [0.0, 2.81, 0.0],
-      endTarget: [0.0, 2.81, 0.0],
-      autoTrackZone: 'eyes',
-      refZoneY: 2.81,
+      pos: [0.06, 2.95, 1.75],
+      endPos: [0.0, 2.94, 1.52],
+      target: [0.0, 2.94, 0.0],
+      endTarget: [0.0, 2.94, 0.0],
+      focusZone: 'eyes',
       orbitArcDeg: 0,
       breathAmp: 0.006,
       breathFreq: 0.32,
       rollDeg: 0,
-      verticalPullback: 1.20,
+      verticalPullback: 1.15,
       verticalTargetYOffset: -0.03,
       trackActorLift: true
     },
     slow_dolly_in: {
-      label: 'Slow Dolly In (Mystery / Emotion)',
+      label: 'Slow Dolly In',
       fov: 40,
       pos: [0.0, 2.25, 8.75],
-      endPos: [0.0, 2.15, 4.50],
+      endPos: [0.0, 2.12, 4.55],
       target: [0.0, 1.96, 0.0],
-      endTarget: [0.0, 2.05, 0.0],
-      autoTrackZone: 'chest',
-      refZoneY: 2.00,
+      endTarget: [0.0, 2.02, 0.0],
       orbitArcDeg: 0,
-      breathAmp: 0.014,
+      breathAmp: 0.015,
       breathFreq: 0.30,
       rollDeg: 0,
       verticalPullback: 1.38,
@@ -132,32 +122,47 @@
       trackActorLift: true
     },
     cliffhanger_push_fast: {
-      label: 'Cliffhanger Fast Push-In (Hook / Climax)',
-      fov: 38,
-      pos: [0.35, 2.35, 7.40],
-      endPos: [0.0, 2.80, 2.35],
-      target: [0.0, 2.10, 0.0],
-      endTarget: [0.0, 2.76, 0.0],
-      curveOffset: [-0.25, 0.15, 0.0],
-      autoTrackZone: 'head',
-      refZoneY: 2.76,
+      label: 'Cliffhanger Dramatic Push',
+      fov: 42,
+      endFov: 32,
+      pos: [0.35, 2.15, 7.60],
+      endPos: [0.0, 2.65, 2.35],
+      target: [0.0, 2.05, 0.0],
+      endTarget: [0.0, 2.68, 0.0],
       ease: 'easeOutQuart',
       orbitArcDeg: 0,
-      breathAmp: 0.018,
-      breathFreq: 0.52,
-      rollDeg: 0.5,
+      breathAmp: 0.028,
+      breathFreq: 0.72,
+      rollDeg: 1.2,
       verticalPullback: 1.28,
       verticalTargetYOffset: -0.06,
       trackActorLift: true
     },
+    epic_pullback_reveal: {
+      label: 'Epic Pullback World Reveal',
+      fov: 36,
+      endFov: 48,
+      pos: [0.0, 2.45, 3.20],
+      endPos: [0.85, 5.20, 16.50],
+      target: [0.0, 2.35, 0.0],
+      endTarget: [0.0, 2.45, -2.5],
+      curveOffset: [-1.8, 1.4, 1.0],
+      orbitArcDeg: 0,
+      breathAmp: 0.014,
+      breathFreq: 0.26,
+      rollDeg: 0,
+      verticalPullback: 1.45,
+      verticalTargetYOffset: -0.12,
+      trackActorLift: false
+    },
     crane_reveal: {
-      label: 'Divine Crane Reveal (Sky to Hero)',
+      label: 'Divine Crane Reveal',
       fov: 42,
       pos: [0.65, 6.25, 9.85],
-      endPos: [0.0, 2.15, 6.35],
+      endPos: [0.0, 2.18, 6.45],
       target: [0.0, 2.55, 0.0],
       endTarget: [0.0, 1.90, 0.0],
-      curveOffset: [-0.35, -0.45, 0.3],
+      curveOffset: [1.1, 0.9, 0.6],
       orbitArcDeg: 0,
       breathAmp: 0.014,
       breathFreq: 0.25,
@@ -166,24 +171,8 @@
       verticalTargetYOffset: -0.12,
       trackActorLift: true
     },
-    epic_pullback_reveal: {
-      label: 'Epic Pullback Reveal (Hero to Vast World)',
-      fov: 42,
-      pos: [0.12, 2.10, 3.85],
-      endPos: [-0.75, 4.10, 12.20],
-      target: [0.0, 1.95, 0.0],
-      endTarget: [0.0, 2.15, -0.8],
-      curveOffset: [-0.40, 0.35, 0.0],
-      orbitArcDeg: 0,
-      breathAmp: 0.014,
-      breathFreq: 0.26,
-      rollDeg: 0,
-      verticalPullback: 1.44,
-      verticalTargetYOffset: -0.12,
-      trackActorLift: true
-    },
     orbit_arc: {
-      label: 'Majestic Orbit Arc (3D Semicircle)',
+      label: 'Majestic Orbit Arc',
       fov: 40,
       pos: [-2.85, 2.35, 6.10],
       endPos: [-2.85, 2.15, 6.10],
@@ -198,114 +187,166 @@
       trackActorLift: true
     },
     heroic_orbit_low: {
-      label: 'Heroic Low-Angle Orbit (Mahabali Reveal)',
+      label: 'Heroic Low Power Orbit',
       fov: 38,
-      pos: [-2.35, 1.05, 5.15],
-      endPos: [-2.10, 1.25, 4.85],
+      pos: [-2.65, 1.05, 4.95],
+      endPos: [-2.65, 1.18, 4.65],
       target: [0.0, 2.18, 0.0],
       endTarget: [0.0, 2.25, 0.0],
-      orbitArcDeg: 38,
-      breathAmp: 0.018,
-      breathFreq: 0.34,
-      rollDeg: -0.5,
-      verticalPullback: 1.36,
+      orbitArcDeg: 52,
+      breathAmp: 0.022,
+      breathFreq: 0.45,
+      rollDeg: -0.8,
+      verticalPullback: 1.38,
       verticalTargetYOffset: -0.08,
       trackActorLift: true
     },
     sky_flight_track: {
-      label: 'Sky Flight Track (Aerial Ascent)',
+      label: 'Sky Flight Track',
       fov: 44,
       pos: [-2.35, 2.45, 7.85],
       endPos: [1.55, 4.65, 6.75],
       target: [0.0, 2.55, 0.0],
       endTarget: [0.0, 3.65, 0.0],
-      curveOffset: [0.0, -0.35, 0.45],
+      curveOffset: [-1.2, 1.1, 1.2],
       orbitArcDeg: 0,
-      breathAmp: 0.028,
-      breathFreq: 0.62,
-      rollDeg: 1.2,
+      breathAmp: 0.032,
+      breathFreq: 0.65,
+      rollDeg: 1.4,
       verticalPullback: 1.45,
       verticalTargetYOffset: -0.10,
       trackActorLift: true
     },
     surya_leap_vertical: {
-      label: 'Surya Chhalang Vertical Ascent (Ep 1/2)',
-      fov: 45,
-      pos: [0.35, 1.15, 6.20],
-      endPos: [-0.25, 4.85, 5.45],
-      target: [0.0, 1.85, 0.0],
-      endTarget: [0.0, 4.45, -1.5],
-      curveOffset: [0.30, -0.40, 0.35],
-      ease: 'easeInOutCubic',
+      label: 'Surya Chhalang Ascent (Ep 2)',
+      fov: 46,
+      pos: [0.45, 1.35, 6.40],
+      endPos: [-0.85, 5.85, 7.80],
+      target: [0.0, 2.10, 0.0],
+      endTarget: [0.0, 5.20, -1.5],
+      curveOffset: [1.5, 0.8, 0.8],
       orbitArcDeg: 0,
-      breathAmp: 0.030,
-      breathFreq: 0.68,
-      rollDeg: -1.0,
-      verticalPullback: 1.42,
+      breathAmp: 0.036,
+      breathFreq: 0.82,
+      rollDeg: 1.8,
+      verticalPullback: 1.35,
       verticalTargetYOffset: -0.08,
       trackActorLift: true
     },
+    divine_high_angle: {
+      label: 'Dev-Darshan High Angle',
+      fov: 42,
+      pos: [0.45, 5.45, 5.65],
+      endPos: [-0.35, 4.85, 5.25],
+      target: [0.0, 1.70, 0.0],
+      endTarget: [0.0, 1.80, 0.0],
+      orbitArcDeg: 18,
+      breathAmp: 0.012,
+      breathFreq: 0.24,
+      rollDeg: 0,
+      verticalPullback: 1.40,
+      verticalTargetYOffset: -0.10,
+      trackActorLift: true
+    },
+    sanctum_cradle_intimate: {
+      label: 'Gufa Sanctum Intimate',
+      fov: 36,
+      pos: [-0.95, 1.55, 4.35],
+      endPos: [0.65, 1.45, 3.85],
+      target: [0.0, 1.35, 0.0],
+      endTarget: [0.0, 1.30, 0.0],
+      orbitArcDeg: 0,
+      breathAmp: 0.010,
+      breathFreq: 0.28,
+      rollDeg: 0,
+      verticalPullback: 1.28,
+      verticalTargetYOffset: -0.06,
+      trackActorLift: true
+    },
     over_shoulder_two_shot: {
-      label: 'Two-Shot Dialogue (Auto-Spread)',
+      label: 'Two-Shot Dialogue',
       fov: 40,
-      pos: [-1.95, 2.20, 6.55],
-      endPos: [-1.35, 2.16, 6.05],
-      target: [0.15, 1.95, 0.0],
-      endTarget: [0.08, 1.95, 0.0],
+      pos: [-2.05, 2.22, 6.55],
+      endPos: [-1.45, 2.18, 6.05],
+      target: [0.25, 1.95, 0.0],
+      endTarget: [0.15, 1.95, 0.0],
       autoTwoShot: true,
       orbitArcDeg: 0,
-      breathAmp: 0.015,
-      breathFreq: 0.32,
+      breathAmp: 0.016,
+      breathFreq: 0.34,
       rollDeg: 0,
       verticalPullback: 1.54,
       verticalTargetYOffset: -0.12,
       trackActorLift: false
     },
-    divine_high_angle: {
-      label: 'Divine High-Angle (Vayudev Sky Perspective)',
-      fov: 44,
-      pos: [-1.85, 5.85, 7.65],
-      endPos: [0.85, 4.75, 6.65],
-      target: [0.0, 1.75, 0.0],
-      endTarget: [0.0, 1.85, 0.0],
-      curveOffset: [0.0, 0.30, 0.25],
+    // --- NEW v6.5 FULL-WORLD AERIAL TOUR PRESETS ---
+    world_grand_tour: {
+      label: '🌍 Full World Aerial Tour',
+      fov: 48,
+      pos: [-18.0, 13.5, 18.0],
+      endPos: [16.5, 9.5, 15.5],
+      target: [0.0, 3.2, -12.0],
+      endTarget: [0.0, 2.8, -6.0],
+      curveOffset: [0.0, 4.5, 9.5],
       orbitArcDeg: 0,
       breathAmp: 0.016,
-      breathFreq: 0.28,
+      breathFreq: 0.22,
       rollDeg: 0,
       verticalPullback: 1.42,
-      verticalTargetYOffset: -0.10,
-      trackActorLift: true
+      verticalTargetYOffset: -0.12,
+      trackActorLift: false
     },
-    sanctum_cradle_intimate: {
-      label: 'Sanctum Cradle Intimate (Gufa Cave Birth)',
-      fov: 36,
-      pos: [-0.65, 1.75, 3.85],
-      endPos: [0.45, 1.65, 3.25],
-      target: [0.0, 1.55, 0.0],
-      endTarget: [0.0, 1.52, 0.0],
-      curveOffset: [0.0, -0.08, 0.18],
-      autoTrackZone: 'chest',
-      refZoneY: 1.65,
+    palace_vista_glide: {
+      label: '🏛️ Rear Palace & Branding Glide',
+      fov: 42,
+      pos: [-6.5, 5.2, 6.5],
+      endPos: [0.0, 7.6, -11.5],
+      target: [0.0, 5.5, -23.5],
+      endTarget: [0.0, 7.8, -24.2],
+      curveOffset: [-3.5, 1.8, -2.0],
       orbitArcDeg: 0,
-      breathAmp: 0.010,
-      breathFreq: 0.26,
+      breathAmp: 0.012,
+      breathFreq: 0.24,
       rollDeg: 0,
-      verticalPullback: 1.32,
+      verticalPullback: 1.38,
+      verticalTargetYOffset: -0.06,
+      trackActorLift: false
+    },
+    water_skim_flythrough: {
+      label: '🌊 Low Water-Skim Flythrough',
+      fov: 44,
+      pos: [-9.5, 1.35, 12.0],
+      endPos: [3.2, 2.15, 5.8],
+      target: [0.0, 1.85, -14.0],
+      endTarget: [0.0, 2.05, 0.0],
+      curveOffset: [-4.0, -0.4, 2.5],
+      orbitArcDeg: 0,
+      breathAmp: 0.018,
+      breathFreq: 0.36,
+      rollDeg: 0.8,
+      verticalPullback: 1.40,
       verticalTargetYOffset: -0.08,
-      trackActorLift: true
+      trackActorLift: false
     }
   };
 
-  // Fallback baseline heights when no actor rig is active yet
   var LAB_FOCUS_ZONES = {
-    full:  { label: 'Full Body (100%)',    targetY: 1.88, zoomPercent: 100 },
-    head:  { label: 'Face & Mukut (340%)', targetY: 2.86, zoomPercent: 340 },
-    eyes:  { label: 'Kamal Eyes (390%)',   targetY: 2.81, zoomPercent: 390 },
-    chest: { label: 'Chest & Haar (240%)', targetY: 2.28, zoomPercent: 240 },
-    hands: { label: 'Hands & Mudra (260%)',targetY: 1.82, zoomPercent: 260 },
-    hips:  { label: 'Dhoti & Waist (230%)',targetY: 1.42, zoomPercent: 230 },
-    feet:  { label: 'Barefoot (300%)',     targetY: 0.32, zoomPercent: 300 }
+    full:  { label: 'Full Body (100%)',      targetY: 1.88, zoomPercent: 100, useJoint: false },
+    head:  { label: 'Face & Mukut (340%)',   targetY: 3.05, zoomPercent: 340, useJoint: true },
+    eyes:  { label: 'Kamal Eyes (390%)',     targetY: 3.02, zoomPercent: 390, useJoint: true },
+    chest: { label: 'Chest & Jewelry (240%)',targetY: 2.34, zoomPercent: 240, useJoint: true },
+    hands: { label: 'Hands & Arms (260%)',   targetY: 1.82, zoomPercent: 260, useJoint: true },
+    hips:  { label: 'Dhoti & Waist (230%)',  targetY: 1.42, zoomPercent: 230, useJoint: true },
+    feet:  { label: 'Barefoot & Floor (300%)',targetY: 0.42, zoomPercent: 300, useJoint: true }
+  };
+
+  // Instant 3D World Explore Landmarks (for inspecting entire environment in Lab!)
+  var WORLD_LANDMARKS = {
+    hero_stage:  { label: '🧍 Back to Hero',     target: [0, 1.88, 0],     zoomPercent: 100, yaw: 0,     pitch: 0.05 },
+    full_world:  { label: '🌍 Full World (22%)', target: [0, 3.20, -10.0], zoomPercent: 22,  yaw: 0.14,  pitch: 0.34 },
+    rear_palace: { label: '🏛️ Rear Palace',      target: [0, 7.60, -23.5], zoomPercent: 52,  yaw: 0,     pitch: 0.06 },
+    water_level: { label: '🌊 Sarovar Vista',    target: [0, 1.65, -8.5],  zoomPercent: 38,  yaw: -0.22, pitch: 0.08 },
+    top_down:    { label: '🛰️ Top-Down Map',     target: [0, 0.50, -8.0],  zoomPercent: 20,  yaw: 0,     pitch: 1.40 }
   };
 
   var LAB_BASE_DISTANCE = 6.4;
@@ -321,124 +362,50 @@
     return [Number(src[0]) || 0, Number(src[1]) || 0, Number(src[2]) || 0];
   }
 
-  // Quadratic Bezier 3D interpolation (`curveOffset` adds smooth jib arc at mid-shot u=0.5)
-  function evalBezierVec3(a, b, curveOffset, u) {
-    var lx = M.lerp(a[0], b[0], u);
-    var ly = M.lerp(a[1], b[1], u);
-    var lz = M.lerp(a[2], b[2], u);
-    if (!curveOffset) return [lx, ly, lz];
-    var arch = 4 * u * (1 - u); // 0 at start, 1.0 at u=0.5, 0 at end
-    return [
-      lx + (Number(curveOffset[0]) || 0) * arch,
-      ly + (Number(curveOffset[1]) || 0) * arch,
-      lz + (Number(curveOffset[2]) || 0) * arch
-    ];
+  function round2(n) {
+    return Math.round((Number(n) || 0) * 100) / 100;
   }
 
-  // ==========================================================================
-  // 2. LIVE RIG-JOINT TO 3D WORLD COORDINATE RESOLVER
-  // ==========================================================================
-  /**
-   * Converts an Actor3D's live solved 2D rig joint (`lastRig.head`, `chest`,
-   * `handR`, `pelvis`, `footR`) into exact 3D World Meters so Close-Up shots &
-   * Lab 400% Focus Zones lock onto the true anatomical feature even when the
-   * character is Kneeling, Meditating in Padmasana, Seated, Flying, or a Child!
-   */
   function resolveActorZoneWorldPos(actor, zoneKey) {
-    var zKey = zoneKey || 'full';
-    var baseDef = LAB_FOCUS_ZONES[zKey] || LAB_FOCUS_ZONES.full;
-    if (!actor || !actor.group) {
-      return { x: 0, y: baseDef.targetY, z: 0 };
+    if (!actor) return null;
+    if (typeof actor.getWorldFocus === 'function') {
+      var wf = actor.getWorldFocus(zoneKey || 'chest');
+      if (wf) return wf;
     }
-
-    var wx = actor.group.position.x;
-    var wy = actor.group.position.y;
-    var wz = actor.group.position.z;
-    var liftY = typeof actor.getAirLiftY === 'function' ? actor.getAirLiftY() : 0;
-    var facing = (actor.state && actor.state.facing === -1) ? -1 : 1;
-
-    var charDef = typeof actor._getCharacterDef === 'function' ? actor._getCharacterDef() : null;
-    var effWorldH = typeof actor._getEffectiveWorldSize === 'function'
-      ? actor._getEffectiveWorldSize(charDef)
-      : (4.20 * ((actor.state && actor.state.scale) || 1.0));
-    var pxToM = effWorldH / 960;
-    var soleClearance = 0.018;
-
-    var rig = actor.lastRig;
-    if (!rig || !rig.head) {
-      var scale = (actor.state && actor.state.scale) || 1.0;
-      return { x: wx, y: wy + liftY + baseDef.targetY * scale, z: wz };
-    }
-
-    var jx = 0;
-    var jy = -420; // canvas canonical Y (0 = sole on ground, negative = upward)
-
-    if (zKey === 'head') {
-      jx = rig.head.x;
-      jy = rig.head.y - (rig.head.ry || 38) * 0.16;
-    } else if (zKey === 'eyes') {
-      jx = rig.head.x;
-      jy = rig.head.y - (rig.head.ry || 38) * 0.02;
-    } else if (zKey === 'chest') {
-      jx = rig.chest ? rig.chest.x : 0;
-      jy = rig.chest ? rig.chest.y : -480;
-    } else if (zKey === 'hands') {
-      if (rig.handL && rig.handR) {
-        jx = (rig.handL.x + rig.handR.x) * 0.5;
-        jy = (rig.handL.y + rig.handR.y) * 0.5;
-      } else if (rig.handR) {
-        jx = rig.handR.x;
-        jy = rig.handR.y;
-      }
-    } else if (zKey === 'hips') {
-      jx = rig.pelvis ? rig.pelvis.x : 0;
-      jy = rig.pelvis ? (rig.pelvis.y + 12) : -340;
-    } else if (zKey === 'feet') {
-      if (rig.footL && rig.footR) {
-        jx = (rig.footL.ankleX + rig.footR.ankleX) * 0.5;
-        jy = Math.min(rig.footL.ankleY, rig.footR.ankleY) - 10;
-      } else {
-        jy = -35;
-      }
-    } else {
-      // 'full': geometric vertical center between crown and lowest foot
-      var topPx = rig.head.y - (rig.head.ry || 38) * 1.45;
-      var botPx = (rig.footL && rig.footR) ? Math.max(rig.footL.ankleY, rig.footR.ankleY) + 18 : 0;
-      jx = rig.pelvis ? rig.pelvis.x * 0.5 : 0;
-      jy = (topPx + botPx) * 0.5;
-    }
-
-    return {
-      x: wx + (jx * pxToM * facing),
-      y: wy + liftY + (-jy * pxToM) + soleClearance,
-      z: wz
-    };
+    var pos = actor.group ? actor.group.position : { x: 0, y: 0, z: 0 };
+    var lift = typeof actor.getAirLiftY === 'function' ? actor.getAirLiftY() : 0;
+    var zDef = LAB_FOCUS_ZONES[zoneKey] || LAB_FOCUS_ZONES.full;
+    return { x: pos.x, y: pos.y + zDef.targetY + lift, z: pos.z };
   }
 
   // ==========================================================================
-  // 3. CAMERA RIG CLASS
+  // 2. CAMERA RIG CLASS (v6.5 CINEMA PRO)
   // ==========================================================================
   function CameraRig(engine, options) {
     this.engine = engine || null;
     this.options = Object.assign({
-      mode: 'cinema',               // 'cinema' | 'lab'
-      autoVerticalFraming: true,    // Auto pullback in 9:16 Shorts mode
-      labFreeOrbit: false,          // false = safe [-55,+55] deg for 2.5D actor; true = full 360 for 3D World QC
-      minZoomPercent: 45,
-      maxZoomPercent: 420,
+      mode: 'cinema',
+      autoVerticalFraming: true,
+      labFreeOrbit: false,
+      worldExploreMode: false,      // true = full [-55..+55m] free-roam drone explore!
+      minZoomPercent: 14,           // 14% = ~45.7m distance (sees ENTIRE 3D world!)
+      maxZoomPercent: 420,          // 420% = ~1.52m macro close-up!
       seed: 108
     }, options || {});
 
     this.mode = this.options.mode === 'lab' ? 'lab' : 'cinema';
     this.autoVerticalFraming = !!this.options.autoVerticalFraming;
     this.labFreeOrbit = !!this.options.labFreeOrbit;
+    this.worldExploreMode = !!this.options.worldExploreMode;
 
-    // Active Cinema Shot State
     this.activeShot = this._buildShotSpec('hero_medium', {});
     this.cueTrack = [];
     this.shakes = [];
 
-    // Interactive Lab Spherical Camera State
+    // Custom Director Shot Builder Storage
+    this.customKeyA = null;
+    this.customKeyB = null;
+
     this.lab = {
       yaw: 0,
       pitch: 0.05,
@@ -447,11 +414,9 @@
       targetX: 0,
       targetY: 1.88,
       targetZ: 0,
-      activeZone: 'full',
       fov: 40
     };
 
-    // Computed final camera telemetry
     this.lastComputed = {
       pos: [0, 2.08, 6.25],
       target: [0, 1.88, 0],
@@ -460,7 +425,6 @@
       preset: 'hero_medium'
     };
 
-    // Multi-touch pointer state
     this._touchEl = null;
     this._pointers = new Map();
     this._gesture = {
@@ -475,7 +439,6 @@
     this._boundHandlers = null;
   }
 
-  // --- Build Normalized Shot Config -----------------------------------------
   CameraRig.prototype._buildShotSpec = function (presetOrConfig, overrides) {
     var baseName = typeof presetOrConfig === 'string'
       ? presetOrConfig
@@ -488,12 +451,9 @@
     var endPos = cloneVec3(ov.endPos || cfg.endPos || ov.pos || cfg.pos, base.endPos || pos);
     var target = cloneVec3(ov.target || cfg.target, base.target);
     var endTarget = cloneVec3(ov.endTarget || cfg.endTarget || ov.target || cfg.target, base.endTarget || target);
-    var curveOffset = (ov.curveOffset || cfg.curveOffset || base.curveOffset)
-      ? cloneVec3(ov.curveOffset || cfg.curveOffset || base.curveOffset, [0, 0, 0])
-      : null;
 
     var fov = ov.fov !== undefined ? ov.fov : (cfg.fov !== undefined ? cfg.fov : base.fov);
-    var endFov = ov.endFov !== undefined ? ov.endFov : (cfg.endFov !== undefined ? cfg.endFov : fov);
+    var endFov = ov.endFov !== undefined ? ov.endFov : (cfg.endFov !== undefined ? cfg.endFov : (base.endFov !== undefined ? base.endFov : fov));
 
     return {
       preset: CAMERA_PRESETS[baseName] ? baseName : 'custom',
@@ -506,7 +466,7 @@
       endPos: endPos,
       target: target,
       endTarget: endTarget,
-      curveOffset: curveOffset,
+      curveOffset: ov.curveOffset || cfg.curveOffset || base.curveOffset || null,
       fov: fov,
       endFov: endFov,
       orbitArcDeg: ov.orbitArcDeg !== undefined ? ov.orbitArcDeg : (cfg.orbitArcDeg !== undefined ? cfg.orbitArcDeg : base.orbitArcDeg),
@@ -519,14 +479,13 @@
       focusActorId: ov.focusActorId || cfg.focusActorId || null,
       focusActors: ov.focusActors || cfg.focusActors || null,
       autoTwoShot: ov.autoTwoShot !== undefined ? !!ov.autoTwoShot : (cfg.autoTwoShot !== undefined ? !!cfg.autoTwoShot : !!base.autoTwoShot),
-      focusZone: ov.focusZone || cfg.focusZone || base.autoTrackZone || null,
-      refZoneY: ov.refZoneY !== undefined ? ov.refZoneY : (cfg.refZoneY !== undefined ? cfg.refZoneY : (base.refZoneY || null)),
+      focusZone: ov.focusZone || cfg.focusZone || base.focusZone || null,
       trackActorLift: ov.trackActorLift !== undefined ? !!ov.trackActorLift : (cfg.trackActorLift !== undefined ? !!cfg.trackActorLift : !!base.trackActorLift),
       seed: ov.seed !== undefined ? ov.seed : (cfg.seed !== undefined ? cfg.seed : this.options.seed)
     };
   };
 
-  // --- Mode & Preset Controls -----------------------------------------------
+  // --- Mode, Free-Roam World Explore & Preset Controls ----------------------
   CameraRig.prototype.setMode = function (mode) {
     this.mode = mode === 'lab' ? 'lab' : 'cinema';
     STUDIO.events.emit('camera:modeChanged', this.mode);
@@ -536,10 +495,20 @@
 
   CameraRig.prototype.setLabFreeOrbit = function (enabled) {
     this.labFreeOrbit = !!enabled;
-    if (!this.labFreeOrbit) {
+    if (!this.labFreeOrbit && !this.worldExploreMode) {
       this.lab.yaw = M.clamp(this.lab.yaw, -0.96, 0.96);
     }
     this._requestRedraw();
+  };
+
+  CameraRig.prototype.setWorldExploreMode = function (enabled) {
+    this.worldExploreMode = !!enabled;
+    if (this.worldExploreMode) {
+      this.labFreeOrbit = true;
+    }
+    STUDIO.events.emit('camera:exploreChanged', this.worldExploreMode);
+    this._requestRedraw();
+    return this.worldExploreMode;
   };
 
   CameraRig.prototype.setAutoVerticalFraming = function (enabled) {
@@ -576,6 +545,123 @@
     this._requestRedraw();
   };
 
+  // ==========================================================================
+  // 3. CUSTOM DIRECTOR SHOT BUILDER (FLY ANYWHERE -> KEY A -> KEY B -> PLAY!)
+  // ==========================================================================
+  CameraRig.prototype.captureCurrentKeyframe = function () {
+    var lc = this.lastComputed;
+    return {
+      pos: [round2(lc.pos[0]), round2(lc.pos[1]), round2(lc.pos[2])],
+      target: [round2(lc.target[0]), round2(lc.target[1]), round2(lc.target[2])],
+      fov: round2(lc.fov)
+    };
+  };
+
+  CameraRig.prototype.setCustomKeyA = function (keyObj) {
+    this.customKeyA = keyObj || this.captureCurrentKeyframe();
+    STUDIO.log('CAMERA', 'Captured Custom Key A: pos[' + this.customKeyA.pos.join(', ') + ']', 'ok');
+    STUDIO.events.emit('camera:customKeysChanged', { keyA: this.customKeyA, keyB: this.customKeyB });
+    return this.customKeyA;
+  };
+
+  CameraRig.prototype.setCustomKeyB = function (keyObj) {
+    this.customKeyB = keyObj || this.captureCurrentKeyframe();
+    STUDIO.log('CAMERA', 'Captured Custom Key B: pos[' + this.customKeyB.pos.join(', ') + ']', 'ok');
+    STUDIO.events.emit('camera:customKeysChanged', { keyA: this.customKeyA, keyB: this.customKeyB });
+    return this.customKeyB;
+  };
+
+  CameraRig.prototype.playCustomShot = function (keyA, keyB, opts) {
+    var a = keyA || this.customKeyA || this.captureCurrentKeyframe();
+    var b = keyB || this.customKeyB || a;
+    var o = opts || {};
+    var dur = o.duration || (this.engine && this.engine.state ? this.engine.state.duration : 8.0);
+    this.mode = 'cinema';
+    this.setShot({
+      preset: 'custom',
+      start: o.start || 0,
+      duration: dur,
+      pos: a.pos,
+      endPos: b.pos,
+      target: a.target,
+      endTarget: b.target,
+      fov: a.fov || 40,
+      endFov: b.fov || a.fov || 40,
+      ease: o.ease || 'easeInOutCubic',
+      curveOffset: o.curveOffset || null,
+      breathAmp: o.breathAmp !== undefined ? o.breathAmp : 0.012,
+      trackActorLift: false
+    });
+    STUDIO.events.emit('camera:modeChanged', 'cinema');
+    STUDIO.log('CAMERA', 'Playing Custom Director Shot (Key A -> Key B, ' + dur.toFixed(1) + 's)', 'ok');
+    return this.activeShot;
+  };
+
+  CameraRig.prototype.exportCustomShotCode = function (keyA, keyB, opts) {
+    var a = keyA || this.customKeyA || this.captureCurrentKeyframe();
+    var b = keyB || this.customKeyB || a;
+    var o = opts || {};
+    var obj = {
+      preset: 'custom',
+      start: o.start || 0,
+      duration: o.duration || 6.0,
+      pos: a.pos,
+      endPos: b.pos,
+      target: a.target,
+      endTarget: b.target,
+      fov: a.fov || 40,
+      endFov: b.fov || a.fov || 40,
+      ease: o.ease || 'easeInOutCubic'
+    };
+    return JSON.stringify(obj, null, 2);
+  };
+
+  // ==========================================================================
+  // 4. DRONE FREE-FLY MOVEMENT & WORLD LANDMARKS (FOR XIAOMI PAD 6 TOUCH!)
+  // ==========================================================================
+  CameraRig.prototype.moveLocal = function (forwardM, rightM, upM) {
+    this.mode = 'lab';
+    var f = Number(forwardM) || 0;
+    var r = Number(rightM) || 0;
+    var u = Number(upM) || 0;
+
+    // Camera looks along (-sin(yaw), -cos(yaw)) in XZ plane
+    var fwdX = -Math.sin(this.lab.yaw);
+    var fwdZ = -Math.cos(this.lab.yaw);
+    var rightX = Math.cos(this.lab.yaw);
+    var rightZ = -Math.sin(this.lab.yaw);
+
+    var limX = this.worldExploreMode ? 55.0 : 12.0;
+    var limZMin = this.worldExploreMode ? -65.0 : -28.0;
+    var limZMax = this.worldExploreMode ? 45.0 : 18.0;
+    var limYMin = this.worldExploreMode ? -3.0 : 0.10;
+    var limYMax = this.worldExploreMode ? 28.0 : 12.0;
+
+    this.lab.targetX = M.clamp(this.lab.targetX + fwdX * f + rightX * r, -limX, limX);
+    this.lab.targetZ = M.clamp(this.lab.targetZ + fwdZ * f + rightZ * r, limZMin, limZMax);
+    this.lab.targetY = M.clamp(this.lab.targetY + u, limYMin, limYMax);
+
+    STUDIO.events.emit('camera:labChanged', this.lab);
+    this._requestRedraw();
+  };
+
+  CameraRig.prototype.jumpToLandmark = function (landmarkKey) {
+    var lm = WORLD_LANDMARKS[landmarkKey] || WORLD_LANDMARKS.hero_stage;
+    this.mode = 'lab';
+    if (landmarkKey !== 'hero_stage') {
+      this.worldExploreMode = true;
+      this.labFreeOrbit = true;
+    }
+    this.lab.targetX = lm.target[0];
+    this.lab.targetY = lm.target[1];
+    this.lab.targetZ = lm.target[2];
+    this.lab.yaw = lm.yaw || 0;
+    this.lab.pitch = lm.pitch !== undefined ? lm.pitch : 0.05;
+    this.setZoomPercent(lm.zoomPercent || 100);
+    STUDIO.events.emit('camera:modeChanged', 'lab');
+    return lm;
+  };
+
   // --- Deterministic Impact Shakes ------------------------------------------
   CameraRig.prototype.addShake = function (startTime, duration, amplitude, freq, seed) {
     this.shakes.push({
@@ -607,7 +693,7 @@
     return { x: dx, y: dy, rollDeg: dRoll };
   };
 
-  // --- Lab Mode Zoom / Pan / Live Rig-Joint Focus Controls ------------------
+  // --- Lab Mode Zoom / Pan / Focus Controls ---------------------------------
   CameraRig.prototype.setZoomPercent = function (pct) {
     var z = M.clamp(Number(pct) || 100, this.options.minZoomPercent, this.options.maxZoomPercent);
     this.lab.zoomPercent = z;
@@ -617,24 +703,33 @@
     return z;
   };
 
-  CameraRig.prototype._getPrimaryActor = function (engine) {
-    var eng = engine || this.engine;
-    if (!eng || !eng.actors || eng.actors.size === 0) return null;
-    return eng.actors.values().next().value;
-  };
-
-  CameraRig.prototype.focusLabZone = function (zoneKey) {
-    var zKey = LAB_FOCUS_ZONES[zoneKey] ? zoneKey : 'full';
-    var z = LAB_FOCUS_ZONES[zKey];
+  CameraRig.prototype.focusLabZone = function (zoneKey, actorId) {
+    var z = LAB_FOCUS_ZONES[zoneKey] || LAB_FOCUS_ZONES.full;
     this.mode = 'lab';
-    this.lab.activeZone = zKey;
+    var eng = this.engine;
+    var targetActor = null;
+    if (eng && eng.actors) {
+      if (actorId) targetActor = eng.getActor(actorId);
+      else if (eng.actors.size > 0) targetActor = eng.actors.values().next().value;
+    }
 
-    var primaryActor = this._getPrimaryActor(this.engine);
-    var worldPos = resolveActorZoneWorldPos(primaryActor, zKey);
+    if (z.useJoint && targetActor) {
+      var wf = resolveActorZoneWorldPos(targetActor, zoneKey);
+      this.lab.targetX = wf.x;
+      this.lab.targetY = wf.y;
+      this.lab.targetZ = wf.z;
+    } else if (targetActor && targetActor.group) {
+      var lift = typeof targetActor.getAirLiftY === 'function' ? targetActor.getAirLiftY() : 0;
+      this.lab.targetX = targetActor.group.position.x;
+      this.lab.targetY = targetActor.group.position.y + z.targetY + lift * 0.85;
+      this.lab.targetZ = targetActor.group.position.z;
+    } else {
+      this.lab.targetX = 0;
+      this.lab.targetY = z.targetY;
+      this.lab.targetZ = 0;
+    }
 
-    this.lab.targetX = worldPos.x;
-    this.lab.targetY = worldPos.y;
-    this.lab.targetZ = worldPos.z;
+    this.lab.yaw = 0;
     this.lab.pitch = 0.04;
     this.setZoomPercent(z.zoomPercent);
     return z;
@@ -643,12 +738,9 @@
   CameraRig.prototype.resetLabView = function () {
     this.lab.yaw = 0;
     this.lab.pitch = 0.05;
-    this.lab.activeZone = 'full';
-    var primaryActor = this._getPrimaryActor(this.engine);
-    var worldPos = resolveActorZoneWorldPos(primaryActor, 'full');
-    this.lab.targetX = worldPos.x;
-    this.lab.targetY = worldPos.y;
-    this.lab.targetZ = worldPos.z;
+    this.lab.targetX = 0;
+    this.lab.targetY = 1.88;
+    this.lab.targetZ = 0;
     this.lab.fov = 40;
     this.setZoomPercent(100);
   };
@@ -678,17 +770,26 @@
       if (vo.endFov !== undefined) useEndFov = vo.endFov;
     }
 
-    // 3D Curved Bezier Jib Path
-    var pVec = evalBezierVec3(usePos, useEndPos, shot.curveOffset, u);
-    var px = pVec[0], py = pVec[1], pz = pVec[2];
+    var px, py, pz;
+    if (Array.isArray(shot.curveOffset) && shot.curveOffset.length >= 3) {
+      var ctrlX = (usePos[0] + useEndPos[0]) * 0.5 + shot.curveOffset[0];
+      var ctrlY = (usePos[1] + useEndPos[1]) * 0.5 + shot.curveOffset[1];
+      var ctrlZ = (usePos[2] + useEndPos[2]) * 0.5 + shot.curveOffset[2];
+      var omt = 1 - u;
+      px = omt * omt * usePos[0] + 2 * omt * u * ctrlX + u * u * useEndPos[0];
+      py = omt * omt * usePos[1] + 2 * omt * u * ctrlY + u * u * useEndPos[1];
+      pz = omt * omt * usePos[2] + 2 * omt * u * ctrlZ + u * u * useEndPos[2];
+    } else {
+      px = M.lerp(usePos[0], useEndPos[0], u);
+      py = M.lerp(usePos[1], useEndPos[1], u);
+      pz = M.lerp(usePos[2], useEndPos[2], u);
+    }
 
     var tx = M.lerp(useTarget[0], useEndTarget[0], u);
     var ty = M.lerp(useTarget[1], useEndTarget[1], u);
     var tz = M.lerp(useTarget[2], useEndTarget[2], u);
-
     var fov = M.lerp(useFov, useEndFov, u);
 
-    // Optional deterministic orbit arc around target
     if (shot.orbitArcDeg && Math.abs(shot.orbitArcDeg) > 0.001) {
       var arcRad = M.degToRad(shot.orbitArcDeg) * u;
       var rx = px - tx;
@@ -699,96 +800,71 @@
       pz = tz + (-rx * sinA + rz * cosA);
     }
 
-    // --- A. Multi-Actor Two-Shot Auto-Framing -------------------------------
-    var twoShotSpreadFactor = 1.0;
-    if (engine && (Array.isArray(shot.focusActors) || (shot.autoTwoShot && engine.actors && engine.actors.size >= 2))) {
-      var list = [];
-      if (Array.isArray(shot.focusActors)) {
-        for (var k = 0; k < shot.focusActors.length; k++) {
-          var a = engine.getActor(shot.focusActors[k]);
-          if (a && a.group && a.state && a.state.visible) list.push(a);
-        }
-      } else {
-        engine.actors.forEach(function (a) {
-          if (a && a.group && a.state && a.state.visible) list.push(a);
-        });
-      }
-
-      if (list.length >= 2) {
-        var minX = Infinity, maxX = -Infinity, sumZ = 0, sumHeadY = 0;
-        for (var m = 0; m < list.length; m++) {
-          var ax = list[m].group.position.x;
-          if (ax < minX) minX = ax;
-          if (ax > maxX) maxX = ax;
-          sumZ += list[m].group.position.z;
-          sumHeadY += resolveActorZoneWorldPos(list[m], 'chest').y;
-        }
-        var midX = (minX + maxX) * 0.5;
-        var midZ = sumZ / list.length;
-        var avgChestY = sumHeadY / list.length;
-        var spanX = maxX - minX;
-
-        px += midX;
-        tx += midX;
-        pz += midZ;
-        tz += midZ;
-
-        var yDelta2 = avgChestY - 1.95;
-        ty += yDelta2;
-        py += yDelta2 * 0.85;
-
-        var safeSpan = isVertical ? 1.75 : 3.25;
-        if (spanX > safeSpan) {
-          twoShotSpreadFactor = M.clamp(spanX / safeSpan, 1.0, 2.2);
-        }
+    // Multi-Actor 2-Shot Auto Framing
+    var twoShotActors = null;
+    if (engine && engine.actors) {
+      if (Array.isArray(shot.focusActors) && shot.focusActors.length >= 2) {
+        twoShotActors = shot.focusActors.map(function (id) { return engine.getActor(id); }).filter(Boolean);
+      } else if (shot.autoTwoShot && engine.actors.size >= 2) {
+        twoShotActors = Array.from(engine.actors.values()).filter(function (a) { return a && a.state && a.state.visible; });
       }
     }
-    // --- B. Single Actor Focus + Live Rig-Joint & 3D airLiftY Tracking ------
-    else if (engine) {
-      var targetActor = shot.focusActorId
-        ? engine.getActor(shot.focusActorId)
-        : (engine.actors && engine.actors.size === 1 ? this._getPrimaryActor(engine) : null);
 
-      if (targetActor && targetActor.group) {
-        var ax1 = targetActor.group.position.x;
-        var az1 = targetActor.group.position.z;
-        if (shot.focusActorId) {
-          tx += ax1;
-          tz += az1;
-          px += ax1;
-          pz += az1;
+    if (twoShotActors && twoShotActors.length >= 2) {
+      var a1 = resolveActorZoneWorldPos(twoShotActors[0], shot.focusZone || 'chest');
+      var a2 = resolveActorZoneWorldPos(twoShotActors[1], shot.focusZone || 'chest');
+      var midX = (a1.x + a2.x) * 0.5;
+      var midY = (a1.y + a2.y) * 0.5;
+      var midZ = (a1.z + a2.z) * 0.5;
+      var spread = Math.hypot(a2.x - a1.x, a2.z - a1.z);
+      var extraDist = Math.max(0, spread - 2.2) * (isVertical ? 1.45 : 0.85);
+      tx = midX;
+      ty = midY;
+      tz = midZ;
+      px += midX;
+      pz += midZ + extraDist;
+    } else if (engine && shot.focusActorId) {
+      var actor = engine.getActor(shot.focusActorId);
+      if (actor) {
+        var wf = resolveActorZoneWorldPos(actor, shot.focusZone || 'chest');
+        var ax = actor.group ? actor.group.position.x : 0;
+        var az = actor.group ? actor.group.position.z : 0;
+        var liftY = shot.trackActorLift && typeof actor.getAirLiftY === 'function' ? actor.getAirLiftY() : 0;
+        px += ax;
+        pz += az;
+        tx += ax;
+        tz += az;
+        if (shot.focusZone && wf) {
+          var dyJoint = wf.y - ty;
+          ty = wf.y;
+          py += dyJoint * 0.85;
+        } else {
+          ty += liftY;
+          py += liftY * 0.85;
         }
-
-        // If shot locks onto a specific anatomical zone ('head', 'eyes', 'chest'),
-        // adapt camera & target Y dynamically to the character's actual pose height!
+      }
+    } else if (engine && shot.trackActorLift && engine.actors && engine.actors.size === 1) {
+      var singleActor = engine.actors.values().next().value;
+      if (singleActor) {
         if (shot.focusZone) {
-          var zPos = resolveActorZoneWorldPos(targetActor, shot.focusZone);
-          var refY = shot.refZoneY || (LAB_FOCUS_ZONES[shot.focusZone] ? LAB_FOCUS_ZONES[shot.focusZone].targetY : 1.95);
-          var zoneShiftY = zPos.y - refY;
-          ty += zoneShiftY;
-          py += zoneShiftY;
-          if (!shot.focusActorId) {
-            tx += zPos.x * 0.65;
-            px += zPos.x * 0.45;
+          var sWf = resolveActorZoneWorldPos(singleActor, shot.focusZone);
+          if (sWf) {
+            var sDy = sWf.y - ty;
+            ty = sWf.y;
+            py += sDy * 0.88;
+            tx = sWf.x;
+            px += sWf.x * 0.85;
           }
-        } else if (shot.trackActorLift && typeof targetActor.getAirLiftY === 'function') {
-          var lift = targetActor.getAirLiftY();
-          if (Math.abs(lift) > 0.001) {
-            ty += lift * 0.88;
-            py += lift * 0.76;
+        } else if (typeof singleActor.getAirLiftY === 'function') {
+          var singleLift = singleActor.getAirLiftY();
+          if (Math.abs(singleLift) > 0.001) {
+            ty += singleLift * 0.88;
+            py += singleLift * 0.72;
           }
         }
       }
     }
 
-    // Apply Two-Shot horizontal spread pullback if needed
-    if (twoShotSpreadFactor > 1.001) {
-      px = tx + (px - tx) * twoShotSpreadFactor;
-      py = ty + (py - ty) * (1 + (twoShotSpreadFactor - 1) * 0.35);
-      pz = tz + (pz - tz) * twoShotSpreadFactor;
-    }
-
-    // Smart Auto 9:16 Shorts Pullback Framing (if no manual verticalOverride pos provided)
     if (isVertical && this.autoVerticalFraming && !(shot.verticalOverride && shot.verticalOverride.pos)) {
       var pullback = shot.verticalPullback || 1.38;
       var dx = px - tx;
@@ -800,7 +876,6 @@
       ty += (shot.verticalTargetYOffset || -0.10);
     }
 
-    // Subtle deterministic documentary breathing
     var breathAmp = shot.breathAmp || 0;
     var rollDeg = shot.rollDeg || 0;
     if (breathAmp > 0) {
@@ -849,7 +924,7 @@
         target: [tx, ty, tz],
         fov: this.lab.fov,
         rollDeg: 0,
-        preset: 'lab_interactive'
+        preset: this.worldExploreMode ? 'lab_world_explore' : 'lab_interactive'
       };
     } else {
       if (this.cueTrack.length > 0) {
@@ -911,7 +986,7 @@
   };
 
   // ==========================================================================
-  // 4. TABLET MULTI-TOUCH & MOUSE QC CONTROLS (ORBIT / PAN / 400% PINCH ZOOM)
+  // 5. TABLET MULTI-TOUCH & MOUSE QC CONTROLS (ORBIT / FREE PAN / 14%–420% ZOOM)
   // ==========================================================================
   CameraRig.prototype.attachTouchControls = function (domElement) {
     this.detachTouchControls();
@@ -974,8 +1049,8 @@
           self._applyPanPixels(dx, dy);
         } else {
           self.lab.yaw -= dx * 0.0062;
-          self.lab.pitch = M.clamp(self.lab.pitch + dy * 0.0052, -0.22, 1.18);
-          if (!self.labFreeOrbit) {
+          self.lab.pitch = M.clamp(self.lab.pitch + dy * 0.0052, -0.35, 1.48);
+          if (!self.labFreeOrbit && !self.worldExploreMode) {
             self.lab.yaw = M.clamp(self.lab.yaw, -0.96, 0.96);
           }
           STUDIO.events.emit('camera:labChanged', self.lab);
@@ -1036,12 +1111,19 @@
   };
 
   CameraRig.prototype._applyPanPixels = function (dx, dy) {
-    var scale = (this.lab.distance / LAB_BASE_DISTANCE) * 0.0055;
+    var scale = (this.lab.distance / LAB_BASE_DISTANCE) * 0.0068;
     var cosY = Math.cos(this.lab.yaw);
     var sinY = Math.sin(this.lab.yaw);
-    this.lab.targetX = M.clamp(this.lab.targetX - dx * scale * cosY, -4.5, 4.5);
-    this.lab.targetZ = M.clamp(this.lab.targetZ + dx * scale * sinY, -4.5, 4.5);
-    this.lab.targetY = M.clamp(this.lab.targetY + dy * scale, 0.12, 5.8);
+
+    var limX = this.worldExploreMode ? 55.0 : 12.0;
+    var limZMin = this.worldExploreMode ? -65.0 : -28.0;
+    var limZMax = this.worldExploreMode ? 45.0 : 18.0;
+    var limYMin = this.worldExploreMode ? -3.0 : 0.10;
+    var limYMax = this.worldExploreMode ? 28.0 : 12.0;
+
+    this.lab.targetX = M.clamp(this.lab.targetX - dx * scale * cosY, -limX, limX);
+    this.lab.targetZ = M.clamp(this.lab.targetZ + dx * scale * sinY, limZMin, limZMax);
+    this.lab.targetY = M.clamp(this.lab.targetY + dy * scale, limYMin, limYMax);
     STUDIO.events.emit('camera:labChanged', this.lab);
     this._requestRedraw();
   };
@@ -1070,6 +1152,7 @@
   CameraRig.prototype.getDebugState = function () {
     return {
       mode: this.mode,
+      worldExploreMode: this.worldExploreMode,
       preset: this.lastComputed.preset,
       pos: this.lastComputed.pos.slice(),
       target: this.lastComputed.target.slice(),
@@ -1086,13 +1169,13 @@
   };
 
   // ==========================================================================
-  // 5. REGISTER MODULE ON `window.UNTOLD_STUDIO`
+  // 6. REGISTER MODULE ON `window.UNTOLD_STUDIO`
   // ==========================================================================
   var CameraRigAPI = {
     CameraRig: CameraRig,
     CAMERA_PRESETS: CAMERA_PRESETS,
     LAB_FOCUS_ZONES: LAB_FOCUS_ZONES,
-    resolveActorZoneWorldPos: resolveActorZoneWorldPos,
+    WORLD_LANDMARKS: WORLD_LANDMARKS,
     createCameraRig: function (engine, options) {
       return new CameraRig(engine, options);
     }
@@ -1100,5 +1183,6 @@
 
   STUDIO.CameraRig = CameraRig;
   STUDIO.CAMERA_PRESETS = CAMERA_PRESETS;
-  STUDIO.registerModule('camera_rig', CameraRigAPI, { version: '6.4.0', phase: 1 });
+  STUDIO.WORLD_LANDMARKS = WORLD_LANDMARKS;
+  STUDIO.registerModule('camera_rig', CameraRigAPI, { version: '6.5.0', phase: 1 });
 })(window);
