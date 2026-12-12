@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>THE UNTOLD VERSE — 3D Studio QC Lab (v6.0)</title>
+  <title>THE UNTOLD VERSE — 3D Studio QC Lab (v6.5 Cinema Pro)</title>
 
   <!-- Three.js r187 Official CDN ImportMap -->
   <script type="importmap">
@@ -63,18 +63,14 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 7px 12px;
+      padding: 6px 12px;
       background: linear-gradient(180deg, #161b2c 0%, #0e121e 100%);
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
       flex-wrap: wrap;
     }
 
-    .brand-group {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-    }
+    .brand-group { display: flex; align-items: center; gap: 9px; }
 
     .brand-emblem {
       width: 30px;
@@ -99,18 +95,9 @@
       line-height: 1.1;
     }
 
-    .brand-sub {
-      font-size: 10px;
-      color: var(--muted);
-      letter-spacing: 0.4px;
-    }
+    .brand-sub { font-size: 10px; color: var(--muted); letter-spacing: 0.4px; }
 
-    .pills {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      flex-wrap: wrap;
-    }
+    .pills { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 
     .pill {
       padding: 3px 8px;
@@ -126,23 +113,12 @@
     .pill.warn { color: var(--warn); border-color: rgba(255, 190, 77, 0.4); }
     .pill.gold { color: var(--gold-bright); border-color: var(--border-strong); }
 
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
-    /* BUTTONS */
-    button, select {
-      font-family: inherit;
-      font-size: 12px;
-      color: var(--text);
-      outline: none;
-    }
+    button, select { font-family: inherit; font-size: 12px; color: var(--text); outline: none; }
 
     .btn {
-      padding: 7px 11px;
+      padding: 6px 10px;
       border-radius: 8px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: var(--bg-2);
@@ -153,9 +129,11 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
-      min-height: 33px;
+      min-height: 32px;
       transition: background 0.15s, border-color 0.15s, transform 0.08s;
       white-space: nowrap;
+      user-select: none;
+      -webkit-user-select: none;
     }
     .btn:active { transform: scale(0.96); }
     .btn.active {
@@ -170,19 +148,14 @@
       font-weight: 800;
       box-shadow: 0 2px 10px rgba(245, 198, 84, 0.28);
     }
-    .btn-sm {
-      padding: 5px 8px;
-      min-height: 29px;
-      font-size: 11.5px;
+    .btn-teal.active {
+      background: rgba(92, 230, 207, 0.18);
+      border-color: var(--teal);
+      color: #affff0;
     }
+    .btn-sm { padding: 5px 8px; min-height: 29px; font-size: 11.2px; }
 
-    /* MAIN WORKSPACE */
-    .workspace {
-      display: flex;
-      flex: 1;
-      min-height: 0;
-      overflow: hidden;
-    }
+    .workspace { display: flex; flex: 1; min-height: 0; overflow: hidden; }
 
     .stage-column {
       flex: 1;
@@ -200,7 +173,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 8px;
+      padding: 6px;
       position: relative;
       overflow: hidden;
     }
@@ -228,26 +201,16 @@
       text-align: center;
     }
     .boot-banner.hidden { display: none; }
-    .boot-banner h2 {
-      margin: 0;
-      color: var(--gold-bright);
-      font-size: 18px;
-    }
-    .boot-banner p {
-      margin: 0;
-      max-width: 460px;
-      color: var(--muted);
-      line-height: 1.5;
-    }
+    .boot-banner h2 { margin: 0; color: var(--gold-bright); font-size: 18px; }
+    .boot-banner p { margin: 0; max-width: 460px; color: var(--muted); line-height: 1.5; }
 
-    /* HUD OVERLAY CHIPS */
     .stage-hud {
       position: absolute;
-      top: 12px;
-      left: 14px;
+      top: 10px;
+      left: 12px;
       pointer-events: none;
       display: flex;
-      gap: 6px;
+      gap: 5px;
       flex-wrap: wrap;
       z-index: 8;
     }
@@ -256,36 +219,23 @@
       border-radius: 6px;
       background: rgba(9, 11, 18, 0.72);
       border: 1px solid rgba(245, 198, 84, 0.28);
-      font-size: 11px;
+      font-size: 10.8px;
       font-family: ui-monospace, SFMono-Regular, monospace;
       color: var(--gold-bright);
     }
 
-    /* BOTTOM TRANSPORT & 4-SIDE VIEW BAR */
     .transport-bar {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      padding: 8px 12px;
+      padding: 7px 10px;
       background: var(--bg-1);
       border-top: 1px solid var(--border);
       flex-shrink: 0;
     }
 
-    .transport-row {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      flex-wrap: wrap;
-    }
-
-    .scrubber-wrap {
-      flex: 1;
-      min-width: 120px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .transport-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .scrubber-wrap { flex: 1; min-width: 120px; display: flex; align-items: center; gap: 8px; }
 
     input[type="range"] {
       -webkit-appearance: none;
@@ -308,15 +258,14 @@
 
     .time-readout {
       font-family: ui-monospace, SFMono-Regular, monospace;
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--gold-bright);
       min-width: 82px;
       text-align: right;
     }
 
-    /* RIGHT QC CONTROL DRAWER */
     .drawer {
-      width: 345px;
+      width: 356px;
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
@@ -354,11 +303,11 @@
     .drawer-body {
       flex: 1;
       overflow-y: auto;
-      padding: 10px 12px 18px;
+      padding: 10px 12px 22px;
       -webkit-overflow-scrolling: touch;
     }
 
-    .tab-pane { display: none; flex-direction: column; gap: 11px; }
+    .tab-pane { display: none; flex-direction: column; gap: 10px; }
     .tab-pane.active { display: flex; }
 
     .card {
@@ -372,7 +321,7 @@
     }
 
     .card-title {
-      font-size: 11px;
+      font-size: 10.8px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.7px;
@@ -382,24 +331,9 @@
       justify-content: space-between;
     }
 
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .field-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .field label {
-      font-size: 11.5px;
-      color: var(--muted);
-      font-weight: 600;
-    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .field label { font-size: 11.3px; color: var(--muted); font-weight: 600; }
 
     .val-badge {
       font-family: ui-monospace, SFMono-Regular, monospace;
@@ -419,15 +353,34 @@
 
     .btn-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
     .btn-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-    .btn-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
 
-    /* LOGS */
+    .drone-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      padding: 6px;
+      background: rgba(8, 10, 18, 0.55);
+      border-radius: 8px;
+      border: 1px solid rgba(92, 230, 207, 0.22);
+    }
+
+    .key-status {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 10.5px;
+      color: var(--teal);
+      background: rgba(8, 12, 20, 0.65);
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(92, 230, 207, 0.2);
+      line-height: 1.45;
+    }
+
     .log-box {
       background: #080a10;
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 8px;
       padding: 8px;
-      height: 310px;
+      height: 330px;
       overflow-y: auto;
       font-family: ui-monospace, SFMono-Regular, monospace;
       font-size: 11px;
@@ -439,7 +392,6 @@
     .log-warn { color: var(--warn); }
     .log-error { color: var(--err); }
 
-    /* PORTRAIT TABLET / NARROW SCREEN STACKING */
     @media (max-width: 820px) {
       .workspace { flex-direction: column; }
       .stage-column { flex: 1 1 54%; }
@@ -459,8 +411,8 @@
       <div class="brand-group">
         <div class="brand-emblem">ॐ</div>
         <div>
-          <div class="brand-title">THE UNTOLD VERSE — 3D STUDIO LAB</div>
-          <div class="brand-sub">HD-2.5D Hybrid Cinema QC • 4-Side Turnaround & 400% Inspector</div>
+          <div class="brand-title">THE UNTOLD VERSE — 3D STUDIO LAB (v6.5)</div>
+          <div class="brand-sub">360° Smooth Turnaround • Drone World Explore • Custom Shots • Live Bloom</div>
         </div>
       </div>
 
@@ -488,21 +440,22 @@
       <section class="stage-column">
         <div class="viewport-wrap">
           <div class="stage-hud">
-            <span class="hud-tag" id="hud-view">VIEW: HERO</span>
+            <span class="hud-tag" id="hud-view">VIEW: HERO (+1)</span>
             <span class="hud-tag" id="hud-zoom">ZOOM: 100%</span>
             <span class="hud-tag" id="hud-lift">LIFT: 0.00m</span>
+            <span class="hud-tag" id="hud-cam">CAM: [0.0, 2.1, 6.4]</span>
           </div>
 
           <div id="studio-stage-mount"></div>
 
           <div class="boot-banner" id="boot-banner">
-            <h2 id="boot-title">Initializing 3D Cinema Studio Lab...</h2>
+            <h2 id="boot-title">Initializing 3D Cinema Studio Lab v6.5...</h2>
             <p id="boot-msg">Loading Three.js r187 CDN & detecting Acode / MT Manager environment.</p>
             <button class="btn btn-gold" id="btn-banner-load" style="display:none">📂 Load Core & Asset Modules (.js)</button>
           </div>
         </div>
 
-        <!-- BOTTOM TRANSPORT & 4-SIDE VIEW BAR -->
+        <!-- BOTTOM TRANSPORT & 4-SIDE VIEW QUICK BAR -->
         <div class="transport-bar">
           <div class="transport-row">
             <button class="btn btn-sm active" id="btn-play">▶ Play</button>
@@ -525,6 +478,7 @@
             <button class="btn btn-sm" data-view="side">Side 90°</button>
             <button class="btn btn-sm" data-view="back">Back</button>
             <button class="btn btn-sm" id="btn-flip">⇄ Flip (+1)</button>
+            <button class="btn btn-sm btn-teal" id="btn-quick-turn">🔄 360° Auto-Turn</button>
             <button class="btn btn-sm" id="btn-bones">🦴 Bones</button>
             <button class="btn btn-sm" id="btn-lipsync">🗣️ Lip-Sync</button>
           </div>
@@ -541,7 +495,7 @@
         </div>
 
         <div class="drawer-body">
-          <!-- TAB 1: ACTOR & ACTION -->
+          <!-- TAB 1: ACTOR, 360° TURNAROUND, SMOOTH BLEND & 3D PLACEMENT -->
           <div class="tab-pane active" id="pane-actor">
             <div class="card">
               <div class="card-title"><span>4-Side Character & Proportions</span></div>
@@ -552,21 +506,47 @@
                 </select>
               </div>
               <div class="field">
-                <label for="sel-profile">Proportion Profile Override</label>
+                <label for="sel-profile">Proportion Profile (Smooth Morph!)</label>
                 <select id="sel-profile">
                   <option value="">Character Default</option>
-                  <option value="hero_male_muscular">Hero Male Muscular (7.8H)</option>
+                  <option value="hero_male_muscular">Hero Male Muscular (7.8H + Tail)</option>
+                  <option value="hero_male_human">Hero Male Human (7.8H No Tail)</option>
                   <option value="graceful_female">Graceful Female (7.6H)</option>
                   <option value="bear_king">Massive Bear King (Jambavan)</option>
                   <option value="divine_tall">Divine Tall Celestial (Vayudev 8.2H)</option>
                   <option value="bal_child">Bal Child (5.2H)</option>
                   <option value="newborn_infant">Newborn Infant (3.8H)</option>
+                  <option value="winged_garuda">Winged Garuda (Eagle Rig)</option>
                 </select>
               </div>
             </div>
 
             <div class="card">
-              <div class="card-title"><span>Atomic 4-View Action & Expression</span></div>
+              <div class="card-title"><span>360° Camera-Facing & Smooth Blend</span></div>
+              <div class="field">
+                <label for="sel-billboard">Camera-Facing Mode (ON/OFF per Shot)</label>
+                <select id="sel-billboard">
+                  <option value="off">Fixed 3D Plane (Off)</option>
+                  <option value="gentle">Gentle Cinema Billboard (±48°)</option>
+                  <option value="full360">Full 360° Billboard (Always Face Cam)</option>
+                  <option value="auto360">🔄 Full 360° + Smart Auto-Turnaround</option>
+                </select>
+              </div>
+              <div class="btn-grid-2">
+                <button class="btn btn-sm active" id="btn-smooth-trans">✨ Smooth Blend ON</button>
+                <button class="btn btn-sm" id="btn-reset-actor-pos">↺ Reset Actor Pos</button>
+              </div>
+              <div class="field">
+                <div class="field-row">
+                  <label>Smooth Switch Duration</label>
+                  <span class="val-badge" id="val-blenddur">0.24s</span>
+                </div>
+                <input type="range" id="rng-blenddur" min="0.08" max="0.80" step="0.02" value="0.24" />
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title"><span>Action, 15 Expressions & Props</span></div>
               <div class="field">
                 <label for="sel-action">Active Action</label>
                 <select id="sel-action">
@@ -574,7 +554,7 @@
                 </select>
               </div>
               <div class="field">
-                <label for="sel-expr">Decoupled Expression (11 Presets)</label>
+                <label for="sel-expr">Decoupled Expression (15 Presets)</label>
                 <select id="sel-expr"></select>
               </div>
               <div class="field">
@@ -590,64 +570,122 @@
             </div>
 
             <div class="card">
+              <div class="card-title"><span>3D World Staging (Place Actor Anywhere!)</span></div>
+              <div class="field">
+                <div class="field-row"><label>Stage X (Left / Right)</label><span class="val-badge" id="val-ax">0.0m</span></div>
+                <input type="range" id="rng-ax" min="-14" max="14" step="0.2" value="0" />
+              </div>
+              <div class="field">
+                <div class="field-row"><label>Stage Y (Height / Terrace)</label><span class="val-badge" id="val-ay">0.0m</span></div>
+                <input type="range" id="rng-ay" min="-1" max="6" step="0.1" value="0" />
+              </div>
+              <div class="field">
+                <div class="field-row"><label>Stage Z (Front / Palace Back)</label><span class="val-badge" id="val-az">0.0m</span></div>
+                <input type="range" id="rng-az" min="-25" max="8" step="0.2" value="0" />
+              </div>
+              <div class="field">
+                <div class="field-row"><label>Actor Opacity (Materialize)</label><span class="val-badge" id="val-aop">1.00</span></div>
+                <input type="range" id="rng-aop" min="0" max="1" step="0.05" value="1" />
+              </div>
+            </div>
+
+            <div class="card">
               <div class="card-title"><span>Physics, Wind & Divine Aura</span></div>
               <div class="field">
-                <div class="field-row">
-                  <label>Wind Direction X</label>
-                  <span class="val-badge" id="val-windx">-0.45</span>
-                </div>
+                <div class="field-row"><label>Wind Direction X</label><span class="val-badge" id="val-windx">-0.45</span></div>
                 <input type="range" id="rng-windx" min="-1.6" max="1.6" step="0.05" value="-0.45" />
               </div>
               <div class="field">
-                <div class="field-row">
-                  <label>Wind Strength</label>
-                  <span class="val-badge" id="val-windstr">0.35</span>
-                </div>
+                <div class="field-row"><label>Wind Strength</label><span class="val-badge" id="val-windstr">0.35</span></div>
                 <input type="range" id="rng-windstr" min="0" max="1.8" step="0.05" value="0.35" />
               </div>
               <div class="field">
-                <div class="field-row">
-                  <label>Divine Aura & Emissive</label>
-                  <span class="val-badge" id="val-aura">0.50</span>
-                </div>
+                <div class="field-row"><label>Divine Aura & Emissive</label><span class="val-badge" id="val-aura">0.50</span></div>
                 <input type="range" id="rng-aura" min="0" max="1.5" step="0.05" value="0.50" />
               </div>
             </div>
           </div>
 
-          <!-- TAB 2: CAMERA & 400% ZOOM -->
+          <!-- TAB 2: CAMERA, FULL-WORLD DRONE EXPLORE & CUSTOM SHOT BUILDER -->
           <div class="tab-pane" id="pane-camera">
             <div class="card">
-              <div class="card-title"><span>400% QC Touch Inspector</span></div>
+              <div class="card-title"><span>Full World Zoom (14% – 400%) & QC Focus</span></div>
               <div class="btn-grid-2">
                 <button class="btn btn-sm active" id="btn-cam-lab">🖐️ Lab Touch</button>
                 <button class="btn btn-sm" id="btn-cam-cinema">🎬 Cinema Cam</button>
               </div>
               <div class="field">
                 <div class="field-row">
-                  <label>Zoom Level (50% – 400%)</label>
+                  <label>Zoom (14% Full World ↔ 400% Eyes)</label>
                   <span class="val-badge" id="val-zoom">100%</span>
                 </div>
-                <input type="range" id="rng-zoom" min="50" max="400" step="5" value="100" />
+                <input type="range" id="rng-zoom" min="14" max="400" step="2" value="100" />
               </div>
               <div class="btn-grid-3">
                 <button class="btn btn-sm" data-zone="full">Full 100%</button>
                 <button class="btn btn-sm" data-zone="head">Face 340%</button>
+                <button class="btn btn-sm" data-zone="eyes">Eyes 390%</button>
                 <button class="btn btn-sm" data-zone="chest">Chest</button>
                 <button class="btn btn-sm" data-zone="hands">Hands</button>
-                <button class="btn btn-sm" data-zone="hips">Waist</button>
                 <button class="btn btn-sm" data-zone="feet">Feet 300%</button>
               </div>
               <div class="btn-grid-2">
                 <button class="btn btn-sm" id="btn-cam-reset">↺ Reset Cam</button>
-                <button class="btn btn-sm" id="btn-free-orbit">🌐 360° Orbit</button>
+                <button class="btn btn-sm btn-teal" id="btn-free-orbit">🌐 360° Orbit</button>
               </div>
             </div>
 
             <div class="card">
-              <div class="card-title"><span>9 Cinema Shot Presets</span></div>
+              <div class="card-title">
+                <span>🚀 Free-Roam Drone World Explore</span>
+                <button class="btn btn-sm btn-teal" id="btn-world-explore">Explore OFF</button>
+              </div>
+              <div class="btn-grid-3">
+                <button class="btn btn-sm" data-landmark="full_world">🌍 Full 22%</button>
+                <button class="btn btn-sm" data-landmark="rear_palace">🏛️ Palace</button>
+                <button class="btn btn-sm" data-landmark="water_level">🌊 Sarovar</button>
+                <button class="btn btn-sm" data-landmark="top_down">🛰️ Top-Down</button>
+                <button class="btn btn-sm" data-landmark="hero_stage">🧍 Hero</button>
+                <select id="sel-drone-spd" style="padding:4px 6px;">
+                  <option value="0.35">Slow</option>
+                  <option value="0.75" selected>Med</option>
+                  <option value="1.60">Fast</option>
+                </select>
+              </div>
+              <div class="drone-pad">
+                <button class="btn btn-sm" data-drone="up">🔼 Up</button>
+                <button class="btn btn-sm" data-drone="fwd">⬆ Fwd</button>
+                <button class="btn btn-sm" data-drone="down">🔽 Down</button>
+                <button class="btn btn-sm" data-drone="left">⬅ Left</button>
+                <button class="btn btn-sm" data-drone="back">⬇ Back</button>
+                <button class="btn btn-sm" data-drone="right">➡ Right</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title"><span>🎬 Custom Director Shot Builder (A ➔ B)</span></div>
+              <div class="btn-grid-2">
+                <button class="btn btn-sm" id="btn-set-keya">📍 Set Start (A)</button>
+                <button class="btn btn-sm" id="btn-set-keyb">📍 Set End (B)</button>
+              </div>
+              <div class="key-status" id="custom-shot-status">Fly camera anywhere, tap Set A & Set B to build your custom shot!</div>
               <div class="field">
-                <label for="sel-shot">Active Cinema Shot</label>
+                <div class="field-row">
+                  <label>Custom Shot Duration</label>
+                  <span class="val-badge" id="val-customdur">6.0s</span>
+                </div>
+                <input type="range" id="rng-customdur" min="2" max="20" step="0.5" value="6" />
+              </div>
+              <div class="btn-grid-2">
+                <button class="btn btn-sm btn-gold" id="btn-play-custom">▶ Play A ➔ B</button>
+                <button class="btn btn-sm" id="btn-copy-custom">📋 Copy JSON</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title"><span>19 Cinema Shot Presets</span></div>
+              <div class="field">
+                <label for="sel-shot">Active Cinema Shot Preset</label>
                 <select id="sel-shot"></select>
               </div>
               <div class="btn-grid-2">
@@ -657,34 +695,65 @@
             </div>
           </div>
 
-          <!-- TAB 3: WORLD, LIGHTING & 3D VFX -->
+          <!-- TAB 3: WORLD, LIVE BLOOM SLIDERS, EXPOSURE, VIGNETTE & 3D VFX -->
           <div class="tab-pane" id="pane-world">
             <div class="card">
-              <div class="card-title"><span>Real 3D World & Lighting</span></div>
+              <div class="card-title"><span>Real 3D World & Story Mood</span></div>
               <div class="field">
                 <label for="sel-world">Active 3D World</label>
                 <select id="sel-world">
                   <option value="__lab_pedestal">Studio QC Calibration Stage (Built-In)</option>
                 </select>
               </div>
+              <div class="btn-grid-2">
+                <button class="btn btn-sm active" id="btn-mood-divine">☀️ Divine Mood</button>
+                <button class="btn btn-sm" id="btn-mood-eclipse">🌑 Shraap Eclipse</button>
+              </div>
               <div class="field">
                 <label for="sel-lighting">8 Cinema Lighting Presets</label>
                 <select id="sel-lighting"></select>
               </div>
-              <div class="btn-grid-2">
-                <button class="btn btn-sm active" id="btn-bloom">✨ Bloom ON</button>
+            </div>
+
+            <div class="card">
+              <div class="card-title">
+                <span>✨ Live Bloom, Exposure & Vignette</span>
+                <button class="btn btn-sm active" id="btn-bloom">Bloom ON</button>
+              </div>
+              <div class="field">
+                <div class="field-row"><label>Bloom Intensity (Strength)</label><span class="val-badge" id="val-bloom-str">0.28</span></div>
+                <input type="range" id="rng-bloom-str" min="0" max="1.20" step="0.02" value="0.28" />
+              </div>
+              <div class="field">
+                <div class="field-row"><label>Bloom Threshold</label><span class="val-badge" id="val-bloom-thr">0.84</span></div>
+                <input type="range" id="rng-bloom-thr" min="0.20" max="1.00" step="0.02" value="0.84" />
+              </div>
+              <div class="field">
+                <div class="field-row"><label>Bloom Radius</label><span class="val-badge" id="val-bloom-rad">0.48</span></div>
+                <input type="range" id="rng-bloom-rad" min="0" max="1.00" step="0.02" value="0.48" />
+              </div>
+              <div class="field">
+                <div class="field-row"><label>Cinema Exposure</label><span class="val-badge" id="val-exp">1.02</span></div>
+                <input type="range" id="rng-exp" min="0.50" max="1.60" step="0.02" value="1.02" />
+              </div>
+              <div class="field">
+                <div class="field-row"><label>OTT Optical Vignette</label><span class="val-badge" id="val-vig">0.00</span></div>
+                <input type="range" id="rng-vig" min="0" max="0.85" step="0.05" value="0" />
+              </div>
+              <div class="field">
+                <label for="sel-quality">Tablet Preview Quality</label>
                 <select id="sel-quality">
-                  <option value="performance">Perf (1.0x)</option>
-                  <option value="balanced" selected>Balanced (1.5x)</option>
-                  <option value="high">High (2.0x)</option>
+                  <option value="performance">Performance (1.0x DPR)</option>
+                  <option value="balanced" selected>Balanced (1.5x DPR)</option>
+                  <option value="high">High (2.0x DPR)</option>
                 </select>
               </div>
             </div>
 
             <div class="card">
-              <div class="card-title"><span>True 3D Z-Space VFX</span></div>
+              <div class="card-title"><span>True 3D Z-Space VFX (7 Layers)</span></div>
               <div class="field">
-                <label for="sel-vfx">8 Director VFX Presets</label>
+                <label for="sel-vfx">10 Director VFX Presets</label>
                 <select id="sel-vfx"></select>
               </div>
               <div class="field">
@@ -710,6 +779,10 @@
               <div class="field">
                 <div class="field-row"><label>3D Sacred Aura Rings</label><span class="val-badge" id="val-vfx-aura">0.00</span></div>
                 <input type="range" class="vfx-rng" data-vfx="aura_rings" min="0" max="1.2" step="0.05" value="0" />
+              </div>
+              <div class="field">
+                <div class="field-row"><label>⚡ Cosmic Bolts (Vajra / Shraap)</label><span class="val-badge" id="val-vfx-bolts">0.00</span></div>
+                <input type="range" class="vfx-rng" data-vfx="cosmic_bolts" min="0" max="1.2" step="0.05" value="0" />
               </div>
             </div>
           </div>
@@ -751,7 +824,7 @@
     }
   </script>
 
-  <!-- STEP 2: STUDIO LAB CONTROLLER & ZERO-CORS DUAL MODULE LOADER -->
+  <!-- STEP 2: STUDIO LAB v6.5 CONTROLLER & ZERO-CORS DUAL MODULE LOADER -->
   <script>
     (function (global) {
       'use strict';
@@ -766,7 +839,6 @@
         './core/vfx_3d.js'
       ];
 
-      // Optional Acode auto-discovery paths (silently skipped if not built yet!)
       var OPTIONAL_AUTO_ASSETS = [
         './actions/act_standing.js',
         './actions/act_walking.js',
@@ -778,12 +850,19 @@
         './actions/act_seated.js',
         './actions/act_dialogue.js',
         './actions/act_apsara_grace.js',
-        './universe/worlds_3d/world_swarglok.js',
-        './universe/worlds_3d/world_samudra_tat.js',
-        './universe/worlds_3d/world_sumeru.js',
-        './universe/worlds_3d/world_megh_shikhar.js',
-        './universe/worlds_3d/world_gufa.js',
-        './universe/worlds_3d/world_akash_surya.js',
+        // World #1: Swarglok (dedicated subfolder!)
+        './universe/worlds_3d/swarglok/world_01a_swarglok_textures.js',
+        './universe/worlds_3d/swarglok/world_01b_swarglok_archkit.js',
+        './universe/worlds_3d/swarglok/world_01c_swarglok_palace.js',
+        './universe/worlds_3d/swarglok/world_01d_swarglok_gardens.js',
+        './universe/worlds_3d/swarglok/world_swarglok.js',
+        // Future Worlds #2 to #6 (dedicated subfolders — master files auto-load their sub-modules!)
+        './universe/worlds_3d/samudra_tat/world_samudra_tat.js',
+        './universe/worlds_3d/sumeru/world_sumeru.js',
+        './universe/worlds_3d/megh_shikhar/world_megh_shikhar.js',
+        './universe/worlds_3d/gufa/world_gufa.js',
+        './universe/worlds_3d/akash_surya/world_akash_surya.js',
+        // 4-Side Character Models (flat & family-subfolder both supported!)
         './universe/characters_25d/char_anjana_apsara.js',
         './universe/characters_25d/char_anjana_sari.js',
         './universe/characters_25d/char_anjana_vanari.js',
@@ -794,7 +873,18 @@
         './universe/characters_25d/char_vayudev.js',
         './universe/characters_25d/char_kesari.js',
         './universe/characters_25d/char_kunjar.js',
-        './universe/characters_25d/char_garuda.js'
+        './universe/characters_25d/char_garuda.js',
+        './universe/characters_25d/anjana/char_anjana_apsara.js',
+        './universe/characters_25d/anjana/char_anjana_sari.js',
+        './universe/characters_25d/anjana/char_anjana_vanari.js',
+        './universe/characters_25d/hanuman/char_hanuman_mahabali.js',
+        './universe/characters_25d/hanuman/char_hanuman_bal.js',
+        './universe/characters_25d/hanuman/char_hanuman_newborn.js',
+        './universe/characters_25d/jambavan/char_jambavan.js',
+        './universe/characters_25d/vayudev/char_vayudev.js',
+        './universe/characters_25d/kesari_kunjar/char_kesari.js',
+        './universe/characters_25d/kesari_kunjar/char_kunjar.js',
+        './universe/characters_25d/garuda/char_garuda.js'
       ];
 
       var REQUIRED_CORE_KEYS = [
@@ -802,7 +892,6 @@
         'action_manager', 'sacred_art', 'actor_3d', 'vfx_3d'
       ];
 
-      // Built-in Smart Dependency Sorter (works even BEFORE engine_3d.js loads in MT Manager!)
       function getLoadPriority(filename) {
         var name = String(filename || '').toLowerCase().replace(/^.*[\\/]/, '');
         if (name === 'engine_3d.js') return 10;
@@ -829,7 +918,9 @@
         cameraRig: null,
         actor: null,
         vfx: null,
-        earlyLogs: []
+        earlyLogs: [],
+        droneHoldRaf: 0,
+        droneActiveDir: null
       };
 
       var $ = function (id) { return document.getElementById(id); };
@@ -910,9 +1001,24 @@
         $('pill-worlds').className = worldCnt > 0 ? 'pill ok' : 'pill';
       }
 
-      // ======================================================================
-      // BUILT-IN 3D STUDIO QC CALIBRATION STAGE (`__lab_pedestal`)
-      // ======================================================================
+      function syncBloomSlidersFromEngine() {
+        if (!lab.engine) return;
+        var bp = lab.engine.bloomPass;
+        if (bp) {
+          $('rng-bloom-str').value = Number(bp.strength || 0).toFixed(2);
+          $('val-bloom-str').textContent = Number(bp.strength || 0).toFixed(2);
+          $('rng-bloom-thr').value = Number(bp.threshold || 0.84).toFixed(2);
+          $('val-bloom-thr').textContent = Number(bp.threshold || 0.84).toFixed(2);
+          $('rng-bloom-rad').value = Number(bp.radius || 0.48).toFixed(2);
+          $('val-bloom-rad').textContent = Number(bp.radius || 0.48).toFixed(2);
+        }
+        if (lab.engine.renderer) {
+          var exp = Number(lab.engine.renderer.toneMappingExposure || 1.0);
+          $('rng-exp').value = exp.toFixed(2);
+          $('val-exp').textContent = exp.toFixed(2);
+        }
+      }
+
       function registerLabPedestalWorld(S) {
         if (S.worlds.__lab_pedestal) return;
         S.worlds.__lab_pedestal = {
@@ -921,9 +1027,6 @@
           defaultLighting: 'studio_qc_day',
           build: function (THREE) {
             var grp = new THREE.Group();
-            grp.name = 'LAB_CALIBRATION_STAGE';
-
-            // Procedural crisp dark-slate shadow-catching floor with concentric meter rings
             var fc = document.createElement('canvas');
             fc.width = 512; fc.height = 512;
             var fctx = fc.getContext('2d');
@@ -934,77 +1037,47 @@
             fctx.fillStyle = bg;
             fctx.fillRect(0, 0, 512, 512);
 
-            // Subtle concentric golden meter calibration rings & cross axes
             fctx.strokeStyle = 'rgba(245, 198, 84, 0.24)';
             fctx.lineWidth = 2;
             [52, 104, 156, 208].forEach(function (r) {
-              fctx.beginPath();
-              fctx.arc(256, 256, r, 0, Math.PI * 2);
-              fctx.stroke();
+              fctx.beginPath(); fctx.arc(256, 256, r, 0, Math.PI * 2); fctx.stroke();
             });
-            fctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-            fctx.lineWidth = 1.5;
-            fctx.beginPath();
-            fctx.moveTo(256, 16); fctx.lineTo(256, 496);
-            fctx.moveTo(16, 256); fctx.lineTo(496, 256);
-            fctx.stroke();
 
             var floorTex = new THREE.CanvasTexture(fc);
             floorTex.colorSpace = THREE.SRGBColorSpace;
             floorTex.anisotropy = 4;
 
-            var floorGeo = new THREE.CircleGeometry(14, 64);
-            var floorMat = new THREE.MeshStandardMaterial({
-              map: floorTex,
-              roughness: 0.82,
-              metalness: 0.08
-            });
-            var floor = new THREE.Mesh(floorGeo, floorMat);
+            var floor = new THREE.Mesh(
+              new THREE.CircleGeometry(14, 64),
+              new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.82, metalness: 0.08 })
+            );
             floor.rotation.x = -Math.PI * 0.5;
-            floor.position.y = 0;
             floor.receiveShadow = true;
             grp.add(floor);
 
-            // Subtle golden raised circular rim at r = 3.2m
-            var rimGeo = new THREE.RingGeometry(3.15, 3.24, 72);
-            var rimMat = new THREE.MeshBasicMaterial({
-              color: 0xf5c654,
-              transparent: true,
-              opacity: 0.42,
-              side: THREE.DoubleSide
-            });
-            var rim = new THREE.Mesh(rimGeo, rimMat);
+            var rim = new THREE.Mesh(
+              new THREE.RingGeometry(3.15, 3.24, 72),
+              new THREE.MeshBasicMaterial({ color: 0xf5c654, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+            );
             rim.rotation.x = -Math.PI * 0.5;
             rim.position.y = 0.006;
             grp.add(rim);
 
-            // Soft horizon cyclorama backdrop cylinder
-            var skyGeo = new THREE.SphereGeometry(48, 24, 16);
-            var skyMat = new THREE.MeshBasicMaterial({
-              color: 0x161c2a,
-              side: THREE.BackSide
-            });
-            var sky = new THREE.Mesh(skyGeo, skyMat);
-            grp.add(sky);
+            grp.add(new THREE.Mesh(
+              new THREE.SphereGeometry(52, 24, 16),
+              new THREE.MeshBasicMaterial({ color: 0x161c2a, side: THREE.BackSide })
+            ));
 
-            return {
-              id: '__lab_pedestal',
-              group: grp,
-              update: function () {}
-            };
+            return { id: '__lab_pedestal', group: grp, update: function () {} };
           }
         };
       }
 
-      // ======================================================================
-      // POPULATE & REFRESH UI DROPDOWNS
-      // ======================================================================
       function refreshSelectors(autoSelectInfo) {
         var S = global.UNTOLD_STUDIO;
         if (!S || !lab.booted) return;
         var info = autoSelectInfo || {};
 
-        // Characters
         var selChar = $('sel-char');
         var prevChar = selChar.value;
         selChar.innerHTML = '<option value="__calibration_hero">Calibration Vedic Hero (Built-In)</option>';
@@ -1022,7 +1095,6 @@
           selChar.value = prevChar;
         }
 
-        // Actions
         var selAct = $('sel-action');
         var prevAct = selAct.value;
         selAct.innerHTML = '';
@@ -1043,7 +1115,6 @@
           selAct.value = prevAct;
         }
 
-        // Worlds
         var selWorld = $('sel-world');
         var prevWorld = selWorld.value;
         selWorld.innerHTML = '';
@@ -1057,19 +1128,17 @@
           selWorld.value = info.newWorld;
           lab.engine.mountWorld(info.newWorld);
           if (lab.engine.state.lightingPreset) $('sel-lighting').value = lab.engine.state.lightingPreset;
+          setTimeout(syncBloomSlidersFromEngine, 60);
         } else if (prevWorld && S.worlds[prevWorld]) {
           selWorld.value = prevWorld;
         }
 
         updateStatusPills();
-        if (lab.engine && !lab.engine.state.playing) {
-          lab.engine.renderAt(lab.engine.state.time);
-        }
+        if (lab.engine && !lab.engine.state.playing) lab.engine.renderAt(lab.engine.state.time);
       }
 
       function populateStaticControls() {
         var S = global.UNTOLD_STUDIO;
-        // 11 Expressions
         var selExpr = $('sel-expr');
         selExpr.innerHTML = '';
         S.ActionManager.listAllExpressions().forEach(function (e) {
@@ -1079,7 +1148,6 @@
           selExpr.appendChild(opt);
         });
 
-        // 8 Lighting Presets
         var selLight = $('sel-lighting');
         selLight.innerHTML = '';
         Object.keys(S.LIGHTING_PRESETS).forEach(function (k) {
@@ -1090,7 +1158,6 @@
         });
         selLight.value = 'studio_qc_day';
 
-        // 9 Cinema Shots
         var selShot = $('sel-shot');
         selShot.innerHTML = '';
         Object.keys(S.CAMERA_PRESETS).forEach(function (k) {
@@ -1100,7 +1167,6 @@
           selShot.appendChild(opt);
         });
 
-        // 8 VFX Presets
         var selVfx = $('sel-vfx');
         selVfx.innerHTML = '';
         Object.keys(S.VFX_PRESETS).forEach(function (k) {
@@ -1120,7 +1186,8 @@
           divine_embers: 'val-vfx-embers',
           volumetric_mist: 'val-vfx-mist',
           god_rays: 'val-vfx-rays',
-          aura_rings: 'val-vfx-aura'
+          aura_rings: 'val-vfx-aura',
+          cosmic_bolts: 'val-vfx-bolts'
         };
         document.querySelectorAll('.vfx-rng').forEach(function (el) {
           var key = el.getAttribute('data-vfx');
@@ -1131,9 +1198,33 @@
         });
       }
 
-      // ======================================================================
-      // BOOT 3D STUDIO LAB ENGINE ONCE ALL 7 CORE MODULES + THREE_KIT READY
-      // ======================================================================
+      function applyBillboardSelector(modeVal) {
+        if (!lab.actor) return;
+        if (modeVal === 'auto360') {
+          lab.actor.setBillboardMode('full360');
+          lab.actor.setAutoTurnaround(true);
+          if (lab.cameraRig) {
+            lab.cameraRig.setLabFreeOrbit(true);
+            $('btn-free-orbit').classList.add('active');
+          }
+          $('btn-quick-turn').classList.add('active');
+        } else if (modeVal === 'full360') {
+          lab.actor.setAutoTurnaround(false);
+          lab.actor.setBillboardMode('full360');
+          $('btn-quick-turn').classList.remove('active');
+        } else if (modeVal === 'gentle') {
+          lab.actor.setAutoTurnaround(false);
+          lab.actor.setBillboardMode('gentle');
+          $('btn-quick-turn').classList.remove('active');
+        } else {
+          lab.actor.setAutoTurnaround(false);
+          lab.actor.setBillboardMode('off');
+          $('btn-quick-turn').classList.remove('active');
+        }
+        $('sel-billboard').value = modeVal;
+        if (lab.engine && !lab.engine.state.playing) lab.engine.renderAt(lab.engine.state.time);
+      }
+
       function tryBootStudioLab() {
         updateStatusPills();
         if (lab.booted) return true;
@@ -1143,14 +1234,12 @@
         var S = global.UNTOLD_STUDIO;
         registerLabPedestalWorld(S);
 
-        // Flush early boot logs into STUDIO log UI
         $('log-box').innerHTML = '';
         lab.earlyLogs.forEach(appendLogUI);
         S.logs.forEach(appendLogUI);
         S.events.on('log', appendLogUI);
         S.events.on('log:cleared', function () { $('log-box').innerHTML = ''; });
 
-        // Initialize Engine3D
         var engine = new S.Engine3D({
           format: '16:9',
           lighting: 'studio_qc_day',
@@ -1161,20 +1250,17 @@
         engine.init($('studio-stage-mount'));
         engine.setDuration(20);
         engine.setLoop(true);
-
-        // Mount Built-in QC Stage
         engine.mountWorld('__lab_pedestal');
 
-        // Attach Interactive Multi-Touch CameraRig (default Lab Mode!)
         var camRig = new S.CameraRig(engine, {
           mode: 'lab',
           autoVerticalFraming: true,
-          labFreeOrbit: false
+          labFreeOrbit: false,
+          worldExploreMode: false
         });
         engine.setCameraRig(camRig);
         camRig.attachTouchControls(engine.stageEl);
 
-        // Create Primary Calibration Actor
         var actor = new S.Actor3D(engine, {
           id: 'hero_qc',
           character: '__calibration_hero',
@@ -1184,11 +1270,11 @@
           expression: 'calm',
           aura: 0.50,
           windX: -0.45,
-          windStrength: 0.35
+          windStrength: 0.35,
+          smoothTransitions: true
         });
         engine.addActor('hero_qc', actor);
 
-        // Attach True 3D Z-Space VFX tracking our hero
         var vfx = new S.VFX3D(engine, { preset: 'none' });
         vfx.trackActor('hero_qc');
         engine.setVFX(vfx);
@@ -1202,10 +1288,14 @@
         populateStaticControls();
         refreshSelectors();
         syncVfxSlidersFromEngine();
+        syncBloomSlidersFromEngine();
 
-        // Live Event Hooks
         S.events.on('engine:fps', function (fps) {
           $('pill-fps').textContent = 'FPS: ' + fps;
+        });
+
+        S.events.on('engine:lightingChanged', function () {
+          setTimeout(syncBloomSlidersFromEngine, 30);
         });
 
         S.events.on('engine:frameRendered', function (ev) {
@@ -1214,6 +1304,15 @@
           $('scrubber').value = t.toFixed(2);
           $('time-readout').textContent = t.toFixed(2).padStart(5, '0') + ' / ' + dur.toFixed(1) + 's';
           $('hud-lift').textContent = 'LIFT: ' + actor.getAirLiftY().toFixed(2) + 'm';
+
+          var effV = (actor._effectiveView || actor.state.view || 'hero').toUpperCase();
+          var effF = (actor._effectiveFacing || actor.state.facing) > 0 ? '+1' : '-1';
+          $('hud-view').textContent = 'VIEW: ' + effV + ' (' + effF + ')' + (actor.state.autoTurnaround ? ' 🔄' : '');
+
+          if (camRig && camRig.lastComputed && camRig.lastComputed.pos) {
+            var p = camRig.lastComputed.pos;
+            $('hud-cam').textContent = 'CAM: [' + p[0].toFixed(1) + ', ' + p[1].toFixed(1) + ', ' + p[2].toFixed(1) + ']';
+          }
         });
 
         S.events.on('camera:labChanged', function (l) {
@@ -1223,32 +1322,35 @@
           $('hud-zoom').textContent = 'ZOOM: ' + z + '%';
         });
 
-        S.events.on('action:registered', function (ev) {
-          refreshSelectors({ newAction: ev.id });
+        S.events.on('camera:exploreChanged', function (en) {
+          $('btn-world-explore').textContent = en ? 'Explore ON' : 'Explore OFF';
+          $('btn-world-explore').classList.toggle('active', !!en);
         });
-        S.events.on('character:registered', function (ev) {
-          refreshSelectors({ newChar: ev.id });
+
+        S.events.on('camera:customKeysChanged', function (ev) {
+          var aTxt = ev.keyA ? ('A: pos[' + ev.keyA.pos.join(', ') + ']') : 'A: --';
+          var bTxt = ev.keyB ? ('B: pos[' + ev.keyB.pos.join(', ') + ']') : 'B: --';
+          $('custom-shot-status').textContent = aTxt + '\n' + bTxt;
         });
+
+        S.events.on('action:registered', function (ev) { refreshSelectors({ newAction: ev.id }); });
+        S.events.on('character:registered', function (ev) { refreshSelectors({ newChar: ev.id }); });
         S.events.on('world:registered', function (ev) {
           if (ev.id !== '__lab_pedestal') refreshSelectors({ newWorld: ev.id });
         });
 
         $('boot-banner').classList.add('hidden');
         engine.play();
-        S.log('LAB', '3D Studio QC Lab LIVE! Touch to Orbit, 2-Finger Pinch to 400% Zoom, Double-Tap Reset.', 'ok');
+        S.log('LAB', '3D Studio QC Lab v6.5 LIVE! 360° Auto-Turnaround, Drone Explore, Custom Shots & Live Bloom ready!', 'ok');
         return true;
       }
 
-      // ======================================================================
-      // DUAL MODULE LOADER: ACODE AUTO-LOADER + MT MANAGER FILE PICKER
-      // ======================================================================
       async function autoLoadForAcode() {
         var isHttp = location.protocol === 'http:' || location.protocol === 'https:';
         if (!isHttp) {
           $('boot-title').textContent = 'MT Manager / Local File Mode Ready';
           $('boot-msg').innerHTML =
-            'Android <code>content://</code> blocks automatic relative script paths.<br/>' +
-            'Tap the golden <b>📂 Load Modules (.js)</b> button and select your <b>core/*.js</b> (plus any <b>actions / worlds / characters</b>) in ANY order — Smart Sorter handles the rest!';
+            'Tap golden <b>📂 Load Modules (.js)</b> and select your <b>core/*.js</b> (plus any <b>actions / worlds / characters</b>) in ANY order — Smart Sorter runs everything automatically!';
           $('btn-banner-load').style.display = 'inline-flex';
           updateStatusPills();
           return;
@@ -1270,12 +1372,11 @@
 
         if (!tryBootStudioLab()) {
           $('boot-title').textContent = 'Core Modules Missing';
-          $('boot-msg').textContent = 'Ensure all 7 core/*.js files exist inside UNTOLD_VERSE_STUDIO_3D/core/ OR load them manually below.';
+          $('boot-msg').textContent = 'Ensure all 7 core/*.js files exist inside UNTOLD_VERSE_STUDIO_3D/core/ OR load them below.';
           $('btn-banner-load').style.display = 'inline-flex';
           return;
         }
 
-        // Silently discover any Phase 2/3 assets already created in the folders!
         for (var j = 0; j < OPTIONAL_AUTO_ASSETS.length; j++) {
           var ap = OPTIONAL_AUTO_ASSETS[j];
           try {
@@ -1309,14 +1410,45 @@
             labLog('PICKER', 'Failed reading ' + files[i].name + ': ' + err.message, 'error');
           }
         }
-
         tryBootStudioLab();
         refreshSelectors();
       }
 
-      // ======================================================================
-      // WIRE ALL UI CONTROLS
-      // ======================================================================
+      function stepDroneDir(dir) {
+        if (!lab.cameraRig) return;
+        var spd = parseFloat($('sel-drone-spd').value) || 0.75;
+        if (!lab.cameraRig.worldExploreMode) {
+          lab.cameraRig.setWorldExploreMode(true);
+          $('btn-free-orbit').classList.add('active');
+        }
+        if (dir === 'fwd') lab.cameraRig.moveLocal(spd, 0, 0);
+        else if (dir === 'back') lab.cameraRig.moveLocal(-spd, 0, 0);
+        else if (dir === 'left') lab.cameraRig.moveLocal(0, -spd, 0);
+        else if (dir === 'right') lab.cameraRig.moveLocal(0, spd, 0);
+        else if (dir === 'up') lab.cameraRig.moveLocal(0, 0, spd * 0.75);
+        else if (dir === 'down') lab.cameraRig.moveLocal(0, 0, -spd * 0.75);
+      }
+
+      function startDroneHold(dir) {
+        stopDroneHold();
+        lab.droneActiveDir = dir;
+        stepDroneDir(dir);
+        function loop() {
+          if (!lab.droneActiveDir) return;
+          stepDroneDir(lab.droneActiveDir);
+          lab.droneHoldRaf = global.requestAnimationFrame(loop);
+        }
+        lab.droneHoldRaf = global.requestAnimationFrame(loop);
+      }
+
+      function stopDroneHold() {
+        lab.droneActiveDir = null;
+        if (lab.droneHoldRaf) {
+          global.cancelAnimationFrame(lab.droneHoldRaf);
+          lab.droneHoldRaf = 0;
+        }
+      }
+
       function bindUI() {
         var picker = $('file-picker');
         $('btn-load-modules').addEventListener('click', function () { picker.value = ''; picker.click(); });
@@ -1332,7 +1464,7 @@
           });
         });
 
-        // Top Bar Controls
+        // Top Bar
         $('btn-format').addEventListener('click', function () {
           if (!lab.engine) return;
           var fmt = lab.engine.toggleFormat();
@@ -1360,10 +1492,7 @@
           $('btn-play').classList.toggle('active', playing);
         });
 
-        $('btn-rewind').addEventListener('click', function () {
-          if (!lab.engine) return;
-          lab.engine.seek(0);
-        });
+        $('btn-rewind').addEventListener('click', function () { if (lab.engine) lab.engine.seek(0); });
 
         $('scrubber').addEventListener('input', function (e) {
           if (!lab.engine) return;
@@ -1374,18 +1503,19 @@
         });
 
         $('sel-speed').addEventListener('change', function (e) {
-          if (!lab.engine) return;
-          lab.engine.setPlaybackRate(parseFloat(e.target.value) || 1);
+          if (lab.engine) lab.engine.setPlaybackRate(parseFloat(e.target.value) || 1);
         });
 
-        // 4-Side Turnaround View Buttons
+        // 4-Side Turnaround Quick Buttons
         document.querySelectorAll('[data-view]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             if (!lab.actor) return;
+            if (lab.actor.state.autoTurnaround) {
+              applyBillboardSelector('off');
+            }
             var v = btn.getAttribute('data-view');
             lab.actor.setView(v);
             document.querySelectorAll('[data-view]').forEach(function (b) { b.classList.toggle('active', b === btn); });
-            $('hud-view').textContent = 'VIEW: ' + v.toUpperCase();
             if (!lab.engine.state.playing) lab.engine.renderAt(lab.engine.state.time);
           });
         });
@@ -1397,6 +1527,12 @@
           $('btn-flip').textContent = '⇄ Flip (' + (f > 0 ? '+1' : '-1') + ')';
           $('btn-flip').classList.toggle('active', f < 0);
           if (!lab.engine.state.playing) lab.engine.renderAt(lab.engine.state.time);
+        });
+
+        $('btn-quick-turn').addEventListener('click', function () {
+          if (!lab.actor) return;
+          var nextMode = lab.actor.state.autoTurnaround ? 'off' : 'auto360';
+          applyBillboardSelector(nextMode);
         });
 
         $('btn-bones').addEventListener('click', function () {
@@ -1425,14 +1561,63 @@
 
         $('sel-profile').addEventListener('change', function (e) {
           if (!lab.actor) return;
-          lab.actor.applyState({ profile: e.target.value || null });
+          lab.actor.setProfile(e.target.value || null);
           if (!lab.engine.state.playing) lab.engine.renderAt(lab.engine.state.time);
+        });
+
+        $('sel-billboard').addEventListener('change', function (e) {
+          applyBillboardSelector(e.target.value);
+        });
+
+        $('btn-smooth-trans').addEventListener('click', function () {
+          if (!lab.actor) return;
+          var next = !lab.actor.state.smoothTransitions;
+          lab.actor.setSmoothTransitions(next);
+          $('btn-smooth-trans').textContent = next ? '✨ Smooth Blend ON' : '✨ Smooth Blend OFF';
+          $('btn-smooth-trans').classList.toggle('active', next);
+        });
+
+        $('rng-blenddur').addEventListener('input', function (e) {
+          var v = parseFloat(e.target.value);
+          $('val-blenddur').textContent = v.toFixed(2) + 's';
+          if (lab.actor) lab.actor.setSmoothTransitions(lab.actor.state.smoothTransitions, v, v * 1.65);
+        });
+
+        $('btn-reset-actor-pos').addEventListener('click', function () {
+          if (!lab.actor) return;
+          $('rng-ax').value = 0; $('val-ax').textContent = '0.0m';
+          $('rng-ay').value = 0; $('val-ay').textContent = '0.0m';
+          $('rng-az').value = 0; $('val-az').textContent = '0.0m';
+          $('rng-aop').value = 1; $('val-aop').textContent = '1.00';
+          lab.actor.setPosition(0, 0, 0).setOpacity(1);
+          if (!lab.engine.state.playing) lab.engine.renderAt(lab.engine.state.time);
+        });
+
+        function updateActorPosFromSliders() {
+          if (!lab.actor) return;
+          var x = parseFloat($('rng-ax').value) || 0;
+          var y = parseFloat($('rng-ay').value) || 0;
+          var z = parseFloat($('rng-az').value) || 0;
+          $('val-ax').textContent = x.toFixed(1) + 'm';
+          $('val-ay').textContent = y.toFixed(1) + 'm';
+          $('val-az').textContent = z.toFixed(1) + 'm';
+          lab.actor.setPosition(x, y, z);
+          if (!lab.engine.state.playing) lab.engine.renderAt(lab.engine.state.time);
+        }
+        $('rng-ax').addEventListener('input', updateActorPosFromSliders);
+        $('rng-ay').addEventListener('input', updateActorPosFromSliders);
+        $('rng-az').addEventListener('input', updateActorPosFromSliders);
+
+        $('rng-aop').addEventListener('input', function (e) {
+          var v = parseFloat(e.target.value);
+          $('val-aop').textContent = v.toFixed(2);
+          if (lab.actor) lab.actor.setOpacity(v);
+          if (lab.engine && !lab.engine.state.playing) lab.engine.renderAt(lab.engine.state.time);
         });
 
         $('sel-action').addEventListener('change', function (e) {
           if (!lab.actor) return;
-          var val = e.target.value;
-          var parts = val.split(':');
+          var parts = e.target.value.split(':');
           lab.actor.setAction(parts[0], { variant: parts[1] || null });
           if (!lab.engine.state.playing) lab.engine.renderAt(lab.engine.state.time);
         });
@@ -1472,7 +1657,7 @@
           if (lab.engine && !lab.engine.state.playing) lab.engine.renderAt(lab.engine.state.time);
         });
 
-        // Camera Controls
+        // Camera & Drone Controls
         $('btn-cam-lab').addEventListener('click', function () {
           if (!lab.cameraRig) return;
           lab.cameraRig.setMode('lab');
@@ -1506,8 +1691,7 @@
         });
 
         $('btn-cam-reset').addEventListener('click', function () {
-          if (!lab.cameraRig) return;
-          lab.cameraRig.resetLabView();
+          if (lab.cameraRig) lab.cameraRig.resetLabView();
         });
 
         $('btn-free-orbit').addEventListener('click', function () {
@@ -1515,6 +1699,69 @@
           var next = !lab.cameraRig.labFreeOrbit;
           lab.cameraRig.setLabFreeOrbit(next);
           $('btn-free-orbit').classList.toggle('active', next);
+        });
+
+        $('btn-world-explore').addEventListener('click', function () {
+          if (!lab.cameraRig) return;
+          var next = !lab.cameraRig.worldExploreMode;
+          lab.cameraRig.setWorldExploreMode(next);
+          if (next) $('btn-free-orbit').classList.add('active');
+        });
+
+        document.querySelectorAll('[data-landmark]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            if (!lab.cameraRig) return;
+            lab.cameraRig.jumpToLandmark(btn.getAttribute('data-landmark'));
+            $('btn-cam-lab').classList.add('active');
+            $('btn-cam-cinema').classList.remove('active');
+            if (lab.cameraRig.worldExploreMode) $('btn-free-orbit').classList.add('active');
+          });
+        });
+
+        // Hold-to-Fly Touch Drone Navigation Pad
+        document.querySelectorAll('[data-drone]').forEach(function (btn) {
+          var dir = btn.getAttribute('data-drone');
+          btn.addEventListener('pointerdown', function (e) {
+            e.preventDefault();
+            startDroneHold(dir);
+          });
+          btn.addEventListener('pointerup', stopDroneHold);
+          btn.addEventListener('pointerleave', stopDroneHold);
+          btn.addEventListener('pointercancel', stopDroneHold);
+        });
+
+        // Custom Director Shot Builder (A -> B)
+        $('btn-set-keya').addEventListener('click', function () {
+          if (lab.cameraRig) lab.cameraRig.setCustomKeyA();
+        });
+        $('btn-set-keyb').addEventListener('click', function () {
+          if (lab.cameraRig) lab.cameraRig.setCustomKeyB();
+        });
+        $('rng-customdur').addEventListener('input', function (e) {
+          $('val-customdur').textContent = parseFloat(e.target.value).toFixed(1) + 's';
+        });
+        $('btn-play-custom').addEventListener('click', function () {
+          if (!lab.cameraRig || !lab.engine) return;
+          var dur = parseFloat($('rng-customdur').value) || 6.0;
+          lab.engine.setDuration(dur);
+          $('scrubber').max = dur;
+          lab.cameraRig.playCustomShot(null, null, { start: 0, duration: dur });
+          $('btn-cam-cinema').classList.add('active');
+          $('btn-cam-lab').classList.remove('active');
+          lab.engine.seek(0);
+          lab.engine.play();
+          $('btn-play').textContent = '⏸ Pause';
+          $('btn-play').classList.add('active');
+        });
+        $('btn-copy-custom').addEventListener('click', function () {
+          if (!lab.cameraRig) return;
+          var dur = parseFloat($('rng-customdur').value) || 6.0;
+          var jsonStr = lab.cameraRig.exportCustomShotCode(null, null, { duration: dur });
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(jsonStr).catch(function () {});
+          }
+          labLog('SHOT_JSON', jsonStr, 'ok');
+          $('custom-shot-status').textContent = 'Copied Custom Shot JSON! (Also printed in Logs tab)';
         });
 
         $('sel-shot').addEventListener('change', function (e) {
@@ -1540,16 +1787,40 @@
           $('btn-letterbox').classList.toggle('active', next);
         });
 
-        // World, Lighting & VFX Controls
+        // World, Live Bloom, Exposure, Vignette & VFX Controls
         $('sel-world').addEventListener('change', function (e) {
           if (!lab.engine) return;
           lab.engine.mountWorld(e.target.value);
           if (lab.engine.state.lightingPreset) $('sel-lighting').value = lab.engine.state.lightingPreset;
+          setTimeout(syncBloomSlidersFromEngine, 60);
+        });
+
+        $('btn-mood-divine').addEventListener('click', function () {
+          if (!lab.engine || !lab.engine.activeWorld) return;
+          if (typeof lab.engine.activeWorld.setMood === 'function') {
+            lab.engine.activeWorld.setMood('divine_sabha', 1.0);
+          }
+          $('btn-mood-divine').classList.add('active');
+          $('btn-mood-eclipse').classList.remove('active');
+          setTimeout(syncBloomSlidersFromEngine, 40);
+          if (!lab.engine.state.playing) lab.engine.renderAt(lab.engine.state.time);
+        });
+
+        $('btn-mood-eclipse').addEventListener('click', function () {
+          if (!lab.engine || !lab.engine.activeWorld) return;
+          if (typeof lab.engine.activeWorld.setMood === 'function') {
+            lab.engine.activeWorld.setMood('shraap_eclipse', 1.0);
+          }
+          $('btn-mood-eclipse').classList.add('active');
+          $('btn-mood-divine').classList.remove('active');
+          setTimeout(syncBloomSlidersFromEngine, 40);
+          if (!lab.engine.state.playing) lab.engine.renderAt(lab.engine.state.time);
         });
 
         $('sel-lighting').addEventListener('change', function (e) {
           if (!lab.engine) return;
           lab.engine.applyLightingPreset(e.target.value);
+          syncBloomSlidersFromEngine();
           if (!lab.engine.state.playing) lab.engine.renderAt(lab.engine.state.time);
         });
 
@@ -1557,13 +1828,56 @@
           if (!lab.engine) return;
           var next = !lab.engine.state.bloomEnabled;
           lab.engine.setBloomEnabled(next);
-          $('btn-bloom').textContent = next ? '✨ Bloom ON' : '✨ Bloom OFF';
+          $('btn-bloom').textContent = next ? 'Bloom ON' : 'Bloom OFF';
           $('btn-bloom').classList.toggle('active', next);
         });
 
+        $('rng-bloom-str').addEventListener('input', function (e) {
+          var v = parseFloat(e.target.value);
+          $('val-bloom-str').textContent = v.toFixed(2);
+          if (lab.engine && lab.engine.bloomPass) {
+            lab.engine.bloomPass.strength = v;
+            if (!lab.engine.state.playing) lab.engine.renderAt(lab.engine.state.time);
+          }
+        });
+
+        $('rng-bloom-thr').addEventListener('input', function (e) {
+          var v = parseFloat(e.target.value);
+          $('val-bloom-thr').textContent = v.toFixed(2);
+          if (lab.engine && lab.engine.bloomPass) {
+            lab.engine.bloomPass.threshold = v;
+            if (!lab.engine.state.playing) lab.engine.renderAt(lab.engine.state.time);
+          }
+        });
+
+        $('rng-bloom-rad').addEventListener('input', function (e) {
+          var v = parseFloat(e.target.value);
+          $('val-bloom-rad').textContent = v.toFixed(2);
+          if (lab.engine && lab.engine.bloomPass) {
+            lab.engine.bloomPass.radius = v;
+            if (!lab.engine.state.playing) lab.engine.renderAt(lab.engine.state.time);
+          }
+        });
+
+        $('rng-exp').addEventListener('input', function (e) {
+          var v = parseFloat(e.target.value);
+          $('val-exp').textContent = v.toFixed(2);
+          if (lab.engine && lab.engine.renderer) {
+            lab.engine.renderer.toneMappingExposure = v;
+            if (!lab.engine.state.playing) lab.engine.renderAt(lab.engine.state.time);
+          }
+        });
+
+        $('rng-vig').addEventListener('input', function (e) {
+          var v = parseFloat(e.target.value);
+          $('val-vig').textContent = v.toFixed(2);
+          if (lab.engine && typeof lab.engine.setVignette === 'function') {
+            lab.engine.setVignette(v > 0.01, v);
+          }
+        });
+
         $('sel-quality').addEventListener('change', function (e) {
-          if (!lab.engine) return;
-          lab.engine.setPreviewQuality(e.target.value);
+          if (lab.engine) lab.engine.setPreviewQuality(e.target.value);
         });
 
         $('sel-vfx').addEventListener('change', function (e) {
