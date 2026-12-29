@@ -2177,25 +2177,25 @@
 
     // Manual Preview Quality Controls (Performance / Balanced / High — persists in localStorage)
     var updatePreviewQualityUI = function (q) {
-      var cur = q || (e && e.state && e.state.previewQuality) || 'balanced';
+      var cur = q || (eng && eng.state && eng.state.previewQuality) || 'balanced';
       ['performance', 'balanced', 'high'].forEach(function (mode) {
         var btn = $('pq-' + mode);
         if (btn) btn.classList.toggle('btn-gold', mode === cur);
       });
       var lbl = cur === 'high' ? 'High' : (cur === 'performance' ? 'Perf' : 'Balanced');
-      var w = (e && e.state && e.state.width) ? e.state.width : 0;
-      var h = (e && e.state && e.state.height) ? e.state.height : 0;
-      var pr = (e && e.state && e.state.pixelRatio) ? Number(e.state.pixelRatio).toFixed(1) : '1.5';
+      var w = (eng && eng.state && eng.state.width) ? eng.state.width : 0;
+      var h = (eng && eng.state && eng.state.height) ? eng.state.height : 0;
+      var pr = (eng && eng.state && eng.state.pixelRatio) ? Number(eng.state.pixelRatio).toFixed(1) : '1.5';
       if ($('pq-res-meta')) {
         $('pq-res-meta').textContent = (w && h) ? (w + '×' + h + ' • ' + pr + 'x') : (lbl + ' • ' + pr + 'x');
       }
     };
     var applyPreviewQuality = function (mode) {
-      if (e && typeof e.setPreviewQuality === 'function') e.setPreviewQuality(mode);
+      if (eng && typeof eng.setPreviewQuality === 'function') eng.setPreviewQuality(mode);
       try { if (global.localStorage) global.localStorage.setItem('uv_preview_quality', mode); } catch (errPQ) {}
       updatePreviewQualityUI(mode);
       rerender();
-      appendLog({ tag: 'PERF', level: 'ok', msg: 'Preview Quality set to ' + mode.toUpperCase() + ' (' + (e.state.width || '?') + '×' + (e.state.height || '?') + ' @ ' + (e.state.pixelRatio || 1).toFixed(2) + 'x DPR)' });
+      appendLog({ tag: 'PERF', level: 'ok', msg: 'Preview Quality set to ' + mode.toUpperCase() + ' (' + (eng.state.width || '?') + '×' + (eng.state.height || '?') + ' @ ' + (eng.state.pixelRatio || 1).toFixed(2) + 'x DPR)' });
     };
     if ($('pq-performance')) $('pq-performance').onclick = function () { applyPreviewQuality('performance'); };
     if ($('pq-balanced')) $('pq-balanced').onclick = function () { applyPreviewQuality('balanced'); };
