@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>THE UNTOLD VERSE — Cinema Studio v4.1 (Tablet-First Pro)</title>
+<title>THE UNTOLD VERSE — Cinema Studio v4.2 (Tablet-First Pro)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@500;700;800&display=swap" rel="stylesheet">
 <script type="importmap">
@@ -385,7 +385,7 @@
 <header class="topbar">
   <div class="brand">
     <div class="brand-title">THE UNTOLD VERSE</div>
-    <span class="brand-tag">CINEMA STUDIO v4.1</span>
+    <span class="brand-tag">CINEMA STUDIO v4.2</span>
   </div>
   <div class="top-controls">
     <div class="seg-group">
@@ -416,7 +416,7 @@
   <span class="pill" id="pill-audio">Audio: —</span>
   <span class="pill gold" id="pill-fps">FPS: --</span>
   <span class="pill" id="pill-gpu">GPU: Active</span>
-  <span class="stream-status" id="stream-status">Booting v4.1...</span>
+  <span class="stream-status" id="stream-status">Booting v4.2...</span>
 </div>
 
 <main class="workspace" id="workspace">
@@ -438,7 +438,7 @@
     <div class="stage-wrap" id="stage-wrap">
       <div id="stage-host"></div>
       <div class="boot-banner" id="boot-banner">
-        <h2 id="boot-title">THE UNTOLD VERSE — Cinema Studio v4.1</h2>
+        <h2 id="boot-title">THE UNTOLD VERSE — Cinema Studio v4.2</h2>
         <p id="boot-msg">Tablet-First Smart Boot: Loading Three.js r187 & Core Engine (9 files)...</p>
         <div class="boot-actions" id="boot-actions" style="display:none;">
           <button class="btn btn-gold" id="btn-banner-folder">📁 Select Studio Folder (1-Tap Auto)</button>
@@ -548,6 +548,17 @@
           <div class="card-head">
             <span>Tablet Performance Engine</span>
             <span class="card-meta" id="perf-mode-meta">IDLE-SLEEP ON</span>
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <div class="field-row">
+              <span>Preview Resolution Quality</span>
+              <span class="field-val" id="pq-res-meta">Balanced • 1.5x</span>
+            </div>
+            <div class="grid-3">
+              <button class="btn btn-sm" id="pq-performance" title="1.0x DPR — Lightest & Fastest">⚡ Perf</button>
+              <button class="btn btn-sm btn-gold" id="pq-balanced" title="1.5x DPR — Sharp & Smooth">⚖️ Balanced</button>
+              <button class="btn btn-sm" id="pq-high" title="2.0x DPR — Crisp 2.5K Screen">💎 High</button>
+            </div>
           </div>
           <div class="toggle-row">
             <div class="toggle-info">
@@ -935,19 +946,20 @@
             <span>1-Tap Tablet Export Presets</span>
             <span class="card-meta">RAM-FLUSH</span>
           </div>
-          <div class="grid-3">
+          <div class="grid-2" style="margin-bottom:8px;">
             <button class="btn btn-sm btn-emerald" id="pre-exp-tab">⚡ Tablet 720p</button>
             <button class="btn btn-sm btn-gold" id="pre-exp-hd">🎬 YT 1080p</button>
             <button class="btn btn-sm" id="pre-exp-2k">💎 2K Pro</button>
+            <button class="btn btn-sm" id="pre-exp-4k">👑 4K Ultra</button>
           </div>
           <div class="grid-2">
             <div class="field">
               <div class="field-row"><span>Resolution</span></div>
               <select id="exp-res">
-                <option value="720p" selected>720p (1280×720 — Fast Tablet)</option>
-                <option value="1080p">1080p (1920×1080 — YouTube HD)</option>
-                <option value="2k">2K (2560×1440 — QHD)</option>
-                <option value="4k">4K (3840×2160 — Ultra)</option>
+                <option value="720p">720p (1280×720 — Fast Tablet)</option>
+                <option value="1080p" selected>1080p (1920×1080 — YouTube HD)</option>
+                <option value="2K">2K (2560×1440 — QHD)</option>
+                <option value="4K">4K (3840×2160 — Ultra)</option>
               </select>
             </div>
             <div class="field">
@@ -1003,7 +1015,7 @@
 <div class="modal-backdrop" id="asset-modal">
   <div class="modal-box">
     <div class="modal-head">
-      <h3>📋 Studio v4.1 Asset Status & Smart Loader</h3>
+      <h3>📋 Studio v4.2 Asset Status & Smart Loader</h3>
       <button class="btn btn-sm" id="btn-close-inspector">✕ Close</button>
     </div>
     <div class="modal-body">
@@ -1034,7 +1046,7 @@
   window.dispatchEvent(new CustomEvent('three-kit-ready'));
 </script>
 
-<!-- THE UNTOLD VERSE — Cinema Studio v4.1 Controller (Clean-Slate Tablet-First Pro) -->
+<!-- THE UNTOLD VERSE — Cinema Studio v4.2 Controller (Clean-Slate Tablet-First Pro) -->
 <script>
 (function (global) {
   'use strict';
@@ -1810,17 +1822,19 @@
       app.booted = true;
       registerFallbackStageWorld(S);
 
-      var isMobileOrTab = /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(navigator.userAgent || '') || window.innerWidth <= 1024;
-      var previewPR = isMobileOrTab ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.25);
+      var savedPQ = 'balanced';
+      try {
+        var storedPQ = global.localStorage && global.localStorage.getItem('uv_preview_quality');
+        if (storedPQ === 'performance' || storedPQ === 'balanced' || storedPQ === 'high') savedPQ = storedPQ;
+      } catch (ePQ) {}
 
       var engine = new S.Engine3D({
         format: '16:9',
-        previewQuality: isMobileOrTab ? 'medium' : 'balanced',
-        pixelRatio: previewPR,
+        previewQuality: savedPQ,
         fps: 30
       });
       engine.init($('stage-host'));
-      if (engine.renderer && engine.renderer.setPixelRatio) engine.renderer.setPixelRatio(previewPR);
+      if (typeof engine.setPreviewQuality === 'function') engine.setPreviewQuality(savedPQ);
 
       var camRig = new S.CameraRig(engine, { preset: 'hero_medium' });
       engine.setCameraRig(camRig);
@@ -1915,10 +1929,17 @@
 
       if (app.pendingVoFile) { director.loadVoiceoverFile(app.pendingVoFile); app.pendingVoFile = null; }
       if (app.pendingLogoFile) { director.setBrandImageFromFile('logo', app.pendingLogoFile); app.pendingLogoFile = null; }
+      // Auto-load local brand emblem/wordmark from Studio Folder Index if present (zero null-origin fetch errors!)
+      if (app.hasFolderIndex && app.folderByName && typeof director.setBrandImageFromFile === 'function') {
+        var embFile = app.folderByName['untold_verse_emblem.png'];
+        var wmFile = app.folderByName['untold_verse_wordmark.png'];
+        if (embFile) { try { director.setBrandImageFromFile('logo', embFile); } catch (eEmb) {} }
+        if (wmFile) { try { director.setBrandImageFromFile('wordmark', wmFile); } catch (eWm) {} }
+      }
 
       $('boot-banner').classList.add('hidden');
       updatePills();
-      director.recordTelemetry('STUDIO', 'Cinema Studio v4.1 Tablet-First Pro LIVE! (' + (reason || 'Ready') + ')', 'ok');
+      director.recordTelemetry('STUDIO', 'Cinema Studio v4.2 Tablet-First Pro LIVE! (' + (reason || 'Ready') + ')', 'ok');
       scheduleIdleSleep();
       return true;
     } catch (err) {
@@ -2154,10 +2175,41 @@
     $('btn-load-logo').onclick = function () { $('logo-file-input').click(); };
     $('logo-file-input').onchange = function (e) { if (e.target.files[0]) { d.setBrandImageFromFile('logo', e.target.files[0]); rerender(); } this.value = ''; };
 
-    // Tab 7: Tablet-Optimized Export
-    $('pre-exp-tab').onclick = function () { $('exp-res').value = '720p'; $('exp-fps').value = '30'; appendLog({ tag: 'EXPORT', level: 'ok', msg: 'Preset: Tablet Fast 720p @ 30fps selected.' }); };
-    $('pre-exp-hd').onclick = function () { $('exp-res').value = '1080p'; $('exp-fps').value = '30'; appendLog({ tag: 'EXPORT', level: 'ok', msg: 'Preset: YouTube HD 1080p @ 30fps selected.' }); };
-    $('pre-exp-2k').onclick = function () { $('exp-res').value = '2k'; $('exp-fps').value = '30'; appendLog({ tag: 'EXPORT', level: 'ok', msg: 'Preset: 2K Cinema @ 30fps selected.' }); };
+    // Manual Preview Quality Controls (Performance / Balanced / High — persists in localStorage)
+    var updatePreviewQualityUI = function (q) {
+      var cur = q || (e && e.state && e.state.previewQuality) || 'balanced';
+      ['performance', 'balanced', 'high'].forEach(function (mode) {
+        var btn = $('pq-' + mode);
+        if (btn) btn.classList.toggle('btn-gold', mode === cur);
+      });
+      var lbl = cur === 'high' ? 'High' : (cur === 'performance' ? 'Perf' : 'Balanced');
+      var w = (e && e.state && e.state.width) ? e.state.width : 0;
+      var h = (e && e.state && e.state.height) ? e.state.height : 0;
+      var pr = (e && e.state && e.state.pixelRatio) ? Number(e.state.pixelRatio).toFixed(1) : '1.5';
+      if ($('pq-res-meta')) {
+        $('pq-res-meta').textContent = (w && h) ? (w + '×' + h + ' • ' + pr + 'x') : (lbl + ' • ' + pr + 'x');
+      }
+    };
+    var applyPreviewQuality = function (mode) {
+      if (e && typeof e.setPreviewQuality === 'function') e.setPreviewQuality(mode);
+      try { if (global.localStorage) global.localStorage.setItem('uv_preview_quality', mode); } catch (errPQ) {}
+      updatePreviewQualityUI(mode);
+      rerender();
+      appendLog({ tag: 'PERF', level: 'ok', msg: 'Preview Quality set to ' + mode.toUpperCase() + ' (' + (e.state.width || '?') + '×' + (e.state.height || '?') + ' @ ' + (e.state.pixelRatio || 1).toFixed(2) + 'x DPR)' });
+    };
+    if ($('pq-performance')) $('pq-performance').onclick = function () { applyPreviewQuality('performance'); };
+    if ($('pq-balanced')) $('pq-balanced').onclick = function () { applyPreviewQuality('balanced'); };
+    if ($('pq-high')) $('pq-high').onclick = function () { applyPreviewQuality('high'); };
+    if (global.UNTOLD_STUDIO && global.UNTOLD_STUDIO.events) {
+      global.UNTOLD_STUDIO.events.on('engine:resized', function () { updatePreviewQualityUI(); });
+    }
+    updatePreviewQualityUI();
+
+    // Tab 7: Tablet-Optimized Export (Uppercase '2K' & '4K' matching DirectorEngine!)
+    $('pre-exp-tab').onclick = function () { $('exp-res').value = '720p'; $('exp-fps').value = '30'; appendLog({ tag: 'EXPORT', level: 'ok', msg: 'Preset: Tablet Fast 720p @ 30fps (10 Mbps) selected.' }); };
+    $('pre-exp-hd').onclick = function () { $('exp-res').value = '1080p'; $('exp-fps').value = '30'; appendLog({ tag: 'EXPORT', level: 'ok', msg: 'Preset: YouTube HD 1080p @ 30fps (18 Mbps) selected.' }); };
+    $('pre-exp-2k').onclick = function () { $('exp-res').value = '2K'; $('exp-fps').value = '30'; appendLog({ tag: 'EXPORT', level: 'ok', msg: 'Preset: 2K QHD (2560×1440) @ 30fps (32 Mbps) selected.' }); };
+    $('pre-exp-4k').onclick = function () { $('exp-res').value = '4K'; $('exp-fps').value = '30'; appendLog({ tag: 'EXPORT', level: 'ok', msg: 'Preset: 4K Ultra (3840×2160) @ 30fps (55 Mbps) selected.' }); };
     $('rng-full').onclick = function () { $('exp-start').value = 0; $('exp-end').value = (d.state.duration || 60).toFixed(1); };
     $('rng-0-45').onclick = function () { $('exp-start').value = 0; $('exp-end').value = Math.min(45, d.state.duration || 45).toFixed(1); };
     $('rng-45-90').onclick = function () { $('exp-start').value = 45; $('exp-end').value = Math.min(90, d.state.duration || 90).toFixed(1); };
@@ -2313,7 +2365,7 @@
   $('stage-wrap').addEventListener('pointerdown', function () { wakeGPU('stageTouch'); }, { passive: true });
 
   // Clean Startup
-  appendLog({ tag: 'STUDIO', level: 'info', msg: 'THE UNTOLD VERSE Cinema Studio v4.1 starting (' + location.protocol + ')...' });
+  appendLog({ tag: 'STUDIO', level: 'info', msg: 'THE UNTOLD VERSE Cinema Studio v4.2 starting (' + location.protocol + ')...' });
   updatePills();
 
   var started = false;
