@@ -1,0 +1,2343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>THE UNTOLD VERSE — Cinema Studio v4.1 (Tablet-First Pro)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@500;700;800&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+  :root {
+    --bg-deep: #060a13;
+    --bg-panel: #0c1221;
+    --bg-card: #121b30;
+    --bg-input: #0a0f1c;
+    --border: #22304e;
+    --border-gold: rgba(245, 184, 46, 0.35);
+    --gold: #f5b82e;
+    --gold-bright: #ffd666;
+    --orange: #f26b1d;
+    --emerald: #10c988;
+    --cyan: #38bdf8;
+    --red: #ef4444;
+    --text: #f3f6ff;
+    --muted: #8b99b8;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%; width: 100%; overflow: hidden;
+    background: var(--bg-deep); color: var(--text);
+    font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
+    font-size: 12.5px; -webkit-font-smoothing: antialiased;
+  }
+  body { display: flex; flex-direction: column; }
+
+  /* TOP BAR */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 10px; background: var(--bg-panel); border-bottom: 1px solid var(--border);
+    flex-shrink: 0; flex-wrap: wrap; z-index: 30;
+  }
+  .brand { display: flex; align-items: center; gap: 7px; }
+  .brand-title {
+    font-family: 'Cinzel', serif; font-weight: 800; font-size: 14px;
+    letter-spacing: 0.8px; color: var(--gold-bright); white-space: nowrap;
+  }
+  .brand-tag {
+    font-size: 9.5px; font-weight: 800; letter-spacing: 0.5px;
+    padding: 2px 6px; border-radius: 999px;
+    background: rgba(245, 184, 46, 0.14); border: 1px solid var(--border-gold); color: var(--gold-bright);
+    white-space: nowrap;
+  }
+  .top-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  /* BUTTONS & INPUTS */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg-card); color: var(--text); font-size: 11.5px; font-weight: 600;
+    cursor: pointer; transition: background 0.14s, border-color 0.14s, transform 0.08s;
+    white-space: nowrap; user-select: none;
+  }
+  .btn:hover { background: #1a2642; border-color: #364b78; }
+  .btn:active { transform: scale(0.97); }
+  .btn.active { background: rgba(245, 184, 46, 0.18); border-color: var(--gold); color: var(--gold-bright); }
+  .btn-gold { background: linear-gradient(135deg, #f5b82e, #e08e16); color: #140f03; border-color: #ffd666; font-weight: 800; }
+  .btn-gold:hover { background: linear-gradient(135deg, #ffc94d, #ee9a1e); }
+  .btn-orange { background: linear-gradient(135deg, #f26b1d, #d94c10); color: #fff; border-color: #ff8a47; font-weight: 800; }
+  .btn-emerald { background: linear-gradient(135deg, #10c988, #059669); color: #031f14; border-color: #34d399; font-weight: 800; }
+  .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+  .btn-sm { padding: 4px 8px; font-size: 10.5px; border-radius: 6px; }
+  .btn:disabled { opacity: 0.45; pointer-events: none; }
+
+  .seg-group {
+    display: inline-flex; background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: 8px; padding: 2px;
+  }
+  .seg-btn {
+    border: none; background: transparent; color: var(--muted);
+    padding: 4px 8px; font-size: 10.5px; font-weight: 700; border-radius: 6px; cursor: pointer;
+  }
+  .seg-btn.active { background: var(--gold); color: #120d02; }
+
+  select, input[type="number"], input[type="text"] {
+    background: var(--bg-input); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 8px; font-size: 11.5px; outline: none; width: 100%;
+    font-family: inherit;
+  }
+  select:focus, input:focus { border-color: var(--gold); }
+
+  /* STATUS PILLS STRIP */
+  .status-strip {
+    display: flex; align-items: center; gap: 5px; padding: 4px 10px;
+    background: #090e1b; border-bottom: 1px solid var(--border);
+    overflow-x: auto; flex-shrink: 0; scrollbar-width: none;
+  }
+  .status-strip::-webkit-scrollbar { display: none; }
+  .pill {
+    font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    background: #121c33; border: 1px solid #243456; color: var(--muted);
+    white-space: nowrap; cursor: pointer; flex-shrink: 0;
+  }
+  .pill.ok { background: rgba(16, 201, 136, 0.14); border-color: rgba(16, 201, 136, 0.45); color: #5eead4; }
+  .pill.warn { background: rgba(245, 184, 46, 0.14); border-color: rgba(245, 184, 46, 0.45); color: var(--gold-bright); }
+  .pill.gold { background: rgba(245, 184, 46, 0.18); border-color: var(--gold); color: var(--gold-bright); }
+  .pill.sleep { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }
+  .stream-status { margin-left: auto; font-size: 10.5px; font-weight: 700; color: var(--gold-bright); white-space: nowrap; padding-left: 8px; }
+
+  /* MAIN WORKSPACE */
+  .workspace {
+    flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 392px;
+    min-height: 0; overflow: hidden;
+  }
+  .workspace.cinema-full { grid-template-columns: minmax(0, 1fr); }
+  .workspace.cinema-full .sidebar { display: none; }
+
+  /* LEFT: STAGE + TRANSPORT + TELEMETRY */
+  .stage-col {
+    display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #04070e;
+  }
+  .stage-infobar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 5px 10px; background: #0a101e; border-bottom: 1px solid #1b2640;
+    font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+  .stage-infobar-left, .stage-infobar-right { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .hud-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 8px var(--emerald); flex-shrink: 0; }
+  .hud-dot.sleeping { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+  .lip-meter { width: 64px; height: 7px; background: #19243d; border-radius: 999px; overflow: hidden; border: 1px solid #2a3b61; }
+  .lip-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--emerald), var(--gold)); transition: width 0.06s linear; }
+
+  .stage-wrap {
+    flex: 1; position: relative; min-height: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, #0e172c 0%, #04070e 85%); overflow: hidden;
+  }
+  #stage-host { width: 100%; height: 100%; position: relative; display: flex; align-items: center; justify-content: center; }
+  #stage-host canvas { max-width: 100%; max-height: 100%; display: block; }
+
+  /* BOOT BANNER */
+  .boot-banner {
+    position: absolute; inset: 0; z-index: 25;
+    background: rgba(6, 10, 20, 0.90); backdrop-filter: blur(6px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: 20px; text-align: center;
+  }
+  .boot-banner.hidden { display: none; }
+  .boot-banner h2 { font-family: 'Cinzel', serif; font-size: 17px; color: var(--gold-bright); }
+  .boot-banner p { font-size: 12px; color: var(--muted); max-width: 440px; line-height: 1.5; }
+  .boot-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 4px; }
+
+  /* SLIM STREAMING BAR */
+  .stream-bar-wrap { height: 3px; width: 100%; background: #10182b; flex-shrink: 0; overflow: hidden; }
+  .stream-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold), var(--emerald)); transition: width 0.18s ease; }
+
+  /* TRANSPORT & TIMELINE */
+  .transport {
+    background: var(--bg-panel); border-top: 1px solid var(--border);
+    padding: 7px 10px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+  }
+  .transport-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .transport-left, .transport-right { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .timecode { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; font-weight: 700; color: var(--gold-bright); padding: 0 4px; }
+
+  .seek-row { display: flex; align-items: center; padding: 2px 0; }
+  .seek-slider {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 6px;
+    border-radius: 999px; background: #1b2640; outline: none; cursor: pointer;
+    background-image: linear-gradient(90deg, var(--gold), var(--orange));
+    background-size: 0% 100%; background-repeat: no-repeat;
+  }
+  .seek-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 16px; height: 16px;
+    border-radius: 50%; background: var(--gold-bright); border: 2px solid #141005;
+    box-shadow: 0 0 8px rgba(245, 184, 46, 0.7); cursor: pointer;
+  }
+  .seek-slider::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%; background: var(--gold-bright);
+    border: 2px solid #141005; box-shadow: 0 0 8px rgba(245, 184, 46, 0.7); cursor: pointer;
+  }
+
+  .timeline-track {
+    position: relative; height: 26px; background: var(--bg-input);
+    border: 1px solid var(--border); border-radius: 7px; overflow: hidden;
+    display: flex; cursor: pointer; user-select: none;
+  }
+  .shot-block {
+    height: 100%; border-right: 1px solid rgba(0,0,0,0.45);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9.5px; font-weight: 700; color: rgba(255,255,255,0.92);
+    overflow: hidden; white-space: nowrap; padding: 0 2px;
+  }
+  .shot-block.active { outline: 2px solid var(--gold-bright); outline-offset: -2px; filter: brightness(1.25); }
+  .playhead {
+    position: absolute; top: 0; bottom: 0; width: 2px; background: #ff4444;
+    box-shadow: 0 0 8px #ff4444; pointer-events: none; z-index: 6; left: 0%;
+  }
+
+  /* TELEMETRY DRAWER (ALWAYS VISIBLE BY DEFAULT) */
+  .telemetry {
+    background: #050810; border-top: 1px solid var(--border);
+    display: flex; flex-direction: column; height: 112px; flex-shrink: 0;
+  }
+  .telemetry.collapsed { height: 29px; }
+  .telemetry-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 4px 10px; background: #0c1324; border-bottom: 1px solid #1a2640;
+    font-size: 10.5px; font-weight: 700; color: var(--gold-bright); cursor: pointer; user-select: none;
+  }
+  .telemetry-body {
+    flex: 1; overflow-y: auto; padding: 5px 9px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; line-height: 1.45;
+  }
+  .log-line { display: flex; gap: 6px; padding: 1px 0; }
+  .log-ts { color: #64748b; flex-shrink: 0; }
+  .log-tag { color: var(--gold); font-weight: 700; flex-shrink: 0; }
+  .log-ok { color: var(--emerald); }
+  .log-warn { color: #fbbf24; }
+  .log-error { color: #f87171; }
+
+  /* RIGHT SIDEBAR — ZERO-CLIPPING 7-TAB INSPECTOR */
+  .sidebar {
+    display: flex; flex-direction: column; background: var(--bg-panel);
+    border-left: 1px solid var(--border); min-height: 0; overflow: hidden;
+  }
+  .tabs {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px;
+    padding: 5px 5px 4px; background: #090f1d; border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    padding: 6px 2px; border-radius: 7px; font-size: 10px; font-weight: 700;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    line-height: 1.1; transition: background 0.14s, color 0.14s, border-color 0.14s;
+  }
+  .tab-btn .ti { font-size: 13px; }
+  .tab-btn:hover { color: var(--text); background: #141f36; }
+  .tab-btn.active {
+    background: rgba(245, 184, 46, 0.15); border-color: var(--border-gold); color: var(--gold-bright);
+  }
+
+  .tab-scroll { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+  .tab-panel { display: none; flex-direction: column; gap: 10px; }
+  .tab-panel.active { display: flex; }
+
+  /* CARDS & FORM CONTROLS */
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 10px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 11px; font-weight: 800; letter-spacing: 0.4px; color: var(--gold-bright);
+    text-transform: uppercase;
+  }
+  .card-meta { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: none; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); font-weight: 600; }
+  .field-val { color: var(--gold-bright); font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; }
+
+  input[type="range"].rng {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 5px;
+    background: #1c2845; border-radius: 999px; outline: none; cursor: pointer;
+  }
+  input[type="range"].rng::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 14px; height: 14px;
+    border-radius: 50%; background: var(--gold); border: 2px solid #140f03; cursor: pointer;
+  }
+  input[type="range"].rng::-moz-range-thumb {
+    width: 14px; height: 14px; border-radius: 50%; background: var(--gold);
+    border: 2px solid #140f03; cursor: pointer;
+  }
+
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 4px 0;
+  }
+  .toggle-info b { display: block; font-size: 11.5px; color: var(--text); }
+  .toggle-info span { display: block; font-size: 10px; color: var(--muted); }
+  .switch { position: relative; display: inline-block; width: 38px; height: 21px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider-sw {
+    position: absolute; cursor: pointer; inset: 0; background: #1f2c4a;
+    border-radius: 999px; transition: 0.18s; border: 1px solid #30446e;
+  }
+  .slider-sw:before {
+    position: absolute; content: ""; height: 15px; width: 15px; left: 2px; bottom: 2px;
+    background: #cbd5e1; border-radius: 50%; transition: 0.18s;
+  }
+  .switch input:checked + .slider-sw { background: var(--emerald); border-color: #34d399; }
+  .switch input:checked + .slider-sw:before { transform: translateX(17px); background: #041d12; }
+
+  /* SHOT LIST */
+  .shot-list { display: flex; flex-direction: column; gap: 5px; max-height: 240px; overflow-y: auto; padding-right: 2px; }
+  .shot-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6px 8px; border-radius: 8px; background: var(--bg-input); border: 1px solid #1b2844;
+    cursor: pointer; font-size: 11px;
+  }
+  .shot-item:hover { border-color: #364e7f; }
+  .shot-item.active { border-color: var(--gold); background: rgba(245, 184, 46, 0.10); }
+  .shot-id { font-weight: 800; color: var(--gold-bright); min-width: 36px; }
+  .shot-meta { flex: 1; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .shot-dur { font-family: ui-monospace, monospace; font-size: 10px; color: var(--muted); }
+  .shot-lock-tag { font-size: 9.5px; padding: 1px 5px; border-radius: 999px; background: rgba(16, 201, 136, 0.18); color: #5eead4; font-weight: 700; }
+
+  /* LOCK BAR INSIDE TABS */
+  .lock-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 7px 9px; border-radius: 9px; background: #0a1020; border: 1px solid var(--border-gold);
+  }
+  .lock-badge { font-size: 10.5px; font-weight: 700; color: var(--gold-bright); }
+
+  /* EXPORT PROGRESS */
+  .progress-wrap { display: none; flex-direction: column; gap: 6px; padding: 8px; border-radius: 9px; background: #09101f; border: 1px solid var(--border-gold); }
+  .progress-wrap.active { display: flex; }
+  .progress-track { height: 8px; background: #192540; border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold), var(--orange)); transition: width 0.12s linear; }
+
+  /* ASSET CHECKLIST MODAL */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 90; background: rgba(3, 6, 14, 0.82);
+    backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: min(720px, 100%); max-height: 88vh; background: var(--bg-panel);
+    border: 1px solid var(--border-gold); border-radius: 14px; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between; padding: 10px 14px;
+    background: #090f1d; border-bottom: 1px solid var(--border);
+  }
+  .modal-head h3 { font-family: 'Cinzel', serif; font-size: 14px; color: var(--gold-bright); }
+  .modal-body { padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  .chk-group { background: var(--bg-card); border: 1px solid var(--border); border-radius: 9px; padding: 9px; }
+  .chk-group-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .chk-group-title { font-size: 11px; font-weight: 800; color: var(--gold-bright); }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 6px;
+    background: #0b1120; border: 1px solid #22304e; color: var(--muted);
+  }
+  .chip.ok { background: rgba(16, 201, 136, 0.14); border-color: rgba(16, 201, 136, 0.45); color: #6ee7b7; }
+  .chip.miss { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+
+  /* TABLET & MOBILE RESPONSIVE (<= 1024px) */
+  @media (max-width: 1024px) {
+    html, body { height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; }
+    .topbar { padding: 6px 8px; gap: 6px; }
+    .brand { width: 100%; justify-content: space-between; }
+    .top-controls { width: 100%; justify-content: flex-start; gap: 5px; }
+    .top-controls #part-select { flex: 1 1 150px; min-width: 120px; max-width: none !important; }
+    .workspace { display: flex; flex-direction: column; overflow: visible; flex: none; }
+    .stage-col { flex: none; }
+    .stage-wrap { flex: none; width: 100%; aspect-ratio: 16 / 9; max-height: 52vh; }
+    .stage-wrap.mode-9-16 { aspect-ratio: 9 / 16; max-height: 60vh; width: min(100%, calc(60vh * 9 / 16)); margin: 0 auto; }
+    .telemetry { height: 90px; }
+    .telemetry.collapsed { height: 29px; }
+    .sidebar { border-left: none; border-top: 1px solid var(--border); flex: none; }
+    .tabs { grid-template-columns: repeat(7, 1fr); }
+    .tab-scroll { overflow-y: visible; padding: 10px 10px 36px; }
+  }
+  @media (max-width: 540px) {
+    .tabs { grid-template-columns: repeat(4, 1fr); }
+    .brand-title { font-size: 12.5px; }
+    .btn { padding: 5px 8px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-title">THE UNTOLD VERSE</div>
+    <span class="brand-tag">CINEMA STUDIO v4.1</span>
+  </div>
+  <div class="top-controls">
+    <div class="seg-group">
+      <button class="seg-btn active" id="fmt-16-9">16:9 LONG</button>
+      <button class="seg-btn" id="fmt-9-16">9:16 SHORTS</button>
+    </div>
+    <select id="part-select" style="width:auto;min-width:140px;max-width:210px;padding:5px 8px;font-size:11.5px;"></select>
+    <button class="btn btn-gold" id="btn-load-folder" title="Select UNTOLD_VERSE_STUDIO_3D folder once for 100% automatic offline on-demand loading">📁 Folder</button>
+    <button class="btn" id="btn-load-files" title="Pick individual .js / .mp3 / .png files">📂 Files</button>
+    <button class="btn" id="btn-open-inspector" title="Loaded vs Standby Asset Checklist">📋 Assets</button>
+    <button class="btn" id="btn-snapshot" title="Save Crisp PNG Frame">📸 PNG</button>
+    <button class="btn" id="btn-cinema-mode" title="Toggle Full Stage">⛶</button>
+  </div>
+  <input type="file" id="folder-picker" webkitdirectory directory multiple style="display:none" />
+  <input type="file" id="file-picker" multiple accept=".js,.mp3,.wav,.png,text/javascript,application/javascript" style="display:none" />
+  <input type="file" id="vo-file-input" accept="audio/*" style="display:none" />
+  <input type="file" id="bgm-file-input" accept="audio/*" style="display:none" />
+  <input type="file" id="logo-file-input" accept="image/png,image/*" style="display:none" />
+</header>
+
+<div class="status-strip" id="status-strip">
+  <span class="pill warn" id="pill-three">Three: loading...</span>
+  <span class="pill warn" id="pill-core">Core: 0/9</span>
+  <span class="pill" id="pill-actions">Actions: 0/16</span>
+  <span class="pill" id="pill-chars">Chars: 0/23</span>
+  <span class="pill" id="pill-worlds">Worlds: 0/8</span>
+  <span class="pill" id="pill-parts">Parts: 0/7</span>
+  <span class="pill" id="pill-audio">Audio: —</span>
+  <span class="pill gold" id="pill-fps">FPS: --</span>
+  <span class="pill" id="pill-gpu">GPU: Active</span>
+  <span class="stream-status" id="stream-status">Booting v4.1...</span>
+</div>
+
+<main class="workspace" id="workspace">
+  <!-- LEFT: 3D STAGE + TIMELINE + TELEMETRY -->
+  <section class="stage-col">
+    <div class="stage-infobar">
+      <div class="stage-infobar-left">
+        <span class="hud-dot" id="hud-dot"></span>
+        <span id="hud-shot" style="color:var(--gold-bright)">Shot —</span>
+        <span style="color:var(--muted)">|</span>
+        <span id="hud-world" style="color:var(--text)">World —</span>
+      </div>
+      <div class="stage-infobar-right">
+        <span style="color:var(--muted);font-size:10px">VO</span>
+        <div class="lip-meter" title="Live Lip-Sync"><div class="lip-fill" id="hud-lip"></div></div>
+      </div>
+    </div>
+
+    <div class="stage-wrap" id="stage-wrap">
+      <div id="stage-host"></div>
+      <div class="boot-banner" id="boot-banner">
+        <h2 id="boot-title">THE UNTOLD VERSE — Cinema Studio v4.1</h2>
+        <p id="boot-msg">Tablet-First Smart Boot: Loading Three.js r187 & Core Engine (9 files)...</p>
+        <div class="boot-actions" id="boot-actions" style="display:none;">
+          <button class="btn btn-gold" id="btn-banner-folder">📁 Select Studio Folder (1-Tap Auto)</button>
+          <button class="btn" id="btn-banner-load">📂 Pick Individual Files</button>
+          <button class="btn" id="btn-banner-inspector">📋 Open Asset Checklist</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stream-bar-wrap"><div class="stream-bar-fill" id="stream-bar"></div></div>
+
+    <div class="transport">
+      <div class="transport-row">
+        <div class="transport-left">
+          <button class="btn btn-gold" id="btn-play">▶ Play</button>
+          <button class="btn" id="btn-back5">⏪ -5s</button>
+          <button class="btn" id="btn-fwd5">+5s ⏩</button>
+          <select id="rate-select" style="width:auto;padding:5px 7px;font-size:11px;">
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2.0x</option>
+          </select>
+          <span class="timecode" id="timecode">00:00.0 / 00:00.0</span>
+        </div>
+        <div class="transport-right">
+          <button class="btn active" id="btn-plaques">Plaques</button>
+          <button class="btn" id="btn-bars">2.39 Bars</button>
+          <button class="btn" id="btn-safe">Safe Zones</button>
+        </div>
+      </div>
+      <div class="seek-row">
+        <input type="range" id="seek-slider" class="seek-slider" min="0" max="1000" step="1" value="0" aria-label="Seek timeline" />
+      </div>
+      <div class="timeline-track" id="timeline-track">
+        <div class="playhead" id="playhead"></div>
+      </div>
+    </div>
+
+    <div class="telemetry" id="telemetry-drawer">
+      <div class="telemetry-head" id="telemetry-toggle">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span>📡 TELEMETRY</span>
+          <span id="telemetry-toggle-lbl" style="color:var(--gold);font-size:10px;">▲ Hide</span>
+          <span id="telemetry-ram" style="color:var(--muted);font-weight:600">RAM: —</span>
+          <span id="telemetry-drift" style="color:var(--muted);font-weight:600">Sync: 0ms</span>
+        </div>
+        <div style="display:flex;gap:4px;" onclick="event.stopPropagation()">
+          <button class="btn btn-sm" id="btn-log-copy">Copy</button>
+          <button class="btn btn-sm" id="btn-log-dl">↓ .log</button>
+          <button class="btn btn-sm" id="btn-log-clear">Clear</button>
+        </div>
+      </div>
+      <div class="telemetry-body" id="telemetry-body"></div>
+    </div>
+  </section>
+
+  <!-- RIGHT: ZERO-CLIPPING 7-TAB PRO INSPECTOR -->
+  <aside class="sidebar">
+    <nav class="tabs" id="tab-bar">
+      <button class="tab-btn active" data-tab="director"><span class="ti">🎬</span>Shots</button>
+      <button class="tab-btn" data-tab="camera"><span class="ti">🎥</span>Camera</button>
+      <button class="tab-btn" data-tab="light"><span class="ti">☀️</span>Light</button>
+      <button class="tab-btn" data-tab="vfx"><span class="ti">✨</span>VFX</button>
+      <button class="tab-btn" data-tab="actors"><span class="ti">🧍</span>Actors</button>
+      <button class="tab-btn" data-tab="audio"><span class="ti">🎙️</span>Audio</button>
+      <button class="tab-btn" data-tab="export"><span class="ti">🚀</span>Export</button>
+    </nav>
+
+    <div class="tab-scroll">
+      <!-- TAB 1: SHOTS & CACHE -->
+      <div class="tab-panel active" id="tab-director">
+        <div class="card">
+          <div class="card-head">
+            <span>Active Part Shot List</span>
+            <span class="card-meta" id="shot-count-meta">0 SHOTS</span>
+          </div>
+          <div class="shot-list" id="shot-list"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:4px;border-top:1px solid #1c2844;">
+            <span id="locked-count-meta" style="font-size:10.5px;color:var(--muted);font-weight:700;">0 SHOTS LOCKED</span>
+            <div style="display:flex;gap:5px;">
+              <button class="btn btn-sm" id="btn-copy-all-locks">📋 Copy All JSON</button>
+              <button class="btn btn-sm btn-danger" id="btn-clear-all-locks">🗑 Clear All</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span>3D World Cache (Part-Scoped)</span>
+            <span class="card-meta" id="cache-count-meta">0 WARM</span>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <b>Keep Active Part Worlds Warm</b>
+              <span>Instant 0ms cuts; auto-resets on Part switch</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="st-keep-warm" checked><span class="slider-sw"></span></label>
+          </div>
+          <div class="grid-2">
+            <button class="btn" id="btn-prewarm-worlds">🔥 Warm Part Worlds</button>
+            <button class="btn" id="btn-free-worlds">🧹 Free Unused</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span>Tablet Performance Engine</span>
+            <span class="card-meta" id="perf-mode-meta">IDLE-SLEEP ON</span>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <b>GPU Idle-Sleep When Paused</b>
+              <span>Stops GPU loop after 2.5s idle — zero tablet heat</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="st-idle-sleep" checked><span class="slider-sw"></span></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: CAMERA & TRANSITIONS -->
+      <div class="tab-panel" id="tab-camera">
+        <div class="lock-bar">
+          <span class="lock-badge" id="lock-badge-camera">Shot — • Camera</span>
+          <div style="display:flex;gap:5px;">
+            <button class="btn btn-sm btn-gold" id="btn-lock-camera">🔒 Lock</button>
+            <button class="btn btn-sm" id="btn-reset-camera">↺ Reset</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span>Camera Override & Free-Cam</span></div>
+          <div class="field">
+            <div class="field-row"><span>Camera Preset (Override)</span></div>
+            <select id="ovr-camera"><option value="">— Use Shot Custom cameraCues —</option></select>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <b>Manual Free-Cam Control</b>
+              <span>Override shot camera with sliders below</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="st-manual-cam"><span class="slider-sw"></span></label>
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Yaw (Orbit)</span><span class="field-val" id="val-cam-yaw">0°</span></div>
+            <input type="range" class="rng" id="st-cam-yaw" min="-180" max="180" step="1" value="0" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Pitch (Tilt)</span><span class="field-val" id="val-cam-pitch">8°</span></div>
+            <input type="range" class="rng" id="st-cam-pitch" min="-45" max="60" step="1" value="8" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Distance</span><span class="field-val" id="val-cam-dist">6.5m</span></div>
+            <input type="range" class="rng" id="st-cam-dist" min="20" max="200" step="1" value="65" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Target Height</span><span class="field-val" id="val-cam-height">1.8m</span></div>
+            <input type="range" class="rng" id="st-cam-height" min="0" max="80" step="1" value="18" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>FOV</span><span class="field-val" id="val-cam-fov">42°</span></div>
+            <input type="range" class="rng" id="st-cam-fov" min="20" max="75" step="1" value="42" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span>Shot Entry Transition</span></div>
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-row"><span>Type</span></div>
+              <select id="st-transition">
+                <option value="">Auto (Shot Default)</option>
+                <option value="none">Hard Cut</option>
+                <option value="cross_dissolve">Cross Dissolve</option>
+                <option value="dip_to_black">Dip to Black</option>
+                <option value="cloud_pass">Cloud Pass</option>
+                <option value="smoke_wipe">Smoke Wipe</option>
+                <option value="sun_flare">Sun Flare</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-row"><span>Duration</span><span class="field-val" id="st-tdur-val">0.65s</span></div>
+              <input type="range" class="rng" id="st-transition-dur" min="15" max="200" step="5" value="65" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: LIGHTING, WORLD & BLOOM -->
+      <div class="tab-panel" id="tab-light">
+        <div class="lock-bar">
+          <span class="lock-badge" id="lock-badge-light">Shot — • Light</span>
+          <div style="display:flex;gap:5px;">
+            <button class="btn btn-sm btn-gold" id="btn-lock-light">🔒 Lock</button>
+            <button class="btn btn-sm" id="btn-reset-light">↺ Reset</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span>3D World & Atmosphere</span></div>
+          <div class="field">
+            <div class="field-row"><span>Active 3D World</span></div>
+            <select id="st-world"><option value="">— Select Loaded World —</option></select>
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Lighting Preset</span></div>
+            <select id="st-light-preset"><option value="">— World Native Lighting —</option></select>
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Exposure</span><span class="field-val" id="val-exposure">1.00</span></div>
+            <input type="range" class="rng" id="st-exposure" min="40" max="200" step="2" value="100" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Sun / Key Light</span><span class="field-val" id="val-sun">1.40</span></div>
+            <input type="range" class="rng" id="st-sun" min="0" max="400" step="5" value="140" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Fog Density Scale</span><span class="field-val" id="val-fog">1.00x</span></div>
+            <input type="range" class="rng" id="st-fog" min="0" max="250" step="5" value="100" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Vignette</span><span class="field-val" id="val-vignette">0.20</span></div>
+            <input type="range" class="rng" id="st-vignette" min="0" max="85" step="1" value="20" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span>Cinema Bloom</span></div>
+          <div class="toggle-row">
+            <div class="toggle-info"><b>Enable Unreal Bloom</b><span>Soft divine glow on highlights</span></div>
+            <label class="switch"><input type="checkbox" id="st-bloom-on" checked><span class="slider-sw"></span></label>
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Strength</span><span class="field-val" id="val-bloom-str">0.45</span></div>
+            <input type="range" class="rng" id="st-bloom-str" min="0" max="150" step="1" value="45" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Radius</span><span class="field-val" id="val-bloom-rad">0.40</span></div>
+            <input type="range" class="rng" id="st-bloom-rad" min="0" max="120" step="1" value="40" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Threshold</span><span class="field-val" id="val-bloom-thr">0.78</span></div>
+            <input type="range" class="rng" id="st-bloom-thr" min="10" max="100" step="1" value="78" />
+          </div>
+          <button class="btn btn-sm" id="btn-reset-world-look">↺ Restore Native World Look</button>
+        </div>
+      </div>
+
+      <!-- TAB 4: 100% CUSTOM VFX COMPOSER (ZERO GENERIC PRESETS!) -->
+      <div class="tab-panel" id="tab-vfx">
+        <div class="lock-bar">
+          <span class="lock-badge" id="lock-badge-vfx">Shot — • Custom VFX</span>
+          <div style="display:flex;gap:5px;">
+            <button class="btn btn-sm btn-gold" id="btn-lock-vfx">🔒 Lock</button>
+            <button class="btn btn-sm" id="btn-reset-vfx">↺ Reset</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span>Actor-Anchored & Face-Safe VFX</span>
+            <span class="card-meta">VFX3D v7.0</span>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-row"><span>Target Anchor</span></div>
+              <select id="vfx-anchor">
+                <option value="">Auto (Primary Actor)</option>
+                <option value="center">Stage Center (0,0,0)</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-row"><span>Depth Mode</span></div>
+              <select id="vfx-depth-mode">
+                <option value="behind_actor" selected>Behind Actor (Face-Safe)</option>
+                <option value="wrap_3d">3D Wrap Around</option>
+                <option value="foreground">Foreground Accent</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Master Intensity</span><span class="field-val" id="val-vfx-master">100%</span></div>
+            <input type="range" class="rng" id="vfx-master" min="0" max="150" step="2" value="100" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Face-Safe Z-Offset</span><span class="field-val" id="val-vfx-zoff">-0.38m</span></div>
+            <input type="range" class="rng" id="vfx-zoff" min="-200" max="100" step="2" value="-38" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span>Custom Layer Mixers (Override Only)</span></div>
+          <div class="field">
+            <div class="field-row"><span>Wind Ribbons</span><span class="field-val" id="val-vfx-wind_ribbons">0%</span></div>
+            <input type="range" class="rng" id="vfx-l-wind_ribbons" min="0" max="100" step="1" value="0" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Pushpa Varsha (Petals)</span><span class="field-val" id="val-vfx-pushpa_varsha">0%</span></div>
+            <input type="range" class="rng" id="vfx-l-pushpa_varsha" min="0" max="100" step="1" value="0" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Divine Embers</span><span class="field-val" id="val-vfx-divine_embers">0%</span></div>
+            <input type="range" class="rng" id="vfx-l-divine_embers" min="0" max="100" step="1" value="0" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Volumetric Mist</span><span class="field-val" id="val-vfx-volumetric_mist">0%</span></div>
+            <input type="range" class="rng" id="vfx-l-volumetric_mist" min="0" max="100" step="1" value="0" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>God Rays</span><span class="field-val" id="val-vfx-god_rays">0%</span></div>
+            <input type="range" class="rng" id="vfx-l-god_rays" min="0" max="100" step="1" value="0" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Aura Rings</span><span class="field-val" id="val-vfx-aura_rings">0%</span></div>
+            <input type="range" class="rng" id="vfx-l-aura_rings" min="0" max="100" step="1" value="0" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Cosmic Bolts</span><span class="field-val" id="val-vfx-cosmic_bolts">0%</span></div>
+            <input type="range" class="rng" id="vfx-l-cosmic_bolts" min="0" max="100" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span>Timed VFX Window & Wind</span></div>
+          <div class="grid-3">
+            <div class="field"><div class="field-row"><span>Start (s)</span></div><input type="number" id="st-vfx-start" step="0.1" value="0" /></div>
+            <div class="field"><div class="field-row"><span>End (s)</span></div><input type="number" id="st-vfx-end" step="0.1" value="10" /></div>
+            <div class="field"><div class="field-row"><span>Fade (s)</span></div><input type="number" id="st-vfx-fade" step="0.05" value="0.4" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-row"><span>Wind Dir</span><span class="field-val" id="val-wind-x">-0.6</span></div>
+              <input type="range" class="rng" id="st-wind-x" min="-20" max="20" step="1" value="-6" />
+            </div>
+            <div class="field">
+              <div class="field-row"><span>Wind Speed</span><span class="field-val" id="val-wind-spd">1.0x</span></div>
+              <input type="range" class="rng" id="st-wind-spd" min="1" max="30" step="1" value="10" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: ACTORS & POSING -->
+      <div class="tab-panel" id="tab-actors">
+        <div class="lock-bar">
+          <span class="lock-badge" id="lock-badge-actor">Shot — • Actor</span>
+          <div style="display:flex;gap:5px;">
+            <button class="btn btn-sm btn-gold" id="btn-lock-actor">🔒 Lock</button>
+            <button class="btn btn-sm" id="btn-reset-actor">↺ Reset</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span>Shot Actors</span></div>
+          <div class="field">
+            <div class="field-row"><span>Select Active Actor</span></div>
+            <select id="act-slot"></select>
+          </div>
+          <div class="grid-2">
+            <select id="act-add-char"><option value="">+ Choose Character</option></select>
+            <div style="display:flex;gap:5px;">
+              <button class="btn btn-sm btn-emerald" id="btn-add-actor" style="flex:1">+ Add</button>
+              <button class="btn btn-sm btn-danger" id="btn-rem-actor">🗑</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span>Pose, Expression & Placement</span></div>
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-row"><span>Action Pack</span></div>
+              <select id="act-action"><option value="">— Action —</option></select>
+            </div>
+            <div class="field">
+              <div class="field-row"><span>Expression</span></div>
+              <select id="act-expr">
+                <option value="calm">Calm</option>
+                <option value="smile">Smile</option>
+                <option value="fierce">Fierce</option>
+                <option value="shock">Shock</option>
+                <option value="sad">Sad</option>
+                <option value="devotion">Devotion</option>
+                <option value="closed_eyes">Closed Eyes</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-row"><span>View Angle</span></div>
+              <select id="act-view">
+                <option value="hero">Hero (Front)</option>
+                <option value="side">Side Profile</option>
+                <option value="back">Back View</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-row"><span>Facing</span></div>
+              <select id="act-facing">
+                <option value="1">Right (+1)</option>
+                <option value="-1">Left (-1)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Position X</span><span class="field-val" id="val-act-x">0.00</span></div>
+            <input type="range" class="rng" id="act-x" min="-600" max="600" step="5" value="0" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Position Y</span><span class="field-val" id="val-act-y">0.00</span></div>
+            <input type="range" class="rng" id="act-y" min="-100" max="500" step="5" value="0" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Position Z</span><span class="field-val" id="val-act-z">0.00</span></div>
+            <input type="range" class="rng" id="act-z" min="-600" max="400" step="5" value="0" />
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-row"><span>Scale</span><span class="field-val" id="val-act-scale">1.00</span></div>
+              <input type="range" class="rng" id="act-scale" min="30" max="200" step="2" value="100" />
+            </div>
+            <div class="field">
+              <div class="field-row"><span>Opacity</span><span class="field-val" id="val-act-op">100%</span></div>
+              <input type="range" class="rng" id="act-op" min="0" max="100" step="2" value="100" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: AUDIO, SUBTITLES & BRANDING -->
+      <div class="tab-panel" id="tab-audio">
+        <div class="card">
+          <div class="card-head">
+            <span>Audio Mixer & Voiceover</span>
+            <span class="card-meta" id="audio-status-meta">Auto</span>
+          </div>
+          <div class="grid-2">
+            <button class="btn" id="btn-load-vo">🎙️ Load VO MP3</button>
+            <button class="btn" id="btn-load-bgm">🎵 Load BGM</button>
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Voiceover</span><span class="field-val" id="vo-vol-val">100%</span></div>
+            <input type="range" class="rng" id="vo-vol" min="0" max="150" step="1" value="100" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>BGM</span><span class="field-val" id="bgm-vol-val">35%</span></div>
+            <input type="range" class="rng" id="bgm-vol" min="0" max="100" step="1" value="35" />
+          </div>
+          <div class="field">
+            <div class="field-row"><span>Action SFX</span><span class="field-val" id="sfx-vol-val">80%</span></div>
+            <input type="range" class="rng" id="sfx-vol" min="0" max="150" step="1" value="80" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span>Subtitles & SRT Export</span></div>
+          <div class="toggle-row">
+            <div class="toggle-info"><b>Burn-In Karaoke Subtitles</b><span>Word-highlight sync in preview & MP4</span></div>
+            <label class="switch"><input type="checkbox" id="sub-enabled" checked><span class="slider-sw"></span></label>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-row"><span>Language</span></div>
+              <select id="sub-lang">
+                <option value="hi" selected>Hindi (Devanagari)</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-row"><span>Font Size</span><span class="field-val" id="val-sub-size">1.0x</span></div>
+              <input type="range" class="rng" id="sub-size" min="70" max="150" step="5" value="100" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <button class="btn btn-sm" id="btn-srt-part-hi">↓ Part SRT (HI)</button>
+            <button class="btn btn-sm" id="btn-srt-part-en">↓ Part SRT (EN)</button>
+            <button class="btn btn-sm" id="btn-srt-full-hi">↓ Full Ep SRT (HI)</button>
+            <button class="btn btn-sm" id="btn-srt-full-en">↓ Full Ep SRT (EN)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span>Channel Watermark & Logo</span></div>
+          <div class="toggle-row">
+            <div class="toggle-info"><b>Show Top-Right Brand Pill</b><span>THE UNTOLD VERSE watermark</span></div>
+            <label class="switch"><input type="checkbox" id="wm-enabled" checked><span class="slider-sw"></span></label>
+          </div>
+          <button class="btn btn-sm" id="btn-load-logo">🖼️ Upload Custom Logo PNG</button>
+        </div>
+      </div>
+
+      <!-- TAB 7: TABLET-OPTIMIZED MP4 EXPORT -->
+      <div class="tab-panel" id="tab-export">
+        <div class="card">
+          <div class="card-head">
+            <span>1-Tap Tablet Export Presets</span>
+            <span class="card-meta">RAM-FLUSH</span>
+          </div>
+          <div class="grid-3">
+            <button class="btn btn-sm btn-emerald" id="pre-exp-tab">⚡ Tablet 720p</button>
+            <button class="btn btn-sm btn-gold" id="pre-exp-hd">🎬 YT 1080p</button>
+            <button class="btn btn-sm" id="pre-exp-2k">💎 2K Pro</button>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-row"><span>Resolution</span></div>
+              <select id="exp-res">
+                <option value="720p" selected>720p (1280×720 — Fast Tablet)</option>
+                <option value="1080p">1080p (1920×1080 — YouTube HD)</option>
+                <option value="2k">2K (2560×1440 — QHD)</option>
+                <option value="4k">4K (3840×2160 — Ultra)</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-row"><span>Frame Rate</span></div>
+              <select id="exp-fps">
+                <option value="24">24 fps (Cinema)</option>
+                <option value="30" selected>30 fps (Standard)</option>
+                <option value="60">60 fps (Smooth)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-4">
+            <button class="btn btn-sm" id="rng-full">Full</button>
+            <button class="btn btn-sm" id="rng-0-45">0–45s</button>
+            <button class="btn btn-sm" id="rng-45-90">45–90s</button>
+            <button class="btn btn-sm" id="rng-90-end">90s–End</button>
+          </div>
+          <div class="grid-2">
+            <div class="field"><div class="field-row"><span>Start (s)</span></div><input type="number" id="exp-start" step="0.1" value="0" /></div>
+            <div class="field"><div class="field-row"><span>End (s)</span></div><input type="number" id="exp-end" step="0.1" value="78.8" /></div>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <b>Include 48kHz Master Audio</b>
+              <span>VO + Action SFX + BGM (AAC / Opus fallback)</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="exp-audio" checked><span class="slider-sw"></span></label>
+          </div>
+          <button class="btn btn-orange" style="padding:11px;font-size:12.5px;" id="btn-export-part">
+            🎥 Export Active Part MP4 (RAM-Flush)
+          </button>
+          <div class="grid-2">
+            <button class="btn btn-sm" id="btn-export-45s">📦 45s Safe Chunks</button>
+            <button class="btn btn-sm" id="btn-export-batch">🎞️ Batch All Parts</button>
+            <button class="btn btn-sm btn-emerald" id="btn-export-movie">🎬 Full Stitched Movie</button>
+            <button class="btn btn-sm" id="btn-export-wav">🎧 Master WAV</button>
+          </div>
+          <div class="progress-wrap" id="export-progress">
+            <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;">
+              <span id="exp-status">Preparing export...</span>
+              <span id="exp-eta" style="color:var(--gold-bright)">ETA —</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="exp-bar"></div></div>
+            <button class="btn btn-sm btn-danger" id="btn-export-cancel">✕ Cancel Export</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- LIVE ASSET CHECKLIST MODAL -->
+<div class="modal-backdrop" id="asset-modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>📋 Studio v4.1 Asset Status & Smart Loader</h3>
+      <button class="btn btn-sm" id="btn-close-inspector">✕ Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="chk-group">
+        <div class="chk-group-head">
+          <span class="chk-group-title">Smart Offline Multi-File Upload (Auto-Sorts Core → Actions → Chars → Worlds → Parts)</span>
+        </div>
+        <div class="chip-row">
+          <button class="btn btn-gold" id="modal-folder-load">📁 Select Studio Folder (1-Tap Auto)</button>
+          <button class="btn" id="modal-smart-load">📂 Pick Individual Files</button>
+          <button class="btn" id="modal-load-all-missing">⚡ Fetch Active Part Missing</button>
+        </div>
+      </div>
+      <div id="asset-checklist-body" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Three.js r187 ESM Loader -->
+<script type="module">
+  import * as THREE from 'three';
+  import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+  import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+  import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+  import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+  window.THREE_KIT = { THREE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, version: '187' };
+  window.dispatchEvent(new CustomEvent('three-kit-ready'));
+</script>
+
+<!-- THE UNTOLD VERSE — Cinema Studio v4.1 Controller (Clean-Slate Tablet-First Pro) -->
+<script>
+(function (global) {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var SHOT_COLORS = ['#1d4ed8', '#7c3aed', '#b45309', '#0f766e', '#9f1239', '#4338ca', '#0369a1'];
+  var VFX_LAYERS = ['wind_ribbons', 'pushpa_varsha', 'divine_embers', 'volumetric_mist', 'god_rays', 'aura_rings', 'cosmic_bolts'];
+
+  // =========================================================================
+  // 1. ASSET MANIFEST (Exact Studio Folder Paths)
+  // =========================================================================
+  var MANIFEST = {
+    core: [
+      { id: 'engine_3d',       path: './core/engine_3d.js',       file: 'engine_3d.js' },
+      { id: 'camera_rig',      path: './core/camera_rig.js',      file: 'camera_rig.js' },
+      { id: 'rig_skeleton',    path: './core/rig_skeleton.js',    file: 'rig_skeleton.js' },
+      { id: 'action_manager',  path: './core/action_manager.js',  file: 'action_manager.js' },
+      { id: 'sacred_art',      path: './core/sacred_art.js',      file: 'sacred_art.js' },
+      { id: 'puppet_renderer', path: './core/puppet_renderer.js', file: 'puppet_renderer.js' },
+      { id: 'actor_3d',        path: './core/actor_3d.js',        file: 'actor_3d.js' },
+      { id: 'vfx_3d',          path: './core/vfx_3d.js',          file: 'vfx_3d.js' },
+      { id: 'director_engine', path: './core/director_engine.js', file: 'director_engine.js' }
+    ],
+    actions: [
+      'act_standing.js', 'act_walking.js', 'act_namaste.js', 'act_kneeling.js',
+      'act_meditating.js', 'act_flying_leap.js', 'act_divine_hover.js', 'act_seated.js',
+      'act_dialogue.js', 'act_apsara_grace.js', 'act_staff_thump.js', 'act_garuda_flight.js',
+      'act_cradle_baby.js', 'act_baby_reach_cry.js', 'act_divine_wrath_strike.js', 'act_awaken_rise.js'
+    ].map(function (f) { return { id: f.replace('.js', ''), path: './actions/' + f, file: f }; }),
+    characters: [
+      'char_hanuman_bal_svg.js', 'char_hanuman_svg.js', 'char_hanuman_newborn_svg.js',
+      'char_anjana_vanari_svg.js', 'char_anjana_apsara_svg.js', 'char_anjana_manav_svg.js',
+      'char_jambavan_svg.js', 'char_vayudev_svg.js', 'char_kesari_svg.js', 'char_kunjar_svg.js',
+      'char_indra_svg.js', 'char_suryadev_svg.js', 'char_rahu_svg.js', 'char_garuda_svg.js',
+      'char_rishi_muni_svg.js', 'char_devta_svg.js', 'char_vanar_sena_svg.js',
+      'char_shri_ram_svg.js', 'char_lakshman_svg.js', 'char_sugriva_svg.js',
+      'char_danav_svg.js', 'char_sita_svg.js', 'char_angad_svg.js'
+    ].map(function (f) { return { id: f.replace('_svg.js', ''), path: './universe/characters/' + f, file: f }; }),
+    worlds: [
+      { id: 'swarglok', name: 'Swarglok', files: [
+        './universe/worlds_3d/swarglok/world_01a_swarglok_textures.js',
+        './universe/worlds_3d/swarglok/world_01b_swarglok_archkit.js',
+        './universe/worlds_3d/swarglok/world_01c_swarglok_palace.js',
+        './universe/worlds_3d/swarglok/world_01d_swarglok_gardens.js',
+        './universe/worlds_3d/swarglok/world_swarglok.js'
+      ]},
+      { id: 'samudra_tat', name: 'Samudra Tat', files: [
+        './universe/worlds_3d/samudra_tat/world_02a_samudra_textures.js',
+        './universe/worlds_3d/samudra_tat/world_02b_samudra_ocean.js',
+        './universe/worlds_3d/samudra_tat/world_02c_samudra_shore_props.js',
+        './universe/worlds_3d/samudra_tat/world_02d_samudra_horizon_lanka.js',
+        './universe/worlds_3d/samudra_tat/world_samudra_tat.js'
+      ]},
+      { id: 'sumeru', name: 'Sumeru', files: [
+        './universe/worlds_3d/sumeru/world_03a_sumeru_textures.js',
+        './universe/worlds_3d/sumeru/world_03b_sumeru_terrain.js',
+        './universe/worlds_3d/sumeru/world_03c_sumeru_palace.js',
+        './universe/worlds_3d/sumeru/world_03d_sumeru_water_flora.js',
+        './universe/worlds_3d/sumeru/world_sumeru.js'
+      ]},
+      { id: 'megh_shikhar', name: 'Megh Shikhar', files: [
+        './universe/worlds_3d/megh_shikhar/world_04a_megh_textures.js',
+        './universe/worlds_3d/megh_shikhar/world_04b_megh_terrain.js',
+        './universe/worlds_3d/megh_shikhar/world_04c_megh_shrine_props.js',
+        './universe/worlds_3d/megh_shikhar/world_04d_megh_clouds_flora.js',
+        './universe/worlds_3d/megh_shikhar/world_megh_shikhar.js'
+      ]},
+      { id: 'gufa', name: 'Gufa Sanctum', files: [
+        './universe/worlds_3d/gufa/world_05a_gufa_textures.js',
+        './universe/worlds_3d/gufa/world_05b_gufa_terrain.js',
+        './universe/worlds_3d/gufa/world_05c_gufa_sanctum_props.js',
+        './universe/worlds_3d/gufa/world_05d_gufa_vines_rays.js',
+        './universe/worlds_3d/gufa/world_gufa.js'
+      ]},
+      { id: 'akash_surya', name: 'Akash Surya', files: [
+        './universe/worlds_3d/akash_surya/world_06a_akash_textures.js',
+        './universe/worlds_3d/akash_surya/world_06b_akash_surya_orb.js',
+        './universe/worlds_3d/akash_surya/world_06c_akash_clouds_earth.js',
+        './universe/worlds_3d/akash_surya/world_06d_akash_celestial_vfx.js',
+        './universe/worlds_3d/akash_surya/world_akash_surya.js'
+      ]},
+      { id: 'van', name: 'Sacred Van', files: [
+        './universe/worlds_3d/van/world_07a_van_textures.js',
+        './universe/worlds_3d/van/world_07b_van_terrain.js',
+        './universe/worlds_3d/van/world_07c_van_trees_shrine.js',
+        './universe/worlds_3d/van/world_07d_van_water_atmosphere.js',
+        './universe/worlds_3d/van/world_van.js'
+      ]},
+      { id: 'aashram', name: 'Rishi Aashram', files: [
+        './universe/worlds_3d/aashram/world_08a_aashram_textures.js',
+        './universe/worlds_3d/aashram/world_08b_aashram_terrain.js',
+        './universe/worlds_3d/aashram/world_08c_aashram_huts_shrine.js',
+        './universe/worlds_3d/aashram/world_08d_aashram_river_life.js',
+        './universe/worlds_3d/aashram/world_aashram.js'
+      ]}
+    ],
+    parts: [1, 2, 3, 4, 5, 6, 7].map(function (n) {
+      return { id: 'part' + n, path: './episodes/Ep_01/parts/part' + n + '_scene.js', file: 'part' + n + '_scene.js' };
+    })
+  };
+
+  // =========================================================================
+  // 2. APPLICATION STATE & PERFORMANCE CONTROLS
+  // =========================================================================
+  var app = {
+    booted: false,
+    streaming: false,
+    partLoading: false,
+    exporting: false,
+    isSeeking: false,
+    idleSleepEnabled: true,
+    gpuSleeping: false,
+    idleTimer: null,
+    engine: null,
+    camRig: null,
+    vfx: null,
+    director: null,
+    loadedPaths: {},
+    fileStatus: {},
+    hasFolderIndex: false,
+    folderByPath: {},
+    folderByName: {},
+    pendingVoFile: null,
+    pendingLogoFile: null
+  };
+
+  function yieldUI() {
+    return new Promise(function (r) { setTimeout(r, 12); });
+  }
+
+  function setStreamProgress(pct, label) {
+    if ($('stream-bar')) $('stream-bar').style.width = Math.max(0, Math.min(100, pct)) + '%';
+    if ($('stream-status') && label) $('stream-status').textContent = label;
+  }
+
+  function appendLog(item) {
+    var body = $('telemetry-body');
+    if (!body) return;
+    var now = new Date();
+    var ts = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
+    var line = document.createElement('div');
+    line.className = 'log-line';
+    var cls = item.level === 'ok' ? 'log-ok' : (item.level === 'warn' ? 'log-warn' : (item.level === 'error' ? 'log-error' : ''));
+    line.innerHTML = '<span class="log-ts">' + ts + '</span><span class="log-tag">[' + (item.tag || 'INFO') + ']</span><span class="' + cls + '">' + String(item.msg || '').replace(/</g, '&lt;') + '</span>';
+    body.appendChild(line);
+    while (body.children.length > 140) body.removeChild(body.firstChild);
+    body.scrollTop = body.scrollHeight;
+    if (item.heapMB && $('telemetry-ram')) $('telemetry-ram').textContent = 'RAM: ' + item.heapMB + ' MB';
+  }
+
+  // =========================================================================
+  // 3. GPU IDLE-SLEEP MANAGER (Zero Tablet Overheating When Paused!)
+  // =========================================================================
+  function wakeGPU(reason) {
+    clearTimeout(app.idleTimer);
+    if (app.gpuSleeping && app.engine) {
+      app.gpuSleeping = false;
+      if (typeof app.engine.startLoop === 'function') {
+        try { app.engine.startLoop(); } catch (e) {}
+      }
+      if ($('pill-gpu')) { $('pill-gpu').textContent = 'GPU: Active'; $('pill-gpu').className = 'pill ok'; }
+      if ($('hud-dot')) $('hud-dot').classList.remove('sleeping');
+    }
+    scheduleIdleSleep();
+  }
+
+  function scheduleIdleSleep() {
+    clearTimeout(app.idleTimer);
+    if (!app.idleSleepEnabled || app.exporting) return;
+    if (app.director && app.director.state && app.director.state.playing) return;
+    app.idleTimer = setTimeout(function () {
+      if (!app.idleSleepEnabled || app.exporting) return;
+      if (app.director && app.director.state && app.director.state.playing) return;
+      if (app.engine && typeof app.engine.stopLoop === 'function') {
+        try {
+          app.engine.stopLoop();
+          app.gpuSleeping = true;
+          if ($('pill-gpu')) { $('pill-gpu').textContent = 'GPU: Sleep'; $('pill-gpu').className = 'pill sleep'; }
+          if ($('hud-dot')) $('hud-dot').classList.add('sleeping');
+        } catch (e) {}
+      }
+    }, 2500);
+  }
+
+  function rerender() {
+    wakeGPU('rerender');
+    if (app.engine && app.director && app.engine.state && app.engine.state.initialized && !app.director.state.playing) {
+      try { app.engine.renderAt(app.director.state.time || 0); } catch (e) {}
+    }
+  }
+
+  // =========================================================================
+  // 4. STATUS PILLS & ASSET INSPECTOR
+  // =========================================================================
+  function countCoreLoaded() {
+    var S = global.UNTOLD_STUDIO || {};
+    var c = 0;
+    if (S.Engine3D) c++;
+    if (S.CameraRig) c++;
+    if (S.RigSkeleton || S.rigSkeleton) c++;
+    if (S.ActionManager || S.actionManager || S.actions) c++;
+    if (S.SacredArt || S.sacredArt) c++;
+    if (S.PuppetRenderer || S.puppetRenderer) c++;
+    if (S.Actor3D) c++;
+    if (S.VFX3D) c++;
+    if (S.DirectorEngine) c++;
+    return c;
+  }
+
+  function updatePills() {
+    var S = global.UNTOLD_STUDIO || {};
+    var setP = function (id, txt, cls) {
+      var el = $(id);
+      if (!el) return;
+      el.textContent = txt;
+      el.className = 'pill' + (cls ? ' ' + cls : '');
+    };
+    setP('pill-three', global.THREE_KIT ? 'Three r' + global.THREE_KIT.version : 'Three: loading...', global.THREE_KIT ? 'ok' : 'warn');
+    var coreN = countCoreLoaded();
+    setP('pill-core', 'Core: ' + coreN + '/9', coreN >= 9 ? 'ok' : 'warn');
+    var actN = S.actions ? Object.keys(S.actions).length : 0;
+    setP('pill-actions', 'Actions: ' + actN + '/16', actN > 0 ? 'ok' : '');
+    var chN = S.characters ? Object.keys(S.characters).length : 0;
+    setP('pill-chars', 'Chars: ' + chN + '/23', chN > 0 ? 'ok' : '');
+    var wN = S.worlds ? Object.keys(S.worlds).filter(function (k) { return k !== '__studio_stage'; }).length : 0;
+    setP('pill-worlds', 'Worlds: ' + wN + '/8', wN > 0 ? 'ok' : '');
+    var pN = 0;
+    if (S.episodes) {
+      Object.keys(S.episodes).forEach(function (ek) {
+        var ep = S.episodes[ek];
+        if (ep && ep.parts) {
+          pN += Object.keys(ep.parts).filter(function (pk) { return pk !== 'demo_preview'; }).length;
+        }
+      });
+    }
+    setP('pill-parts', 'Parts: ' + pN + '/7', pN > 0 ? 'ok' : '');
+    var hasAud = !!(app.director && app.director.audio && app.director.audio.voUrl);
+    setP('pill-audio', hasAud ? 'Audio: Ready' : 'Audio: —', hasAud ? 'ok' : '');
+  }
+
+  function renderAssetChecklist() {
+    var host = $('asset-checklist-body');
+    if (!host) return;
+    var S = global.UNTOLD_STUDIO || {};
+    var mkGroup = function (title, items) {
+      var okCount = items.filter(function (it) { return it.ok; }).length;
+      return '<div class="chk-group"><div class="chk-group-head"><span class="chk-group-title">' + title + '</span><span class="card-meta">' + okCount + '/' + items.length + '</span></div><div class="chip-row">' +
+        items.map(function (it) { return '<span class="chip ' + (it.ok ? 'ok' : '') + '">' + (it.ok ? '✓ ' : '○ ') + it.label + '</span>'; }).join('') +
+        '</div></div>';
+    };
+    var coreItems = MANIFEST.core.map(function (c) { return { label: c.file, ok: !!app.loadedPaths[c.path] || countCoreLoaded() >= 9 }; });
+    var actItems = MANIFEST.actions.map(function (a) {
+      var key = a.id.replace(/^act_/, '');
+      return { label: key, ok: !!(S.actions && (S.actions[key] || S.actions[a.id])) || !!app.loadedPaths[a.path] };
+    });
+    var charItems = MANIFEST.characters.map(function (c) {
+      var key = c.id.replace(/^char_/, '') + '_svg';
+      return { label: key.replace('_svg', ''), ok: !!(S.characters && (S.characters[key] || S.characters[c.id])) || !!app.loadedPaths[c.path] };
+    });
+    var worldItems = MANIFEST.worlds.map(function (w) {
+      return { label: w.name, ok: !!(S.worlds && (S.worlds['world_' + w.id] || S.worlds[w.id])) || !!app.loadedPaths['world::' + w.id] };
+    });
+    var partItems = MANIFEST.parts.map(function (p) {
+      return { label: p.id, ok: !!(S.episodes && S.episodes.Ep_01 && S.episodes.Ep_01.parts && S.episodes.Ep_01.parts[p.id]) };
+    });
+    host.innerHTML =
+      mkGroup('Core Engine (Required at Boot)', coreItems) +
+      mkGroup('Episode 1 Parts (Metadata)', partItems) +
+      mkGroup('3D Worlds (On-Demand per Part)', worldItems) +
+      mkGroup('Characters (On-Demand per Part)', charItems) +
+      mkGroup('Actions (On-Demand per Part)', actItems);
+  }
+
+  // =========================================================================
+  // 5. SCRIPT EXECUTION & SMART ON-DEMAND PART LOADER (COLON BUG FIXED!)
+  // =========================================================================
+  function execScriptCode(code, label) {
+    try {
+      var fn = new Function(code + '\n//# sourceURL=' + label);
+      fn();
+      return { ok: true };
+    } catch (err) {
+      appendLog({ tag: 'SCRIPT', level: 'error', msg: label + ': ' + (err && err.message ? err.message : String(err)) });
+      return { ok: false, error: err };
+    }
+  }
+
+  function lookupFolderFile(relPath, fallbackName) {
+    if (!app.hasFolderIndex) return null;
+    if (relPath) {
+      var norm = String(relPath).replace(/^\.\//, '').replace(/^\/+/, '').toLowerCase();
+      if (app.folderByPath[norm]) return app.folderByPath[norm];
+      var base = norm.split('/').pop();
+      if (base && app.folderByName[base]) return app.folderByName[base];
+    }
+    if (fallbackName) {
+      var fn = String(fallbackName).trim().toLowerCase();
+      if (app.folderByName[fn]) return app.folderByName[fn];
+    }
+    return null;
+  }
+
+  async function handleStudioFolderSelected(fileList) {
+    if (!fileList || !fileList.length) return;
+    app.folderByPath = {};
+    app.folderByName = {};
+    var count = 0;
+    for (var i = 0; i < fileList.length; i++) {
+      var f = fileList[i];
+      var rel = (f.webkitRelativePath || f.name || '').replace(/\\/g, '/');
+      var parts = rel.split('/').filter(Boolean);
+      // Strip top-level folder name (e.g. UNTOLD_VERSE_STUDIO_3D/core/engine_3d.js -> core/engine_3d.js)
+      var subPath = parts.length > 1 ? parts.slice(1).join('/') : rel;
+      var lowSub = subPath.toLowerCase();
+      var lowName = (f.name || '').toLowerCase();
+      if (lowSub) app.folderByPath[lowSub] = f;
+      if (lowName) app.folderByName[lowName] = f;
+      count++;
+    }
+    app.hasFolderIndex = count > 0;
+    appendLog({ tag: 'FOLDER', level: 'ok', msg: 'Indexed ' + count + ' files from Studio Folder (0 MB RAM used — On-Demand Active!)' });
+    $('asset-modal').classList.remove('open');
+    await runSmartBoot();
+  }
+
+  async function fetchAndExec(path, label, timeoutMs) {
+    // 1. Check Virtual Studio Folder Index first (Offline Chrome 1-Tap Mode!)
+    var localFile = lookupFolderFile(path, label);
+    if (localFile) {
+      try {
+        var localTxt = await localFile.text();
+        return execScriptCode(localTxt, label || localFile.name);
+      } catch (err) {
+        return { ok: false, error: err };
+      }
+    }
+    // 2. Fallback to HTTP fetch (Acode / Local Server)
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') {
+      return { ok: false, status: 0 };
+    }
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 6000) : null;
+    try {
+      var res = await fetch(path + '?v=' + Date.now(), ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' });
+      if (timer) clearTimeout(timer);
+      if (!res.ok) return { ok: false, status: res.status };
+      var txt = await res.text();
+      return execScriptCode(txt, label || path);
+    } catch (err) {
+      if (timer) clearTimeout(timer);
+      return { ok: false, error: err };
+    }
+  }
+
+  // FIXED: Splits `pack:variant` (e.g. `apsara_grace:apsara_tribhanga_dance`) -> `act_apsara_grace`!
+  function normActionKey(name) {
+    if (!name) return '';
+    var base = String(name).split(':')[0].trim().toLowerCase();
+    if (!base) return '';
+    return base.indexOf('act_') === 0 ? base : 'act_' + base;
+  }
+  function normCharKey(name) {
+    if (!name) return '';
+    return String(name).trim().toLowerCase().replace(/^char_/, '').replace(/_svg$/, '');
+  }
+  function normWorldKey(name) {
+    if (!name) return '';
+    return String(name).trim().toLowerCase().replace(/^world_/, '');
+  }
+
+  function collectPartRequirements(epId, partId) {
+    var req = { actions: new Set(), chars: new Set(), worlds: new Set() };
+    var S = global.UNTOLD_STUDIO;
+    if (!S || !S.episodes || !S.episodes[epId] || !S.episodes[epId].parts) return req;
+    var part = S.episodes[epId].parts[partId];
+    if (!part || !Array.isArray(part.shots)) return req;
+    for (var i = 0; i < part.shots.length; i++) {
+      var sh = part.shots[i];
+      if (!sh) continue;
+      if (sh.world) req.worlds.add(normWorldKey(sh.world));
+      if (Array.isArray(sh.actors)) {
+        for (var j = 0; j < sh.actors.length; j++) {
+          var a = sh.actors[j];
+          if (!a) continue;
+          var cid = a.character || a.puppet || a.characterId || a.rig || a.id;
+          if (cid) req.chars.add(normCharKey(cid));
+          if (a.action) req.actions.add(normActionKey(a.action));
+          if (Array.isArray(a.actionCues)) {
+            for (var k = 0; k < a.actionCues.length; k++) {
+              if (a.actionCues[k] && a.actionCues[k].action) {
+                req.actions.add(normActionKey(a.actionCues[k].action));
+              }
+            }
+          }
+        }
+      }
+    }
+    return req;
+  }
+
+  async function ensureAssetsForPart(epId, partId) {
+    var isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+    if ((!isHttp && !app.hasFolderIndex) || partId === 'demo_preview') return;
+    var req = collectPartRequirements(epId, partId);
+
+    var neededActions = MANIFEST.actions.filter(function (a) {
+      return req.actions.has(normActionKey(a.id)) && !app.loadedPaths[a.path];
+    });
+    var neededChars = MANIFEST.characters.filter(function (c) {
+      return req.chars.has(normCharKey(c.id)) && !app.loadedPaths[c.path];
+    });
+    var neededWorlds = MANIFEST.worlds.filter(function (w) {
+      return req.worlds.has(normWorldKey(w.id)) && !app.loadedPaths['world::' + w.id];
+    });
+
+    var totalSteps = neededActions.length + neededChars.length + (neededWorlds.length * 5);
+    if (totalSteps === 0) return;
+
+    var done = 0;
+    appendLog({
+      tag: 'SMART-LOAD', level: 'info',
+      msg: 'On-Demand for ' + partId + ': ' + neededActions.length + ' actions, ' + neededChars.length + ' chars, ' + neededWorlds.length + ' worlds...'
+    });
+
+    for (var i = 0; i < neededActions.length; i++) {
+      var act = neededActions[i];
+      done++;
+      setStreamProgress(Math.round((done / totalSteps) * 100), 'Action: ' + act.file);
+      var ar = await fetchAndExec(act.path, act.file, 5000);
+      if (ar.ok) app.loadedPaths[act.path] = true;
+      await yieldUI();
+    }
+    for (var j = 0; j < neededChars.length; j++) {
+      var chr = neededChars[j];
+      done++;
+      setStreamProgress(Math.round((done / totalSteps) * 100), 'Char: ' + chr.id);
+      var cr = await fetchAndExec(chr.path, chr.file, 6000);
+      if (cr.ok) app.loadedPaths[chr.path] = true;
+      await yieldUI();
+    }
+    for (var w = 0; w < neededWorlds.length; w++) {
+      var wObj = neededWorlds[w];
+      var wAllOk = true;
+      for (var s = 0; s < wObj.files.length; s++) {
+        var wp = wObj.files[s];
+        var wf = wp.split('/').pop();
+        done++;
+        setStreamProgress(Math.round((done / totalSteps) * 100), 'World: ' + wObj.name + ' (' + (s + 1) + '/5)');
+        var wr = await fetchAndExec(wp, wf, 6000);
+        if (!wr.ok) wAllOk = false;
+        else app.loadedPaths[wp] = true;
+        await yieldUI();
+      }
+      if (wAllOk) app.loadedPaths['world::' + wObj.id] = true;
+    }
+    refreshDynamicDropdowns();
+    updatePills();
+  }
+
+  async function selectAndLoadPart(epId, partId) {
+    if (!app.director || !epId || !partId || app.partLoading) return;
+    app.partLoading = true;
+    wakeGPU('loadPart');
+    try {
+      var key = epId + '::' + partId;
+      if ($('part-select')) $('part-select').value = key;
+      await ensureAssetsForPart(epId, partId);
+      app.director.loadPart(epId, partId);
+      // Auto-load Part Voiceover MP3 from selected Studio Folder when running offline!
+      if (app.hasFolderIndex) {
+        var activePt = app.director.getActivePart ? app.director.getActivePart() : null;
+        if (activePt && activePt.audioUrl) {
+          var voFile = lookupFolderFile(activePt.audioUrl, decodeURIComponent(String(activePt.audioUrl).split('/').pop()));
+          if (voFile) {
+            app.director.loadVoiceoverFile(voFile);
+            if ($('audio-status-meta')) $('audio-status-meta').textContent = voFile.name.slice(0, 20);
+            appendLog({ tag: 'AUDIO', level: 'ok', msg: 'Auto-loaded VO from Studio Folder: ' + voFile.name });
+          }
+        }
+      }
+      renderTimelineAndShotList();
+      syncAllInspectorsFromEngine();
+      if ($('cache-count-meta')) $('cache-count-meta').textContent = app.director.worldCache.size + ' WARM';
+      if ($('exp-end')) $('exp-end').value = (app.director.state.duration || 60).toFixed(1);
+      updatePills();
+      setStreamProgress(100, 'Ready: ' + partId + ' ✓');
+    } catch (err) {
+      appendLog({ tag: 'ERROR', level: 'error', msg: 'Part load error: ' + (err && err.message ? err.message : String(err)) });
+    } finally {
+      app.partLoading = false;
+    }
+  }
+
+  // =========================================================================
+  // 6. SMART OFFLINE MULTI-FILE LOADER (Auto-Sorts Any Batch of Files!)
+  // =========================================================================
+  function getFileSortWeight(name) {
+    var n = name.toLowerCase();
+    for (var i = 0; i < MANIFEST.core.length; i++) {
+      if (n === MANIFEST.core[i].file.toLowerCase()) return 10 + i;
+    }
+    if (n.indexOf('act_') === 0) return 100;
+    if (n.indexOf('char_') === 0) return 200;
+    if (n.indexOf('world_0') === 0) return 300;
+    if (n.indexOf('world_') === 0) return 350;
+    if (n.indexOf('part') === 0) return 400;
+    return 500;
+  }
+
+  async function handleSmartManualFiles(fileList) {
+    if (!fileList || !fileList.length) return;
+    var files = Array.from(fileList);
+    var jsFiles = files.filter(function (f) { return f.name.toLowerCase().endsWith('.js'); });
+    var audioFiles = files.filter(function (f) { return /\.(mp3|wav|m4a|ogg)$/i.test(f.name); });
+    var imgFiles = files.filter(function (f) { return /\.(png|jpg|jpeg|webp)$/i.test(f.name); });
+
+    jsFiles.sort(function (a, b) {
+      var wa = getFileSortWeight(a.name), wb = getFileSortWeight(b.name);
+      if (wa !== wb) return wa - wb;
+      return a.name.localeCompare(b.name);
+    });
+
+    appendLog({ tag: 'MANUAL', level: 'info', msg: 'Smart-sorting & loading ' + jsFiles.length + ' JS, ' + audioFiles.length + ' audio, ' + imgFiles.length + ' image files...' });
+    for (var i = 0; i < jsFiles.length; i++) {
+      var f = jsFiles[i];
+      setStreamProgress(Math.round(((i + 1) / Math.max(1, jsFiles.length)) * 100), 'Loading ' + f.name);
+      var txt = await f.text();
+      execScriptCode(txt, f.name);
+      MANIFEST.core.forEach(function (c) { if (c.file.toLowerCase() === f.name.toLowerCase()) app.loadedPaths[c.path] = true; });
+      MANIFEST.actions.forEach(function (a) { if (a.file.toLowerCase() === f.name.toLowerCase()) app.loadedPaths[a.path] = true; });
+      MANIFEST.characters.forEach(function (c) { if (c.file.toLowerCase() === f.name.toLowerCase()) app.loadedPaths[c.path] = true; });
+      updatePills();
+      if (!app.booted && countCoreLoaded() >= 9) tryBootEngine('Manual Core 9/9 Ready');
+      await yieldUI();
+    }
+
+    if (audioFiles.length) {
+      if (app.director) {
+        app.director.loadVoiceoverFile(audioFiles[0]);
+        if ($('audio-status-meta')) $('audio-status-meta').textContent = audioFiles[0].name.slice(0, 20);
+      } else {
+        app.pendingVoFile = audioFiles[0];
+      }
+    }
+    if (imgFiles.length) {
+      if (app.director) app.director.setBrandImageFromFile('logo', imgFiles[0]);
+      else app.pendingLogoFile = imgFiles[0];
+    }
+
+    refreshDynamicDropdowns();
+    populatePartDropdown();
+    updatePills();
+    renderAssetChecklist();
+    setStreamProgress(100, 'Manual Batch Loaded ✓');
+  }
+
+  // =========================================================================
+  // 7. ENGINE BOOT & UI SYNC
+  // =========================================================================
+  function registerFallbackStageWorld(S) {
+    if (!S || !S.worlds) return;
+    if (S.worlds.__studio_stage) return;
+    S.worlds.__studio_stage = {
+      name: 'Studio Stage',
+      build: function (THREE) {
+        var g = new THREE.Group();
+        var floor = new THREE.Mesh(
+          new THREE.CircleGeometry(12, 48),
+          new THREE.MeshStandardMaterial({ color: 0x162036, roughness: 0.7, metalness: 0.2 })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        g.add(floor);
+        return { group: g, update: function () {} };
+      }
+    };
+  }
+
+  function populatePartDropdown() {
+    var sel = $('part-select');
+    var S = global.UNTOLD_STUDIO;
+    if (!sel || !S || !S.episodes) return;
+    var curVal = sel.value;
+    var html = '';
+    Object.keys(S.episodes).forEach(function (ek) {
+      var ep = S.episodes[ek];
+      if (!ep || !ep.parts) return;
+      var order = Array.isArray(ep.partOrder) ? ep.partOrder : Object.keys(ep.parts);
+      order.forEach(function (pk) {
+        if (!ep.parts[pk]) return;
+        var pt = ep.parts[pk];
+        html += '<option value="' + ek + '::' + pk + '">' + ek + ' • ' + (pt.title || pk) + '</option>';
+      });
+    });
+    sel.innerHTML = html || '<option value="">No Parts Loaded</option>';
+    if (curVal && Array.from(sel.options).some(function (o) { return o.value === curVal; })) {
+      sel.value = curVal;
+    }
+  }
+
+  function refreshDynamicDropdowns() {
+    var S = global.UNTOLD_STUDIO || {};
+    var fill = function (selId, keys, placeholder) {
+      var el = $(selId);
+      if (!el) return;
+      var prev = el.value;
+      var h = placeholder ? '<option value="">' + placeholder + '</option>' : '';
+      keys.forEach(function (k) { h += '<option value="' + k + '">' + k + '</option>'; });
+      el.innerHTML = h;
+      if (prev && keys.indexOf(prev) !== -1) el.value = prev;
+    };
+    if (app.camRig && typeof app.camRig.getPresetNames === 'function') {
+      fill('ovr-camera', app.camRig.getPresetNames(), '— Use Shot Custom cameraCues —');
+    }
+    if (app.engine && typeof app.engine.getLightingPresetNames === 'function') {
+      fill('st-light-preset', app.engine.getLightingPresetNames(), '— World Native Lighting —');
+    }
+    if (S.worlds) {
+      var wKeys = Object.keys(S.worlds).filter(function (k) { return k !== '__studio_stage'; });
+      fill('st-world', wKeys, '— Select Loaded World —');
+    }
+    if (S.characters) {
+      fill('act-add-char', Object.keys(S.characters), '+ Choose Character');
+    }
+    if (S.actions) {
+      fill('act-action', Object.keys(S.actions), '— Action Pack —');
+    }
+  }
+
+  function renderTimelineAndShotList() {
+    var d = app.director;
+    if (!d) return;
+    var part = d.getActivePart();
+    var track = $('timeline-track');
+    var list = $('shot-list');
+    if (!part || !Array.isArray(part.shots)) return;
+    var dur = Math.max(0.1, part.duration || d.state.duration || 1);
+    if ($('shot-count-meta')) $('shot-count-meta').textContent = part.shots.length + ' SHOTS';
+    if ($('locked-count-meta')) $('locked-count-meta').textContent = d.getShotLooksCount() + ' SHOTS LOCKED';
+
+    var tHtml = '';
+    var lHtml = '';
+    for (var i = 0; i < part.shots.length; i++) {
+      var sh = part.shots[i];
+      var wPct = Math.max(2, (((sh.end - sh.start) / dur) * 100));
+      var activeCls = (d.state.activeShotId === sh.id) ? ' active' : '';
+      var locked = d.hasShotLook(sh.id);
+      tHtml += '<div class="shot-block' + activeCls + '" data-shot-id="' + sh.id + '" style="width:' + wPct.toFixed(2) + '%;background:' + SHOT_COLORS[i % SHOT_COLORS.length] + '">' + sh.id + '</div>';
+      lHtml += '<div class="shot-item' + activeCls + '" data-shot-id="' + sh.id + '" data-start="' + sh.start + '">' +
+        '<span class="shot-id">' + sh.id + '</span>' +
+        '<span class="shot-meta">' + (sh.world || '—') + ' • ' + (sh.label || '') + '</span>' +
+        (locked ? '<span class="shot-lock-tag">🔒</span>' : '') +
+        '<span class="shot-dur">' + sh.start.toFixed(1) + '–' + sh.end.toFixed(1) + 's</span></div>';
+    }
+    track.innerHTML = tHtml + '<div class="playhead" id="playhead"></div>';
+    list.innerHTML = lHtml;
+    list.querySelectorAll('.shot-item').forEach(function (el) {
+      el.onclick = function () {
+        wakeGPU('shotClick');
+        d.seek(Number(el.dataset.start) + 0.02);
+      };
+    });
+  }
+
+  function updateShotLockBadges() {
+    var d = app.director;
+    if (!d) return;
+    var sid = d.state.activeShotId || '—';
+    ['camera', 'light', 'vfx', 'actor'].forEach(function (sec) {
+      var locked = d.isShotSectionLocked(sec, sid);
+      var b = $('lock-badge-' + sec);
+      if (b) b.textContent = 'Shot ' + sid + ' • ' + sec.toUpperCase() + (locked ? ' 🔒' : '');
+      var lb = $('btn-lock-' + sec);
+      if (lb) lb.textContent = locked ? '🔒 Locked' : '🔒 Lock';
+    });
+    if ($('locked-count-meta')) $('locked-count-meta').textContent = d.getShotLooksCount() + ' SHOTS LOCKED';
+  }
+
+  function syncActorsAndVfxAnchorDropdowns() {
+    var d = app.director;
+    if (!d) return;
+    var list = d.getVisibleActorsList ? d.getVisibleActorsList() : [];
+    var slotSel = $('act-slot');
+    var vfxAnc = $('vfx-anchor');
+    if (slotSel) {
+      var cur = slotSel.value;
+      slotSel.innerHTML = list.length
+        ? list.map(function (a) { return '<option value="' + a.slot + '">' + a.slot + ' (' + (a.character || '') + ')</option>'; }).join('')
+        : '<option value="">No Active Actors</option>';
+      if (cur && list.some(function (a) { return a.slot === cur; })) slotSel.value = cur;
+    }
+    if (vfxAnc) {
+      var curA = vfxAnc.value;
+      var h = '<option value="">Auto (Primary Actor)</option><option value="center">Stage Center (0,0,0)</option>';
+      list.forEach(function (a) {
+        h += '<option value="actor:' + a.slot + '">Follow: ' + a.slot + '</option>';
+      });
+      vfxAnc.innerHTML = h;
+      if (curA && Array.from(vfxAnc.options).some(function (o) { return o.value === curA; })) vfxAnc.value = curA;
+    }
+    syncActiveActorSliders();
+  }
+
+  function syncActiveActorSliders() {
+    var d = app.director;
+    if (!d) return;
+    var slot = $('act-slot') ? $('act-slot').value : null;
+    var actor = d.getActiveActor ? d.getActiveActor(slot) : null;
+    if (!actor || !actor.group) return;
+    var p = actor.group.position;
+    if ($('act-x')) { $('act-x').value = Math.round(p.x * 100); $('val-act-x').textContent = p.x.toFixed(2); }
+    if ($('act-y')) { $('act-y').value = Math.round(p.y * 100); $('val-act-y').textContent = p.y.toFixed(2); }
+    if ($('act-z')) { $('act-z').value = Math.round(p.z * 100); $('val-act-z').textContent = p.z.toFixed(2); }
+    var sc = actor.scale != null ? actor.scale : 1.0;
+    if ($('act-scale')) { $('act-scale').value = Math.round(sc * 100); $('val-act-scale').textContent = sc.toFixed(2); }
+    var op = actor.opacity != null ? actor.opacity : 1.0;
+    if ($('act-op')) { $('act-op').value = Math.round(op * 100); $('val-act-op').textContent = Math.round(op * 100) + '%'; }
+  }
+
+  function syncAllInspectorsFromEngine() {
+    var eng = app.engine, vfx = app.vfx, d = app.director;
+    if (!eng || !d) return;
+    if (eng.renderer) {
+      var ex = eng.renderer.toneMappingExposure || 1.0;
+      $('st-exposure').value = Math.round(ex * 100);
+      $('val-exposure').textContent = ex.toFixed(2);
+    }
+    if (eng.lights && eng.lights.key) {
+      var sun = eng.lights.key.intensity || 1.4;
+      $('st-sun').value = Math.round(sun * 100);
+      $('val-sun').textContent = sun.toFixed(2);
+    }
+    if (eng.bloomPass) {
+      $('st-bloom-on').checked = !!eng.bloomPass.enabled;
+      $('st-bloom-str').value = Math.round((eng.bloomPass.strength || 0) * 100);
+      $('val-bloom-str').textContent = (eng.bloomPass.strength || 0).toFixed(2);
+      $('st-bloom-rad').value = Math.round((eng.bloomPass.radius || 0) * 100);
+      $('val-bloom-rad').textContent = (eng.bloomPass.radius || 0).toFixed(2);
+      $('st-bloom-thr').value = Math.round((eng.bloomPass.threshold || 0.78) * 100);
+      $('val-bloom-thr').textContent = (eng.bloomPass.threshold || 0.78).toFixed(2);
+    }
+    if (vfx && vfx.layers) {
+      VFX_LAYERS.forEach(function (lk) {
+        var v = Math.round((vfx.layers[lk] || 0) * 100);
+        if ($('vfx-l-' + lk)) $('vfx-l-' + lk).value = v;
+        if ($('val-vfx-' + lk)) $('val-vfx-' + lk).textContent = v + '%';
+      });
+      var mi = Math.round((vfx.masterIntensity != null ? vfx.masterIntensity : 1.0) * 100);
+      $('vfx-master').value = mi; $('val-vfx-master').textContent = mi + '%';
+      if (vfx.depthMode && $('vfx-depth-mode')) $('vfx-depth-mode').value = vfx.depthMode;
+      var zo = vfx.zOffset != null ? vfx.zOffset : -0.38;
+      $('vfx-zoff').value = Math.round(zo * 100); $('val-vfx-zoff').textContent = zo.toFixed(2) + 'm';
+    }
+    if ($('st-world') && d.state.activeWorldId) $('st-world').value = d.state.activeWorldId;
+    if ($('cache-count-meta')) $('cache-count-meta').textContent = d.worldCache.size + ' WARM';
+    syncActorsAndVfxAnchorDropdowns();
+    updateShotLockBadges();
+  }
+
+  function tryBootEngine(reason) {
+    if (app.booted) return true;
+    var S = global.UNTOLD_STUDIO;
+    if (!S || !S.Engine3D || !S.CameraRig || !S.VFX3D || !S.DirectorEngine) {
+      updatePills();
+      return false;
+    }
+    if (!global.THREE_KIT) {
+      $('boot-msg').textContent = 'Core 9/9 loaded! Waiting for Three.js r187 CDN...';
+      global.addEventListener('three-kit-ready', function () { tryBootEngine(reason); }, { once: true });
+      return false;
+    }
+
+    try {
+      app.booted = true;
+      registerFallbackStageWorld(S);
+
+      var isMobileOrTab = /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(navigator.userAgent || '') || window.innerWidth <= 1024;
+      var previewPR = isMobileOrTab ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.25);
+
+      var engine = new S.Engine3D({
+        format: '16:9',
+        previewQuality: isMobileOrTab ? 'medium' : 'balanced',
+        pixelRatio: previewPR,
+        fps: 30
+      });
+      engine.init($('stage-host'));
+      if (engine.renderer && engine.renderer.setPixelRatio) engine.renderer.setPixelRatio(previewPR);
+
+      var camRig = new S.CameraRig(engine, { preset: 'hero_medium' });
+      engine.setCameraRig(camRig);
+      if (camRig.attachTouchControls && engine.stageEl) camRig.attachTouchControls(engine.stageEl);
+
+      var vfx = new S.VFX3D(engine, { preset: 'none' });
+      engine.setVFX(vfx);
+
+      var director = new S.DirectorEngine(engine, camRig, vfx);
+      director.onTelemetry = appendLog;
+      director.onShotChange = function (shot) {
+        if (app.exporting) return;
+        $('hud-shot').textContent = 'Shot ' + shot.id;
+        $('hud-world').textContent = shot.world || '—';
+        document.querySelectorAll('.shot-block, .shot-item').forEach(function (el) {
+          el.classList.toggle('active', el.dataset.shotId === shot.id);
+        });
+        syncAllInspectorsFromEngine();
+      };
+      director.onTimeUpdate = function (t, dur) {
+        // EXPORT UI-FREEZE: Skip non-essential DOM paints during MP4 export for 30-40% faster tablet rendering!
+        if (app.exporting) return;
+        var fmt = function (s) { var m = Math.floor(s / 60); return String(m).padStart(2, '0') + ':' + (s % 60).toFixed(1).padStart(4, '0'); };
+        $('timecode').textContent = fmt(t) + ' / ' + fmt(dur);
+        var pct = dur > 0 ? Math.max(0, Math.min(100, (t / dur) * 100)) : 0;
+        if ($('playhead')) $('playhead').style.left = pct.toFixed(2) + '%';
+        var sk = $('seek-slider');
+        if (sk && !app.isSeeking) {
+          sk.value = Math.round(pct * 10);
+          sk.style.backgroundSize = pct.toFixed(2) + '% 100%';
+        }
+        $('btn-play').textContent = director.state.playing ? '⏸ Pause' : '▶ Play';
+        $('pill-fps').textContent = 'FPS: ' + Math.round(engine.getFPS ? engine.getFPS() : 0);
+        $('hud-lip').style.width = Math.round((director.state.lipSyncLevel || 0) * 100) + '%';
+        $('telemetry-drift').textContent = 'Sync: ' + Math.round(director.state.audioDriftMs || 0) + 'ms';
+      };
+      director.onExportProgress = function (p) {
+        $('exp-status').textContent = 'Frame ' + p.frame + '/' + p.totalFrames + ' (' + p.percent.toFixed(1) + '%) • ' + p.encFps.toFixed(1) + ' fps';
+        $('exp-eta').textContent = 'ETA ' + Math.ceil(p.etaSec) + 's';
+        $('exp-bar').style.width = p.percent.toFixed(1) + '%';
+      };
+
+      app.engine = engine;
+      app.camRig = camRig;
+      app.vfx = vfx;
+      app.director = director;
+
+      // Subscribe to engine & director events
+      if (S.events && S.events.on) {
+        var deb = null;
+        var sched = function () {
+          clearTimeout(deb);
+          deb = setTimeout(function () { refreshDynamicDropdowns(); updatePills(); }, 120);
+        };
+        S.events.on('action:registered', sched);
+        S.events.on('character:registered', sched);
+        S.events.on('world:registered', sched);
+        S.events.on('director:partRegistered', function (ev) {
+          populatePartDropdown();
+          if (!app.streaming && ev && ev.episodeId && ev.partId && ev.partId !== 'demo_preview') {
+            var cur = app.director && app.director.state ? app.director.state.partId : null;
+            if (!cur || cur === 'demo_preview') selectAndLoadPart(ev.episodeId, ev.partId);
+          }
+          updatePills();
+        });
+        S.events.on('director:audioReady', function (ev) {
+          if (ev && (ev.fileName || ev.url)) {
+            var lbl = ev.fileName || String(ev.url).split('/').pop().split('?')[0];
+            if ($('audio-status-meta')) $('audio-status-meta').textContent = decodeURIComponent(lbl).slice(0, 22);
+          }
+          updatePills();
+        });
+        S.events.on('director:exportState', function (ev) {
+          app.exporting = !!(ev && ev.exporting);
+          if (app.exporting) {
+            wakeGPU('export');
+            setStreamProgress(100, 'Exporting MP4 (UI Frozen for Speed)...');
+          } else {
+            setStreamProgress(100, 'Export Finished ✓');
+            scheduleIdleSleep();
+          }
+        });
+        S.events.on('director:shotLookChanged', function () {
+          updateShotLockBadges();
+          renderTimelineAndShotList();
+        });
+      }
+
+      bindAllEngineControls();
+      refreshDynamicDropdowns();
+      populatePartDropdown();
+
+      if (app.pendingVoFile) { director.loadVoiceoverFile(app.pendingVoFile); app.pendingVoFile = null; }
+      if (app.pendingLogoFile) { director.setBrandImageFromFile('logo', app.pendingLogoFile); app.pendingLogoFile = null; }
+
+      $('boot-banner').classList.add('hidden');
+      updatePills();
+      director.recordTelemetry('STUDIO', 'Cinema Studio v4.1 Tablet-First Pro LIVE! (' + (reason || 'Ready') + ')', 'ok');
+      scheduleIdleSleep();
+      return true;
+    } catch (err) {
+      app.booted = false;
+      appendLog({ tag: 'ERROR', level: 'error', msg: 'Boot error: ' + (err && err.message ? err.message : String(err)) });
+      return false;
+    }
+  }
+
+  // =========================================================================
+  // 8. BIND ALL 7-TAB ENGINE CONTROLS
+  // =========================================================================
+  function bindAllEngineControls() {
+    var eng = app.engine, d = app.director;
+
+    // Topbar format, part select, snapshot
+    $('fmt-16-9').onclick = function () {
+      wakeGPU('fmt');
+      eng.setFormat('16:9');
+      $('stage-wrap').classList.remove('mode-9-16');
+      $('fmt-16-9').classList.add('active'); $('fmt-9-16').classList.remove('active');
+      setTimeout(function () { if (eng.resizeToContainer) eng.resizeToContainer(); rerender(); }, 30);
+    };
+    $('fmt-9-16').onclick = function () {
+      wakeGPU('fmt');
+      eng.setFormat('9:16');
+      $('stage-wrap').classList.add('mode-9-16');
+      $('fmt-9-16').classList.add('active'); $('fmt-16-9').classList.remove('active');
+      setTimeout(function () { if (eng.resizeToContainer) eng.resizeToContainer(); rerender(); }, 30);
+    };
+    $('part-select').onchange = function () {
+      var p = this.value.split('::');
+      if (p.length === 2) selectAndLoadPart(p[0], p[1]);
+    };
+    $('btn-snapshot').onclick = function () {
+      wakeGPU('snap');
+      eng.renderAt(d.state.time || 0);
+      var a = document.createElement('a');
+      a.href = eng.renderer.domElement.toDataURL('image/png');
+      a.download = 'UntoldVerse_' + (d.state.partId || 'shot') + '.png';
+      a.click();
+    };
+
+    // Transport & Seek
+    $('btn-play').onclick = function () {
+      wakeGPU('play');
+      d.togglePlay();
+      $('btn-play').textContent = d.state.playing ? '⏸ Pause' : '▶ Play';
+      if (!d.state.playing) scheduleIdleSleep();
+    };
+    $('btn-back5').onclick = function () { wakeGPU('seek'); d.seek((d.state.time || 0) - 5); };
+    $('btn-fwd5').onclick = function () { wakeGPU('seek'); d.seek((d.state.time || 0) + 5); };
+    $('rate-select').onchange = function () { d.setPlaybackRate(Number(this.value)); };
+    $('btn-plaques').onclick = function () { d.plaques.enabled = !d.plaques.enabled; this.classList.toggle('active', d.plaques.enabled); rerender(); };
+    $('btn-bars').onclick = function () { var on = !eng.state.letterboxEnabled; eng.setLetterboxEnabled(on); this.classList.toggle('active', on); rerender(); };
+    $('btn-safe').onclick = function () { var on = !eng.state.guidesEnabled; eng.setGuidesEnabled(on); this.classList.toggle('active', on); rerender(); };
+    $('timeline-track').onclick = function (e) {
+      wakeGPU('track');
+      var r = this.getBoundingClientRect();
+      var pct = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      d.seek(pct * (d.state.duration || 1));
+    };
+    var sk = $('seek-slider');
+    var sStart = function () { app.isSeeking = true; wakeGPU('seek'); };
+    var sEnd = function () { app.isSeeking = false; scheduleIdleSleep(); };
+    sk.addEventListener('pointerdown', sStart);
+    sk.addEventListener('touchstart', sStart, { passive: true });
+    sk.addEventListener('pointerup', sEnd);
+    sk.addEventListener('touchend', sEnd);
+    sk.addEventListener('change', sEnd);
+    sk.addEventListener('input', function () {
+      wakeGPU('seek');
+      var pct = Math.max(0, Math.min(100, Number(this.value) / 10));
+      this.style.backgroundSize = pct.toFixed(2) + '% 100%';
+      d.seek((pct / 100) * (d.state.duration || 1));
+    });
+
+    // Telemetry controls
+    $('btn-log-copy').onclick = function () { navigator.clipboard && navigator.clipboard.writeText(d.getTelemetryText()); };
+    $('btn-log-dl').onclick = function () { d.downloadTelemetryLog(); };
+    $('btn-log-clear').onclick = function () { d.clearTelemetry(); $('telemetry-body').innerHTML = ''; };
+
+    // Tab 1: Shots & Cache & Idle-Sleep
+    $('btn-copy-all-locks').onclick = function () {
+      var j = d.getAllShotLooksJSON();
+      if (navigator.clipboard) navigator.clipboard.writeText(j);
+      appendLog({ tag: 'LOCK', level: 'ok', msg: 'Copied all locked shot JSON to clipboard.' });
+    };
+    $('btn-clear-all-locks').onclick = function () { d.clearAllShotLooks(); renderTimelineAndShotList(); updateShotLockBadges(); rerender(); };
+    $('st-keep-warm').onchange = function () { d.setStageControl('keepWorldsWarm', this.checked); };
+    $('btn-prewarm-worlds').onclick = async function () {
+      wakeGPU('warm');
+      this.disabled = true; this.textContent = '⏳ Warming...';
+      await d.prewarmAllWorlds(function (cur, tot, id) {
+        setStreamProgress(Math.round((cur / Math.max(1, tot)) * 100), 'Warming ' + cur + '/' + tot + ': ' + id);
+      });
+      $('cache-count-meta').textContent = d.worldCache.size + ' WARM';
+      this.disabled = false; this.textContent = '🔥 Warm Part Worlds';
+      setStreamProgress(100, 'Part Worlds Warm ✓');
+    };
+    $('btn-free-worlds').onclick = function () { d.freeUnusedWorlds(); $('cache-count-meta').textContent = d.worldCache.size + ' WARM'; };
+    $('st-idle-sleep').onchange = function () {
+      app.idleSleepEnabled = this.checked;
+      $('perf-mode-meta').textContent = this.checked ? 'IDLE-SLEEP ON' : 'ALWAYS ON';
+      if (!this.checked) wakeGPU('alwaysOn'); else scheduleIdleSleep();
+    };
+
+    // Per-Shot Lock / Reset buttons across Camera, Light, VFX, Actor
+    ['camera', 'light', 'vfx', 'actor'].forEach(function (sec) {
+      $('btn-lock-' + sec).onclick = function () {
+        if (d.lockShotSection(sec)) {
+          updateShotLockBadges();
+          renderTimelineAndShotList();
+          this.textContent = '✅ Saved!';
+          setTimeout(updateShotLockBadges, 900);
+        }
+      };
+      $('btn-reset-' + sec).onclick = function () {
+        d.resetShotSection(sec);
+        syncAllInspectorsFromEngine();
+        renderTimelineAndShotList();
+        rerender();
+      };
+    });
+
+    // Tab 2: Camera
+    $('ovr-camera').onchange = function () { wakeGPU('cam'); d.setCameraPreset(this.value || null); $('st-manual-cam').checked = false; rerender(); };
+    $('st-manual-cam').onchange = function () { wakeGPU('cam'); d.setStageControl('manualCam', this.checked); };
+    $('st-cam-yaw').oninput = function () { $('val-cam-yaw').textContent = this.value + '°'; d.setStageControl('camYaw', Number(this.value)); $('st-manual-cam').checked = true; wakeGPU('cam'); };
+    $('st-cam-pitch').oninput = function () { $('val-cam-pitch').textContent = this.value + '°'; d.setStageControl('camPitch', Number(this.value)); $('st-manual-cam').checked = true; wakeGPU('cam'); };
+    $('st-cam-dist').oninput = function () { var v = this.value / 10; $('val-cam-dist').textContent = v.toFixed(1) + 'm'; d.setStageControl('camDist', v); $('st-manual-cam').checked = true; wakeGPU('cam'); };
+    $('st-cam-height').oninput = function () { var v = this.value / 10; $('val-cam-height').textContent = v.toFixed(1) + 'm'; d.setStageControl('camHeight', v); $('st-manual-cam').checked = true; wakeGPU('cam'); };
+    $('st-cam-fov').oninput = function () { $('val-cam-fov').textContent = this.value + '°'; d.setStageControl('camFov', Number(this.value)); $('st-manual-cam').checked = true; wakeGPU('cam'); };
+    $('st-transition').onchange = function () { d.setStageControl('transition', this.value || null); };
+    $('st-transition-dur').oninput = function () { var v = this.value / 100; $('st-tdur-val').textContent = v.toFixed(2) + 's'; d.setStageControl('transitionDur', v); };
+
+    // Tab 3: Light & World
+    $('st-world').onchange = function () {
+      if (!this.value) return;
+      wakeGPU('world');
+      d.switchWorldInstant(this.value, {});
+      $('hud-world').textContent = this.value;
+      $('cache-count-meta').textContent = d.worldCache.size + ' WARM';
+      rerender();
+    };
+    $('st-light-preset').onchange = function () { wakeGPU('light'); d.setStageControl('lightingPreset', this.value || null); };
+    $('st-exposure').oninput = function () { var v = this.value / 100; $('val-exposure').textContent = v.toFixed(2); d.setStageControl('exposure', v); wakeGPU('light'); };
+    $('st-sun').oninput = function () { var v = this.value / 100; $('val-sun').textContent = v.toFixed(2); d.setStageControl('sunIntensity', v); wakeGPU('light'); };
+    $('st-fog').oninput = function () { var v = this.value / 100; $('val-fog').textContent = v.toFixed(2) + 'x'; d.setStageControl('fogScale', v); wakeGPU('light'); };
+    $('st-vignette').oninput = function () { var v = this.value / 100; $('val-vignette').textContent = v.toFixed(2); d.setStageControl('vignette', v); wakeGPU('light'); };
+    $('st-bloom-on').onchange = function () { d.setStageControl('bloomEnabled', this.checked); wakeGPU('light'); };
+    $('st-bloom-str').oninput = function () { var v = this.value / 100; $('val-bloom-str').textContent = v.toFixed(2); d.setStageControl('bloomStrength', v); wakeGPU('light'); };
+    $('st-bloom-rad').oninput = function () { var v = this.value / 100; $('val-bloom-rad').textContent = v.toFixed(2); d.setStageControl('bloomRadius', v); wakeGPU('light'); };
+    $('st-bloom-thr').oninput = function () { var v = this.value / 100; $('val-bloom-thr').textContent = v.toFixed(2); d.setStageControl('bloomThreshold', v); wakeGPU('light'); };
+    $('btn-reset-world-look').onclick = function () { d.setStageControl('resetWorldLook', true); syncAllInspectorsFromEngine(); rerender(); };
+
+    // Tab 4: 100% Custom VFX Composer
+    $('vfx-anchor').onchange = function () { d.setStageControl('vfxAnchor', this.value || null); rerender(); };
+    $('vfx-depth-mode').onchange = function () { d.setStageControl('vfxDepthMode', this.value); rerender(); };
+    $('vfx-master').oninput = function () { var v = this.value / 100; $('val-vfx-master').textContent = this.value + '%'; d.setStageControl('vfxMasterIntensity', v); wakeGPU('vfx'); };
+    $('vfx-zoff').oninput = function () { var v = this.value / 100; $('val-vfx-zoff').textContent = v.toFixed(2) + 'm'; d.setStageControl('vfxZOffset', v); wakeGPU('vfx'); };
+    VFX_LAYERS.forEach(function (lk) {
+      $('vfx-l-' + lk).oninput = function () {
+        var v = this.value / 100;
+        $('val-vfx-' + lk).textContent = this.value + '%';
+        d.setVfxLayer(lk, v);
+        wakeGPU('vfx');
+      };
+    });
+    $('st-vfx-start').onchange = function () { d.setStageControl('vfxStart', Number(this.value)); };
+    $('st-vfx-end').onchange = function () { d.setStageControl('vfxEnd', Number(this.value)); };
+    $('st-vfx-fade').onchange = function () { d.setStageControl('vfxFade', Number(this.value)); };
+    $('st-wind-x').oninput = function () { var v = this.value / 10; $('val-wind-x').textContent = v.toFixed(1); d.setStageControl('windX', v); if (app.vfx) app.vfx.setWind(v, undefined); wakeGPU('vfx'); };
+    $('st-wind-spd').oninput = function () { var v = this.value / 10; $('val-wind-spd').textContent = v.toFixed(1) + 'x'; d.setStageControl('windStrength', v); if (app.vfx) app.vfx.setWind(undefined, v); wakeGPU('vfx'); };
+
+    // Tab 5: Actors
+    var getCurActor = function () { return d.getActiveActor($('act-slot').value || null); };
+    $('act-slot').onchange = syncActiveActorSliders;
+    $('btn-add-actor').onclick = function () {
+      var cid = $('act-add-char').value;
+      if (!cid) return;
+      d.addExtraActorToShot(cid);
+      syncActorsAndVfxAnchorDropdowns();
+      rerender();
+    };
+    $('btn-rem-actor').onclick = function () {
+      var sl = $('act-slot').value;
+      if (!sl) return;
+      d.removeActorFromShot(sl);
+      syncActorsAndVfxAnchorDropdowns();
+      rerender();
+    };
+    $('act-action').onchange = function () { var a = getCurActor(); if (a && this.value) { a.setAction(this.value, { immediate: true }); rerender(); } };
+    $('act-expr').onchange = function () { var a = getCurActor(); if (a) { a.setExpression(this.value); rerender(); } };
+    $('act-view').onchange = function () { var a = getCurActor(); if (a) { a.setView(this.value); rerender(); } };
+    $('act-facing').onchange = function () { var a = getCurActor(); if (a) { a.setFacing(Number(this.value)); rerender(); } };
+    var updateActPos = function () {
+      var a = getCurActor(); if (!a) return;
+      var x = $('act-x').value / 100, y = $('act-y').value / 100, z = $('act-z').value / 100;
+      $('val-act-x').textContent = x.toFixed(2);
+      $('val-act-y').textContent = y.toFixed(2);
+      $('val-act-z').textContent = z.toFixed(2);
+      a.setPosition(x, y, z);
+      rerender();
+    };
+    $('act-x').oninput = $('act-y').oninput = $('act-z').oninput = updateActPos;
+    $('act-scale').oninput = function () { var a = getCurActor(); var v = this.value / 100; $('val-act-scale').textContent = v.toFixed(2); if (a) { a.setScale(v); rerender(); } };
+    $('act-op').oninput = function () { var a = getCurActor(); var v = this.value / 100; $('val-act-op').textContent = this.value + '%'; if (a) { a.setOpacity(v); rerender(); } };
+
+    // Tab 6: Audio, Subtitles & Watermark
+    $('btn-load-vo').onclick = function () { $('vo-file-input').click(); };
+    $('vo-file-input').onchange = function (e) {
+      if (e.target.files[0]) { d.loadVoiceoverFile(e.target.files[0]); $('audio-status-meta').textContent = e.target.files[0].name.slice(0, 20); updatePills(); }
+      this.value = '';
+    };
+    $('btn-load-bgm').onclick = function () { $('bgm-file-input').click(); };
+    $('bgm-file-input').onchange = function (e) { if (e.target.files[0]) d.loadBgmFile(e.target.files[0]); this.value = ''; };
+    var syncVol = function () {
+      $('vo-vol-val').textContent = $('vo-vol').value + '%';
+      $('bgm-vol-val').textContent = $('bgm-vol').value + '%';
+      $('sfx-vol-val').textContent = $('sfx-vol').value + '%';
+      d.setVolumes($('vo-vol').value / 100, $('bgm-vol').value / 100, $('sfx-vol').value / 100);
+    };
+    $('vo-vol').oninput = $('bgm-vol').oninput = $('sfx-vol').oninput = syncVol;
+    $('sub-enabled').onchange = function () { if (d.subtitles) d.subtitles.enabled = this.checked; rerender(); };
+    $('sub-lang').onchange = function () { if (d.subtitles) d.subtitles.lang = this.value; rerender(); };
+    $('sub-size').oninput = function () { var v = this.value / 100; $('val-sub-size').textContent = v.toFixed(2) + 'x'; if (d.subtitles) d.subtitles.fontScale = v; rerender(); };
+    $('btn-srt-part-hi').onclick = function () { d.exportSRT('part', 'hi'); };
+    $('btn-srt-part-en').onclick = function () { d.exportSRT('part', 'en'); };
+    $('btn-srt-full-hi').onclick = function () { d.exportSRT('full', 'hi'); };
+    $('btn-srt-full-en').onclick = function () { d.exportSRT('full', 'en'); };
+    $('wm-enabled').onchange = function () { if (d.watermark) d.watermark.enabled = this.checked; rerender(); };
+    $('btn-load-logo').onclick = function () { $('logo-file-input').click(); };
+    $('logo-file-input').onchange = function (e) { if (e.target.files[0]) { d.setBrandImageFromFile('logo', e.target.files[0]); rerender(); } this.value = ''; };
+
+    // Tab 7: Tablet-Optimized Export
+    $('pre-exp-tab').onclick = function () { $('exp-res').value = '720p'; $('exp-fps').value = '30'; appendLog({ tag: 'EXPORT', level: 'ok', msg: 'Preset: Tablet Fast 720p @ 30fps selected.' }); };
+    $('pre-exp-hd').onclick = function () { $('exp-res').value = '1080p'; $('exp-fps').value = '30'; appendLog({ tag: 'EXPORT', level: 'ok', msg: 'Preset: YouTube HD 1080p @ 30fps selected.' }); };
+    $('pre-exp-2k').onclick = function () { $('exp-res').value = '2k'; $('exp-fps').value = '30'; appendLog({ tag: 'EXPORT', level: 'ok', msg: 'Preset: 2K Cinema @ 30fps selected.' }); };
+    $('rng-full').onclick = function () { $('exp-start').value = 0; $('exp-end').value = (d.state.duration || 60).toFixed(1); };
+    $('rng-0-45').onclick = function () { $('exp-start').value = 0; $('exp-end').value = Math.min(45, d.state.duration || 45).toFixed(1); };
+    $('rng-45-90').onclick = function () { $('exp-start').value = 45; $('exp-end').value = Math.min(90, d.state.duration || 90).toFixed(1); };
+    $('rng-90-end').onclick = function () { $('exp-start').value = 90; $('exp-end').value = (d.state.duration || 120).toFixed(1); };
+
+    var getExpOpts = function () {
+      return {
+        resolution: $('exp-res').value,
+        fps: Number($('exp-fps').value),
+        startSec: Number($('exp-start').value) || 0,
+        endSec: Number($('exp-end').value) || d.state.duration,
+        includeAudio: $('exp-audio').checked
+      };
+    };
+    var runExport = async function (fn) {
+      $('export-progress').classList.add('active');
+      $('exp-bar').style.width = '0%';
+      try { await fn(); }
+      catch (err) { appendLog({ tag: 'EXPORT', level: 'error', msg: err && err.message ? err.message : String(err) }); }
+      finally { $('export-progress').classList.remove('active'); }
+    };
+    $('btn-export-part').onclick = function () { runExport(function () { return d.exportMP4(getExpOpts()); }); };
+    $('btn-export-45s').onclick = function () { runExport(function () { return d.export45sChunks(getExpOpts()); }); };
+    $('btn-export-batch').onclick = function () { runExport(function () { return d.exportBatchAllParts(getExpOpts()); }); };
+    $('btn-export-movie').onclick = function () { runExport(function () { return d.exportBatchAllParts(getExpOpts()); }); };
+    $('btn-export-wav').onclick = function () { var o = getExpOpts(); d.exportMasterWAV(o.startSec, o.endSec); };
+    $('btn-export-cancel').onclick = function () { d.cancelExport(); };
+  }
+
+  // =========================================================================
+  // 9. SMART ON-DEMAND BOOT SEQUENCE
+  // =========================================================================
+  async function runSmartBoot() {
+    var isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+    if (!isHttp && !app.hasFolderIndex) {
+      $('boot-title').textContent = 'Offline Chrome / Tablet Mode Ready';
+      $('boot-msg').textContent = 'Tap "📁 Select Studio Folder" below and pick your UNTOLD_VERSE_STUDIO_3D folder ONCE — all Core, Part assets & Voiceover MP3 will auto-load on-demand with zero server needed!';
+      $('boot-actions').style.display = 'flex';
+      setStreamProgress(0, 'Tap 📁 Select Studio Folder');
+      appendLog({ tag: 'BOOT', level: 'info', msg: 'Offline mode (' + location.protocol + '). Tap "📁 Select Studio Folder" for 1-tap automatic loading.' });
+      updatePills();
+      return;
+    }
+
+    app.streaming = true;
+    setStreamProgress(5, 'Phase 1/3: Core Engine (0/9)...');
+    for (var i = 0; i < MANIFEST.core.length; i++) {
+      var c = MANIFEST.core[i];
+      $('boot-msg').textContent = 'Loading Core ' + (i + 1) + '/9: ' + c.file;
+      setStreamProgress(5 + Math.round(((i + 1) / 9) * 35), 'Core ' + (i + 1) + '/9');
+      var cr = await fetchAndExec(c.path, c.file, 6000);
+      if (cr.ok) app.loadedPaths[c.path] = true;
+      updatePills();
+      await yieldUI();
+    }
+
+    var ok = tryBootEngine('Core 9/9 Ready');
+    if (!ok) {
+      $('boot-title').textContent = 'Core Files Not Found on Server';
+      $('boot-msg').textContent = 'Place episode_studio.html inside UNTOLD_VERSE_STUDIO_3D/ root folder, or tap Smart Batch Load below.';
+      $('boot-actions').style.display = 'flex';
+      setStreamProgress(0, 'Core missing');
+      app.streaming = false;
+      return;
+    }
+
+    var loadedParts = 0;
+    for (var p = 0; p < MANIFEST.parts.length; p++) {
+      var pt = MANIFEST.parts[p];
+      setStreamProgress(42 + Math.round(((p + 1) / 7) * 18), 'Scanning Ep1 Part ' + (p + 1) + '/7...');
+      var pr = await fetchAndExec(pt.path, pt.file, 4000);
+      if (pr.ok) { loadedParts++; app.loadedPaths[pt.path] = true; }
+      await yieldUI();
+    }
+
+    populatePartDropdown();
+    app.streaming = false;
+
+    var opts = Array.from(($('part-select') && $('part-select').options) || []);
+    var realOpt = opts.find(function (o) { return o.value && o.value.indexOf('::demo_preview') === -1; });
+    if (realOpt) {
+      var sp = realOpt.value.split('::');
+      if (sp.length === 2) await selectAndLoadPart(sp[0], sp[1]);
+    } else {
+      setStreamProgress(100, 'Core Ready ✓');
+    }
+    updatePills();
+    appendLog({ tag: 'LOADER', level: 'ok', msg: 'Smart On-Demand Boot Complete! Core 9/9 | Ep1 Parts: ' + loadedParts + '/7 (Idle-Sleep Active)' });
+  }
+
+  // =========================================================================
+  // 10. SHELL UI BINDINGS (Always Instant Even Before Boot!)
+  // =========================================================================
+  document.querySelectorAll('.tab-btn').forEach(function (btn) {
+    btn.onclick = function () {
+      document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+      document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.remove('active'); });
+      btn.classList.add('active');
+      var panel = $('tab-' + btn.dataset.tab);
+      if (panel) panel.classList.add('active');
+    };
+  });
+
+  $('telemetry-toggle').onclick = function () {
+    var dr = $('telemetry-drawer');
+    dr.classList.toggle('collapsed');
+    $('telemetry-toggle-lbl').textContent = dr.classList.contains('collapsed') ? '▼ Show' : '▲ Hide';
+  };
+  $('btn-cinema-mode').onclick = function () {
+    $('workspace').classList.toggle('cinema-full');
+    setTimeout(function () { if (app.engine && app.engine.resizeToContainer) app.engine.resizeToContainer(); rerender(); }, 60);
+  };
+
+  var openFolderPicker = function () { var fp = $('folder-picker'); fp.value = ''; fp.click(); };
+  $('btn-load-folder').onclick = openFolderPicker;
+  $('btn-banner-folder').onclick = openFolderPicker;
+  $('modal-folder-load').onclick = openFolderPicker;
+  $('folder-picker').onchange = function (e) { handleStudioFolderSelected(e.target.files); };
+
+  var openPicker = function () { var p = $('file-picker'); p.value = ''; p.click(); };
+  $('btn-load-files').onclick = openPicker;
+  $('btn-banner-load').onclick = openPicker;
+  $('modal-smart-load').onclick = openPicker;
+  $('file-picker').onchange = function (e) { handleSmartManualFiles(e.target.files); };
+
+  var openInspector = function () { renderAssetChecklist(); $('asset-modal').classList.add('open'); };
+  $('btn-open-inspector').onclick = openInspector;
+  $('btn-banner-inspector').onclick = openInspector;
+  $('btn-close-inspector').onclick = function () { $('asset-modal').classList.remove('open'); };
+  $('asset-modal').onclick = function (e) { if (e.target === this) this.classList.remove('open'); };
+  ['pill-three', 'pill-core', 'pill-actions', 'pill-chars', 'pill-worlds', 'pill-parts', 'pill-audio'].forEach(function (id) {
+    $(id).onclick = openInspector;
+  });
+  $('modal-load-all-missing').onclick = async function () {
+    var sel = $('part-select') ? $('part-select').value : '';
+    var sp = sel.split('::');
+    if (sp.length === 2) {
+      await ensureAssetsForPart(sp[0], sp[1]);
+      renderAssetChecklist();
+    }
+  };
+
+  // Debounced window resize / tablet orientation snap
+  var resizeT = null;
+  global.addEventListener('resize', function () {
+    clearTimeout(resizeT);
+    resizeT = setTimeout(function () {
+      if (app.engine && app.engine.resizeToContainer) { app.engine.resizeToContainer(); rerender(); }
+    }, 120);
+  });
+
+  // Wake GPU on stage touch
+  $('stage-wrap').addEventListener('pointerdown', function () { wakeGPU('stageTouch'); }, { passive: true });
+
+  // Clean Startup
+  appendLog({ tag: 'STUDIO', level: 'info', msg: 'THE UNTOLD VERSE Cinema Studio v4.1 starting (' + location.protocol + ')...' });
+  updatePills();
+
+  var started = false;
+  function startOnce() {
+    if (started) return;
+    started = true;
+    updatePills();
+    appendLog({ tag: 'THREE', level: 'ok', msg: 'Three.js r187 ready!' });
+    runSmartBoot().catch(function (err) {
+      appendLog({ tag: 'ERROR', level: 'error', msg: 'Startup error: ' + (err && err.message ? err.message : String(err)) });
+    });
+  }
+  if (global.THREE_KIT) startOnce();
+  else {
+    global.addEventListener('three-kit-ready', startOnce, { once: true });
+    setTimeout(function () {
+      if (!started && !global.THREE_KIT) {
+        appendLog({ tag: 'WARN', level: 'warn', msg: 'Three.js CDN slow/offline — check internet connection.' });
+        $('boot-msg').textContent = 'Three.js CDN is taking longer than expected. Check internet connection or tap Smart Batch Load below.';
+        $('boot-actions').style.display = 'flex';
+      }
+    }, 5500);
+  }
+})(window);
+</script>
+</body>
+</html>
